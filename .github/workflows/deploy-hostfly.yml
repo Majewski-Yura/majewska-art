@@ -1,0 +1,89 @@
+name: Deploy site to Hostfly
+
+on:
+  push:
+    branches: [main]
+    paths: [index.html]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check connection or deploy
+        type: choice
+        options: [check, deploy]
+        default: check
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hostfly-production
+  cancel-in-progress: false
+
+jobs:
+  hostfly:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.HOSTFLY_DEPLOY_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check connection and safely publish index.html
+        shell: bash
+        env:
+          FTP_HOST: ${{ secrets.HOSTFLY_FTPS_HOST }}
+          FTP_USER: ${{ secrets.HOSTFLY_FTPS_USER }}
+          FTP_PASSWORD: ${{ secrets.HOSTFLY_FTPS_PASSWORD }}
+          ENABLED: ${{ vars.HOSTFLY_DEPLOY_ENABLED }}
+          MODE: ${{ inputs.mode || 'deploy' }}
+        run: |
+          set -euo pipefail
+          if [[ "$MODE" == deploy && "$ENABLED" != true ]]; then
+            echo "Deployment is disabled. Set HOSTFLY_DEPLOY_ENABLED only after synchronizing production."
+            exit 1
+          fi
+          if [[ ! "$FTP_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]+$ || -z "$FTP_USER" || -z "$FTP_PASSWORD" ]]; then
+            echo "Configure the three HOSTFLY_FTPS secrets first; host must be a DNS name only."
+            exit 1
+          fi
+          url="ftp://$FTP_HOST:21/"
+          ftp=(curl --fail --silent --show-error --ssl-reqd --connect-timeout 20 --max-time 100 --user "$FTP_USER:$FTP_PASSWORD")
+          current="$(mktemp)"
+          staged="$(mktemp)"
+          trap 'rm -f "$current" "$staged"' EXIT
+          "${ftp[@]}" --output "$current" "${url}index.html"
+          echo "TLS connection and index.html read succeeded."
+          echo "Production SHA256: $(sha256sum "$current" | cut -d ' ' -f1)"
+          current_blob="$(git hash-object "$current")"
+          known=false
+          while IFS= read -r commit; do
+            if [[ "$(git rev-parse "$commit:index.html" 2>/dev/null || true)" == "$current_blob" ]]; then
+              known=true
+              break
+            fi
+          done < <(git log --format=%H -- index.html)
+          if [[ "$known" != true ]]; then
+            echo "Production differs from repository history. Import the current hosting index.html before deploying."
+            if [[ "$MODE" == check ]]; then exit 0; else exit 1; fi
+          fi
+          echo "Production version is preserved in Git history."
+          if [[ "$MODE" == check ]]; then exit 0; fi
+          test -s index.html
+          if cmp -s "$current" index.html; then
+            echo "Already up to date."
+            exit 0
+          fi
+          temp_name=".index-deploy-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tmp"
+          "${ftp[@]}" --upload-file index.html "${url}$temp_name"
+          "${ftp[@]}" --output "$staged" "${url}$temp_name"
+          cmp index.html "$staged"
+          "${ftp[@]}" --output "$staged" "${url}index.html"
+          if ! cmp -s "$current" "$staged"; then
+            echo "Production changed during deployment. Aborting without replacing index.html."
+            exit 1
+          fi
+          "${ftp[@]}" --quote "RNFR $temp_name" --quote "RNTO index.html" --list-only --output /dev/null "$url"
+          "${ftp[@]}" --output "$staged" "${url}index.html"
+          cmp index.html "$staged"
+          echo "Production file successfully published and verified."
