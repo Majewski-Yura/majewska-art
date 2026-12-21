@@ -5,4 +5,8 @@
 !.gitignore
 !interiors/
 !interiors/*.jpg
+!media/
+!media/*.jpg
+!media/*.png
+!media/*.webp
 !angelina-majewska-40fdf445.jpg

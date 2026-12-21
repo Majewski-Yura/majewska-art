@@ -3,7 +3,7 @@ name: Deploy site to Hostfly
 on:
   push:
     branches: [main]
-    paths: [index.html, 'angelina-majewska-40fdf445.jpg']
+    paths: [index.html, 'media/**', 'angelina-majewska-40fdf445.jpg']
   workflow_dispatch:
     inputs:
       mode:
@@ -23,13 +23,13 @@ jobs:
   hostfly:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.HOSTFLY_DEPLOY_ENABLED == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check connection and safely publish the site and social preview
+      - name: Check connection and safely publish images before switching the page
         shell: bash
         env:
           FTP_HOST: ${{ secrets.HOSTFLY_FTPS_HOST }}
@@ -86,6 +86,39 @@ jobs:
             "${ftp[@]}" --quote "RNFR $temp_photo" --quote "RNTO $preview" --list-only --output /dev/null "$url"
             "${ftp[@]}" --output "$staged" "${url}$preview"
             cmp "$preview" "$staged"
+          fi
+          # Stage new images and verify existing ones before switching the HTML.
+          # Multiple transfers per curl reuse a single authenticated FTPS connection.
+          mapfile -t media < <(grep -oE 'media/[a-z]+-[a-f0-9]{20}\.(jpg|webp|png)' index.html | sort -u)
+          if (( ${#media[@]} )); then
+            work=$(mktemp -d)
+            "${ftp[@]}" --ftp-create-dirs --list-only "${url}media/" | tr -d '\r' | sed 's|.*/||' > "$work/list"
+            uploads=() checks=() renames=() published=()
+            for file in "${media[@]}"; do
+              test -s "$file" && test ! -L "$file" || exit 1
+              digest=$(sha256sum "$file")
+              [[ "$file" == *-"${digest:0:20}".* ]] || { echo "Content changed at $file"; exit 1; }
+              name=${file#media/}
+              remote=$file
+              if ! grep -Fxq "$name" "$work/list"; then
+                remote="media/.upload-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$name.tmp"
+                uploads+=(--upload-file "$file" "${url}$remote")
+                renames+=(--quote "RNFR $remote" --quote "RNTO $file")
+                published+=(--output "$work/$name" "${url}$file")
+              fi
+              checks+=(--output "$work/$name" "${url}$remote")
+            done
+            if (( ${#uploads[@]} )); then
+              "${ftp[@]}" --fail-early "${uploads[@]}"
+            fi
+            "${ftp[@]}" --fail-early "${checks[@]}"
+            for file in "${media[@]}"; do cmp "$file" "$work/${file#media/}"; done
+            if (( ${#renames[@]} )); then
+              "${ftp[@]}" "${renames[@]}" --list-only --output /dev/null "$url"
+              "${ftp[@]}" --fail-early "${published[@]}"
+              for file in "${media[@]}"; do cmp "$file" "$work/${file#media/}"; done
+            fi
+            echo "Verified ${#media[@]} site images."
           fi
           if cmp -s "$current" index.html; then
             echo "Already up to date."
