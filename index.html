@@ -403,6 +403,7 @@ dialog.scale { border-radius: 14px; }
 .motion .fx { transition: opacity 1.3s cubic-bezier(.16,.8,.2,1), transform 1.3s cubic-bezier(.16,.8,.2,1), clip-path 1.6s cubic-bezier(.16,.8,.2,1); }
 .motion .curtain.pre { opacity: 1; transform: none; clip-path: inset(0 0 100% 0); }
 .motion .curtain { clip-path: inset(0 0 0 0); }
+.motion .about > .par { transition: clip-path 1.6s cubic-bezier(.16,.8,.2,1); }
 /* catalog paintings: the reveal mask leaves room around the painting so its shadow is never cut */
 .motion .work .ph.curtain { clip-path: inset(-60px -60px -60px -60px); }
 .motion .work .ph.curtain.pre { clip-path: inset(-60px -60px 100% -60px); }
@@ -426,6 +427,7 @@ dialog.scale { border-radius: 14px; }
 @media (max-width: 900px) {
   nav { display: none; }
   .hero, .commission, .about { grid-template-columns: minmax(0, 1fr); }
+  .motion .about > .par { transition-duration: .65s; }
   /* phone: heading and its text first, then the video */
   .hero { row-gap: 0; }
   .hero > div { display: contents; }
@@ -434,6 +436,7 @@ dialog.scale { border-radius: 14px; }
   .hero .lead { order: 3; margin-top: 20px; }
   .hero > div > .link { order: 4; justify-self: start; margin-top: 28px; }
   .hero figure { order: 5; margin-top: 36px; }
+  .archive { margin-top: 32px; padding-top: 24px; }
   .burger { display: block; }
   header.top .tg { display: none; }
   .details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2219,7 +2222,6 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     M.par = $$(".par", root).filter(function (b) { return !b.closest(".about"); }).map(function (b) { return { box: b, img: $("video.hero-video", b) && S.heroVideo ? $("video.hero-video", b) : $("img", b), k: b.closest(".hero") ? .12 : .18 }; });
     M.drifts = $$("[data-drift]", root);
     M.aboutBox = $(".about .par", root);
-    if (M.aboutBox) M.aboutBox.style.transition = "clip-path 1.6s cubic-bezier(.16,.8,.2,1)";
     M.evens = $$(".work:nth-child(even)", root);
     M.heroText = $(".hero > div", root); M.heroFig = $(".hero figure", root); M.contactH = $(".contact h2", root);
     var targets = [];
@@ -2256,10 +2258,12 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       var c = (r.top + r.height / 2 - VH / 2) / VH;
       p.img.style.transform = "translateY(" + (c * p.k * -100) + "%) scale(" + (1 + p.k * 1.4) + ")";
     });
-    // the portrait moves as a whole block, so the photo inside is never cropped further
-    if (M.aboutBox) {
+    // In a single column the portrait must scroll in step with the surrounding text.
+    if (M.aboutBox && window.innerWidth > 900) {
       var ar = M.aboutBox.getBoundingClientRect();
       M.aboutBox.style.transform = "translateY(" + ((ar.top + ar.height / 2 - VH / 2) * -.14).toFixed(1) + "px)";
+    } else if (M.aboutBox && M.aboutBox.style.transform) {
+      M.aboutBox.style.removeProperty("transform");
     }
     M.drifts.forEach(function (d) {
       var r = d.parentNode.getBoundingClientRect(), t = (VH - r.top) / (VH + r.height);
