@@ -909,16 +909,16 @@ dialog.art-viewer::backdrop{background:var(--bg)}
 #reviews .rv-controls button:disabled {opacity:.8;cursor:default}
 #reviews .rv-counter {font:400 12px/1.4 var(--f-body);color:var(--muted);min-width:45px;text-align:center;font-variant-numeric:tabular-nums}
 #reviews .reviews {display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 20px)/2);grid-template-columns:none;gap:20px;align-items:stretch;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#c9c4bb transparent;padding:0 0 14px;overscroll-behavior-x:contain}
-#reviews .reviews figure {min-width:0;min-height:210px;scroll-snap-align:start;margin:0;padding:clamp(20px,2.7vw,36px);background:#fff;border:1px solid #e4e0da;border-radius:18px;display:flex;align-items:flex-start;flex-direction:column;justify-content:flex-start}
+#reviews .reviews figure {min-width:0;scroll-snap-align:start;margin:0;display:flex;align-items:flex-start;flex-direction:column;justify-content:flex-start}
 #reviews .rv-person {display:flex;align-items:center;gap:10px;margin-bottom:20px}
 #reviews .rv-avatar {width:37px;height:37px;display:block;border-radius:50%;overflow:hidden;isolation:isolate;background:#ded9d0;flex-shrink:0;position:relative}
 #reviews .rv-avatar::before {content:"";position:absolute;inset:-6px;background:radial-gradient(ellipse at 47% 34%,#d7ad90 0 22%,transparent 29%),radial-gradient(ellipse at 50% 90%,#89776e 0 42%,transparent 52%),linear-gradient(120deg,#bab7a7,#d5c6be);filter:blur(6px);transform:scale(1.1)}
 #reviews .reviews figure[data-avatar="1"] .rv-avatar::before {background:radial-gradient(ellipse at 43% 34%,#c5aa95 0 24%,transparent 31%),radial-gradient(ellipse at 60% 90%,#777f80 0 40%,transparent 51%),#c9c9be}
 #reviews .reviews figure[data-avatar="2"] .rv-avatar::before {background:radial-gradient(ellipse at 53% 30%,#d4b5a5 0 23%,transparent 32%),radial-gradient(ellipse at 45% 90%,#968f9d 0 40%,transparent 53%),#d6cebf}
 #reviews .rv-anon {font:500 13px/1.4 var(--f-body);color:#777573}
-#reviews .reviews blockquote {font-family:var(--f-body);font-size:clamp(16px,1.2vw,19px);line-height:1.63;font-weight:400;letter-spacing:0;white-space:pre-line;overflow-wrap:anywhere;color:#272727;background:#f1f1f2;border-radius:5px 18px 18px 18px;margin:0;padding:17px 20px;width:fit-content;max-width:100%;box-sizing:border-box}
+#reviews .reviews blockquote {font-family:var(--f-body);font-size:clamp(16px,1.2vw,19px);line-height:1.63;font-weight:400;letter-spacing:0;white-space:pre-line;overflow-wrap:anywhere;color:#272727;background:#fff;border-radius:5px 18px 18px 18px;margin:0;padding:17px 20px;width:fit-content;max-width:100%;box-sizing:border-box}
 #reviews .reviews:focus-visible,#reviews .rv-controls button:focus-visible {outline:2px solid #a58b59;outline-offset:3px}
-@media(max-width:720px){#reviews .reviews{grid-auto-columns:100%;gap:12px}#reviews .review-heading{font-size:42px}#reviews .reviews figure{padding:20px;min-height:0}#reviews .rv-heading-row{align-items:flex-start;flex-direction:column;gap:16px}#reviews .rv-controls button{width:40px;height:40px}#reviews .reviews blockquote{padding:15px 16px}}
+@media(max-width:720px){#reviews .reviews{grid-auto-columns:100%;gap:12px}#reviews .review-heading{font-size:42px}#reviews .rv-heading-row{align-items:flex-start;flex-direction:column;gap:16px}#reviews .rv-controls button{width:40px;height:40px}#reviews .reviews blockquote{padding:15px 16px}}
 </style>
 
 <style id="dec21-gallery-polish">
@@ -1074,19 +1074,25 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 .scale .room .modes{
   position:absolute;top:auto;right:auto;bottom:12px;left:50%;transform:translateX(-50%);
   z-index:7;width:min(calc(100% - 20px),350px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);
-  gap:4px;padding:4px;margin:0;border:0;border-radius:24px;background:rgba(245,242,238,.90);
-  box-shadow:0 3px 16px rgba(0,0,0,.12);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  gap:8px;padding:0;margin:0;pointer-events:none;
 }
 .scale .room .modes .mode[data-mode]{
-  width:100%;min-width:0;min-height:40px;padding:5px 8px;border:0;border-radius:20px;letter-spacing:0;line-height:1.15;
-  font-size:12px;color:var(--ink);background:transparent;text-align:center;
+  width:100%;min-width:0;min-height:40px;padding:5px 8px;border-radius:20px;letter-spacing:0;line-height:1.15;
+  pointer-events:auto;font-size:12px;text-align:center;color:#fff;border:1px solid rgba(255,255,255,.75);
+  background:rgba(0,0,0,.12);text-shadow:0 1px 2px #000,0 0 5px rgba(0,0,0,.7);
+  box-shadow:0 1px 3px rgba(0,0,0,.18),inset 0 0 2px rgba(0,0,0,.2);
 }
-.scale .room .modes .mode[data-mode].on{background:var(--ink);color:var(--bg)}
+.scale .room .modes .mode[data-mode].on{border-color:#fff;background:rgba(0,0,0,.22);font-weight:500}
+.scale .room .modes .mode.on::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:6px;vertical-align:middle;background:currentColor;box-shadow:0 0 3px #0006}
+.scale .room .modes .mode:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.scale .room.own:has(.wall-art:active,.lamp:active) .modes{visibility:hidden}
+/* The desktop upload prompt has a plain light background until a photo is chosen. */
+.scale:not(.wall-ready) .room.own .modes .mode[data-mode]{color:var(--ink);border-color:var(--muted);background:transparent;text-shadow:none;box-shadow:none}
 .scale .x{z-index:9}
 .scale .room.own .upload{padding-bottom:68px}
 .scale.only-upload .room{min-height:240px}
 @media(max-width:760px){
-  .scale .room .modes{bottom:8px;width:min(calc(100% - 12px),330px);padding:3px;gap:3px}
+  .scale .room .modes{bottom:8px;width:min(calc(100% - 16px),330px);gap:6px}
   .scale .room .modes .mode[data-mode]{min-height:38px;font-size:11px;padding:5px 5px}
 }
 </style>
