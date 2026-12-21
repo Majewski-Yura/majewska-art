@@ -366,7 +366,14 @@ dialog.scale[open].is-closing::backdrop { animation: dlgBackdropOut .28s ease fo
 .room .art img { transition: filter .4s; }
 .scale .swap { align-self: flex-start; cursor: pointer; font-size: 11px; }
 .room.own { background: var(--soft); margin-inline: auto; touch-action: none; }
-.room.own .wallimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Show the wall at the same width as the interior. Keep the full photo and all
+   overlays in one coordinate system for dragging, lighting and JPEG export. */
+.scale.wall-ready .room.own { max-height: var(--wall-photo-budget, 70vh); touch-action: pan-y; }
+.room.own .wall-scroll { inset: 0; overflow: hidden auto; scrollbar-width: none; }
+.room.own .wall-scroll::-webkit-scrollbar { display: none; }
+.wall-scene { position: relative; width: 100%; aspect-ratio: var(--wall-ratio); overflow: hidden; }
+.wall-scene > * { position: absolute; }
+.room.own .wallimg { inset: 0; width: 100%; height: 100%; }
 .room.own .art { cursor: grab; transform: translate(-50%, -50%); touch-action: none; box-shadow: 0 10px 24px -8px rgba(0,0,0,.5); }
 .room.own .art:active { cursor: grabbing; }
 .room.own .art:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
@@ -953,8 +960,6 @@ dialog.art-viewer::backdrop{background:var(--bg)}
   .scale.wall-ready .inner{height:100%;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(90px,1fr) auto auto;gap:8px;}
   .scale.wall-ready .sc-preview{min-height:0;min-width:0;container-type:size;display:grid;place-items:center;padding:0;border:0;border-radius:0;background:transparent;}
   .scale.wall-ready .room.own{
-    width:min(100%,calc(35vh * var(--wall-ratio,1.38)))!important;
-    width:min(100cqw,calc(100cqh * var(--wall-ratio,1.38)))!important;
     max-width:100%;align-self:center;justify-self:center;aspect-ratio:var(--wall-ratio,1.38);height:auto;
     border-radius:8px;box-shadow:none;border:0;outline:0;background:transparent;
   }
@@ -1013,11 +1018,13 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 </style>
 <style id="wall-common-mobile-and-download">
 .sc-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:auto}
-.sc-actions #sc-cta{margin-top:0!important}
+.sc-actions #sc-cta{margin-top:0!important;text-transform:none;letter-spacing:normal}
+.sc-actions #sc-cta::after{content:none}
 #sc-download{min-height:40px;border:1px solid var(--gold);padding:8px 14px;border-radius:7px;color:var(--ink);background:transparent;cursor:pointer}
 #sc-download:disabled{opacity:.65;cursor:wait}
 .scale.wall-ready .sc-preview,.scale.wall-ready .room.own{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important}
 @media(max-width:760px){
+  dialog.scale:not(.only-upload){max-width:1120px}
   dialog.scale.wall-ready{
     --wall-dialog-h:calc(100vh - 32px);
     --wall-dialog-h:calc(100dvh - max(16px,env(safe-area-inset-top)) - max(16px,env(safe-area-inset-bottom)));
@@ -1039,7 +1046,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     padding:0;border:0!important;border-radius:0;background:transparent!important;box-shadow:none!important;outline:none!important;
   }
   .scale.wall-ready .room.own{
-    width:min(100%,calc(var(--wall-photo-budget) * var(--wall-ratio,1.38)))!important;
+    width:100%;
     max-width:100%;height:auto;align-self:start;justify-self:center;aspect-ratio:var(--wall-ratio,1.38);
     border-radius:8px;box-shadow:none!important;background:transparent!important;border:0!important;outline:none!important;overflow:hidden;
   }
@@ -1853,10 +1860,10 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     $("#sc-title").textContent = w.title || "";
     $("#sc-state").textContent = stateText(w);
     $("#sc-spec").textContent = (w.material || "холст, акрил") + " · " + sizeText(w) + " · " + price(w.price);
-    var cta = $("#sc-cta"); cta.textContent = ctaText(w); cta.href = purchaseLink(w);
+    var cta = $("#sc-cta"); cta.textContent = w.status === "archive" ? "Заказать" : "Купить"; cta.href = purchaseLink(w);
     $$(".mode[data-mode]").forEach(function (b) { b.onclick = function () { MODE = b.dataset.mode; drawScale(); }; });
     var size = $("#sc-size");
-    size.oninput = function () { WALL.size = +size.value; var a = $("#room .art"); if (a) a.style.width = WALL.size + "%"; applyLight(); wallArrows($("#room")); };
+    size.oninput = function () { WALL.size = +size.value; var a = $("#room .art"); if (a) { a.style.width = WALL.size + "%"; applyLight(); wallArrows(a.parentElement); } };
     var swap = $("#sc-swap input"); swap.onchange = function () { pickWall(swap); };
     ["ry", "rx", "rz"].forEach(function (k) {
       var el = $("#sc-" + k);
@@ -1883,7 +1890,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var url = URL.createObjectURL(f), probe = new Image();
     probe.onload = function () {
       if (WALL.src) URL.revokeObjectURL(WALL.src);
-      WALL.src = url; WALL.ratio = probe.naturalWidth / probe.naturalHeight || 1.38;
+      WALL.src = url; WALL.scroll = null; WALL.ratio = probe.naturalWidth / probe.naturalHeight || 1.38;
       try {
         var c = document.createElement("canvas"); c.width = 160; c.height = Math.max(1, Math.round(160 / WALL.ratio));
         var cx = c.getContext("2d"); cx.drawImage(probe, 0, 0, c.width, c.height); WALL.px = cx.getImageData(0, 0, c.width, c.height);
@@ -1895,7 +1902,21 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   }
   // opened from "Примерить" with no wall photo yet: show only the upload prompt
   var TRY = false;
+  // Keep the same view while cycling through paintings. Reframe around the
+  // painting when the viewport size changes, leaving space for the mode buttons.
+  var wallViewport = new ResizeObserver(function (entries) {
+    var view = entries[0].target, pos = WALL.scroll;
+    if (!view.clientHeight) return;
+    if (pos && pos.width === view.clientWidth && pos.height === view.clientHeight) {
+      view.scrollTop = pos.top;
+      return;
+    }
+    var modes = $(".modes", view.parentElement);
+    var center = Math.min(modes.offsetTop / 2, Math.max(view.clientHeight * .38, $(".wall-art", view).offsetHeight / 2 + 8));
+    view.scrollTop = view.scrollHeight * WALL.y / 100 - center;
+  });
   function drawScale() {
+    wallViewport.disconnect();
     $("#scale").classList.toggle("only-upload", (TRY || mobileArtwork()) && MODE === "wall" && !WALL.src);
     var w = S.works[cur], d = dims(w), room = $("#room");
     $$(".mode[data-mode]").forEach(function (b) { b.classList.toggle("on", b.dataset.mode === MODE); b.setAttribute("aria-pressed", b.dataset.mode === MODE); });
@@ -1903,7 +1924,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     room.textContent = "";
     if (modeBar) room.appendChild(modeBar);
     room.classList.toggle("own", MODE === "wall"); room.classList.remove("dark");
-    room.style.aspectRatio = ""; room.style.width = ""; room.style.removeProperty("--wall-ratio");
+    room.style.aspectRatio = ""; room.style.removeProperty("--wall-ratio");
     var wallReady = MODE === "wall" && !!WALL.src;
     var scaleDialog = $("#scale"), mobileSettings = $("#sc-mobile-settings");
     var wasWallReady = scaleDialog.classList.contains("wall-ready");
@@ -2085,7 +2106,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     document.body.appendChild(link);link.click();link.remove();
   }
   async function downloadWall(){
-    var button=$("#sc-download"),room=$("#room"),bg=$(".wallimg",room),art=$(".wall-art",room),img=art&&$("img",art);
+    var button=$("#sc-download"),room=$("#room .wall-scene"),bg=$(".wallimg",room),art=$(".wall-art",room),img=art&&$("img",art);
     if(!bg||!img||!button||button.disabled)return;
     var key=JSON.stringify([WALL.src,cur,WALL.x,WALL.y,WALL.size,WALL.ry,WALL.rx,WALL.rz,WALL.light,WALL.lamp,WALL.sa,WALL.sd,room.clientWidth,room.clientHeight]);
     if(wallDownloadCache&&wallDownloadCache.key===key){clickWallDownload(wallDownloadCache.url,wallDownloadCache.title);return;}
@@ -2129,12 +2150,18 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     $("#sc-hint").textContent = "Перетащите картину пальцем или мышкой, размер и перспективу подгоните ползунками. Для точности сравните с предметами на фото: картина " + sizeText(w) + ".";
     room.style.aspectRatio = WALL.ratio;
     room.style.setProperty("--wall-ratio", WALL.ratio);
-    room.style.width = "min(100%, " + (70 * WALL.ratio).toFixed(2) + "vh)";
-    var bg = h("img", "wallimg"); bg.src = WALL.src; bg.alt = "Ваша стена"; bg.draggable = false; room.appendChild(bg);
+    var view = h("div", "wall-scroll"), scene = h("div", "wall-scene");
+    room.appendChild(view);
+    view.appendChild(scene);
+    view.addEventListener("scroll", function () {
+      if (view.isConnected && view.clientHeight) WALL.scroll = { top: view.scrollTop, width: view.clientWidth, height: view.clientHeight };
+    });
+    wallViewport.observe(view);
+    var bg = h("img", "wallimg"); bg.src = WALL.src; bg.alt = "Ваша стена"; bg.draggable = false; scene.appendChild(bg);
     var art = artBox(w, d, "left:" + WALL.x + "%;top:" + WALL.y + "%;width:" + WALL.size + "%;aspect-ratio:" + d.W + " / " + d.H + ";", true);
     art.tabIndex = 0; art.setAttribute("role", "slider"); art.setAttribute("aria-label", "Положение картины, двигайте стрелками");
-    room.appendChild(art);
-    wallArrows(room);
+    scene.appendChild(art);
+    wallArrows(scene);
     $("#sc-size").value = WALL.size;
     art.style.transform = artTransform();
     var face = $(".wall-face", art);
@@ -2146,9 +2173,9 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var sunRays = document.createElementNS(sunNS, "path"); sunRays.setAttribute("d","M12 2.5v2.2 M12 19.3v2.2 M2.5 12h2.2 M19.3 12h2.2 M5.28 5.28l1.55 1.55 M17.17 17.17l1.55 1.55 M5.28 18.72l1.55-1.55 M17.17 6.83l1.55-1.55");
     sunIcon.appendChild(sunCircle); sunIcon.appendChild(sunRays); lamp.appendChild(sunIcon);
     lamp.setAttribute("aria-label", "Источник света: перетащите на лампу или окно");
-    lamp.hidden = true; room.appendChild(lamp);
+    lamp.hidden = true; scene.appendChild(lamp);
     var ldrag = null;
-    lamp.addEventListener("pointerdown", function (e) { e.preventDefault(); lamp.setPointerCapture(e.pointerId); ldrag = room.getBoundingClientRect(); });
+    lamp.addEventListener("pointerdown", function (e) { e.preventDefault(); lamp.setPointerCapture(e.pointerId); ldrag = scene.getBoundingClientRect(); });
     lamp.addEventListener("pointermove", function (e) {
       if (!ldrag) return;
       WALL.lamp = { x: Math.min(100, Math.max(0, (e.clientX - ldrag.left) / ldrag.width * 100)), y: Math.min(100, Math.max(0, (e.clientY - ldrag.top) / ldrag.height * 100)) };
@@ -2161,13 +2188,13 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var drag = null;
     art.addEventListener("pointerdown", function (e) {
       e.preventDefault(); art.setPointerCapture(e.pointerId);
-      drag = { px: e.clientX, py: e.clientY, x: WALL.x, y: WALL.y, r: room.getBoundingClientRect() };
+      drag = { px: e.clientX, py: e.clientY, x: WALL.x, y: WALL.y, r: scene.getBoundingClientRect() };
     });
     art.addEventListener("pointermove", function (e) {
       if (!drag) return;
       WALL.x = Math.min(100, Math.max(0, drag.x + (e.clientX - drag.px) / drag.r.width * 100));
       WALL.y = Math.min(100, Math.max(0, drag.y + (e.clientY - drag.py) / drag.r.height * 100));
-      art.style.left = WALL.x + "%"; art.style.top = WALL.y + "%"; wallArrows(room);
+      art.style.left = WALL.x + "%"; art.style.top = WALL.y + "%"; wallArrows(scene);
     });
     art.addEventListener("pointerup", function () { drag = null; applyLight(); });
     art.addEventListener("pointercancel", function () { drag = null; });
@@ -2175,7 +2202,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       var k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (!k) return; e.preventDefault();
       WALL.x = Math.min(100, Math.max(0, WALL.x + k[0])); WALL.y = Math.min(100, Math.max(0, WALL.y + k[1]));
-      art.style.left = WALL.x + "%"; art.style.top = WALL.y + "%"; wallArrows(room);
+      art.style.left = WALL.x + "%"; art.style.top = WALL.y + "%"; wallArrows(scene);
       applyLight();
     });
   }
