@@ -679,6 +679,10 @@ dialog.art-viewer.desktop{
  .about blockquote{grid-area:aq;margin:0}
  .about .body{grid-area:ab;margin-top:0}
  .about .sign{grid-area:as;margin-top:0}
+ #about + #process {padding-block-start:calc(var(--space) / 2);scroll-margin-top:76px}
+ #about + #process .process-head {margin-bottom:10px}
+ /* Half the 44px pause button sits in the gap above the gallery. */
+ #about + #process .process-pause {margin-top:-22px}
 }
 @media(prefers-reduced-motion:reduce){.arc-mobile-enter{transform:none!important;opacity:1!important;animation:none!important}}
 </style>
