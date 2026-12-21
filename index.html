@@ -2908,9 +2908,20 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     targets.forEach(function (el) { if (el.getBoundingClientRect().top > VH * .92) el.classList.add("pre"); });
     if ("IntersectionObserver" in window) {
       var io = M.io = new IntersectionObserver(function (es) {
-        es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.remove("pre"); io.unobserve(e.target); } });
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var el = e.target.classList.contains("work") ? $(".ph", e.target) : e.target;
+          el.classList.remove("pre");
+          io.unobserve(el);
+          if (el.classList.contains("ph")) io.unobserve(el.parentNode);
+        });
       }, { rootMargin: "0px 0px -12% 0px" });
-      targets.forEach(function (el) { if (el.classList.contains("pre")) io.observe(el); });
+      targets.forEach(function (el) {
+        if (!el.classList.contains("pre")) return;
+        io.observe(el);
+        // A fast scroll can skip the narrow visible edge of a clipped painting.
+        if (el.matches(".work .ph")) io.observe(el.parentNode);
+      });
     } else targets.forEach(function (el) { el.classList.remove("pre"); });
     frame();
   }

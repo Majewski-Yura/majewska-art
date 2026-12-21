@@ -87,37 +87,43 @@ jobs:
             "${ftp[@]}" --output "$staged" "${url}$preview"
             cmp "$preview" "$staged"
           fi
-          # Stage new images and verify existing ones before switching the HTML.
+          # Only stage missing images. Existing images are never overwritten.
           # Multiple transfers per curl reuse a single authenticated FTPS connection.
           mapfile -t media < <(grep -oE 'media/[a-z]+-[a-f0-9]{20}\.(jpg|webp|png)' index.html | sort -u)
           if (( ${#media[@]} )); then
             work=$(mktemp -d)
-            "${ftp[@]}" --ftp-create-dirs --list-only "${url}media/" | tr -d '\r' | sed 's|.*/||' > "$work/list"
+            "${ftp[@]}" --retry 3 --retry-all-errors --ftp-create-dirs --list-only "${url}media/" | tr -d '\r' | sed 's|.*/||' > "$work/list"
             uploads=() checks=() renames=() published=()
             for file in "${media[@]}"; do
               test -s "$file" && test ! -L "$file" || exit 1
               digest=$(sha256sum "$file")
               [[ "$file" == *-"${digest:0:20}".* ]] || { echo "Content changed at $file"; exit 1; }
               name=${file#media/}
-              remote=$file
               if ! grep -Fxq "$name" "$work/list"; then
                 remote="media/.upload-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$name.tmp"
                 uploads+=(--upload-file "$file" "${url}$remote")
                 renames+=(--quote "RNFR $remote" --quote "RNTO $file")
-                published+=(--output "$work/$name" "${url}$file")
+                checks+=(--output "$work/$name" "${url}$remote")
               fi
-              checks+=(--output "$work/$name" "${url}$remote")
+              published+=(--output "$work/live-$name" "https://majewska-art.by/$file")
             done
             if (( ${#uploads[@]} )); then
-              "${ftp[@]}" --fail-early "${uploads[@]}"
-            fi
-            "${ftp[@]}" --fail-early "${checks[@]}"
-            for file in "${media[@]}"; do cmp "$file" "$work/${file#media/}"; done
-            if (( ${#renames[@]} )); then
+              echo "Staging and checking new images over FTPS."
+              "${ftp[@]}" --retry 3 --fail-early "${uploads[@]}"
+              "${ftp[@]}" --retry 3 --fail-early "${checks[@]}"
+              for file in "${media[@]}"; do
+                name=${file#media/}
+                if ! grep -Fxq "$name" "$work/list"; then
+                  cmp "$file" "$work/$name"
+                fi
+              done
               "${ftp[@]}" "${renames[@]}" --list-only --output /dev/null "$url"
-              "${ftp[@]}" --fail-early "${published[@]}"
-              for file in "${media[@]}"; do cmp "$file" "$work/${file#media/}"; done
             fi
+            # Check the actual public URLs with bounded concurrency and no FTP credentials.
+            echo "Checking all ${#media[@]} public image URLs."
+            curl --silent --show-error --fail --fail-early --connect-timeout 15 --max-time 60 \
+              --parallel --parallel-max 4 --retry 3 "${published[@]}"
+            for file in "${media[@]}"; do cmp "$file" "$work/live-${file#media/}"; done
             echo "Verified ${#media[@]} site images."
           fi
           if cmp -s "$current" index.html; then
