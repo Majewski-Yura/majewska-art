@@ -142,17 +142,6 @@ nav a:hover { color: var(--ink); }
 /* paintings stand on the bottom edge of their slot, so every caption sits the same distance below its painting */
 .work .ph { overflow: visible; background: none; aspect-ratio: 4 / 5; display: grid; place-items: end center; margin-bottom: 44px; }
 .work .pic { overflow: hidden; max-width: 100%; box-shadow: 0 22px 34px -20px rgba(43,38,34,.55); transition: transform .9s cubic-bezier(.2,.7,.2,1); }
-.zoom-bg { position: fixed; inset: 0; z-index: 70; background: color-mix(in srgb, var(--bg) 92%, transparent); opacity: 0; transition: opacity .6s ease; }
-.zoom-bg.on { opacity: 1; }
-.pic.zoom { position: fixed; z-index: 71; margin: 0; max-width: none; overflow: hidden; transform-origin: center; cursor: default; transition: left .6s cubic-bezier(.2,.7,.2,1), top .6s cubic-bezier(.2,.7,.2,1), width .6s cubic-bezier(.2,.7,.2,1), height .6s cubic-bezier(.2,.7,.2,1), box-shadow .6s, border-radius .6s; box-shadow: 0 40px 80px -30px rgba(43,38,34,.55); }
-.pic.zoom.back { box-shadow: 0 22px 34px -20px rgba(43,38,34,.55); }
-.pic.zoom img { display:block; width: 100%; height: 100%; object-fit: contain; transition:none; }
-.pic.zoom.back, .zoom-bg.closing, .zoom-btn.closing { pointer-events:none; }
-.zoom-btn { position: fixed; left: 50%; z-index: 72; transform: translate(-50%, -100%) translateY(8px); opacity: 0; transition: opacity .4s ease .25s, transform .4s ease .25s;
-  border: 0; border-radius: 999px; padding: 13px 22px; background: color-mix(in srgb, var(--bg) 92%, transparent); color: var(--ink);
-  font: 400 12px var(--f-body); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; box-shadow: 0 10px 30px -12px rgba(0,0,0,.4); backdrop-filter: blur(6px); }
-.zoom-btn.on { opacity: 1; transform: translate(-50%, -100%); }
-.zoom-btn:hover { background: var(--ink); color: var(--bg); }
 .work img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .work .cap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: baseline; }
 .work h3 { font-size: 30px; }
@@ -570,13 +559,17 @@ dialog.art-viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto 
 dialog.art-viewer::backdrop{background:var(--bg)}
 .av-head{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:12px}
 .av-head h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:clamp(23px,6vw,32px);line-height:1.1}
-.av-head button,.av-zoom button{display:grid;place-items:center;border:0;background:transparent;color:var(--ink);font:inherit;min-width:44px;min-height:44px;border-radius:50%;padding:0;cursor:pointer}
+.av-head button,.av-nav button{display:grid;place-items:center;border:0;background:transparent;color:var(--ink);font:inherit;min-width:44px;min-height:44px;border-radius:50%;padding:0;cursor:pointer}
 .av-head button{flex:0 0 44px;width:44px;height:44px;font-size:30px;line-height:1;background:#eae4dd;appearance:none}
 .av-stage{position:relative;display:grid;place-items:center;min-height:0;min-width:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
 .av-move{display:grid;place-items:center;transform-origin:center;flex:none;will-change:transform}
 .art-viewer .pic{position:relative;display:block;width:100%;height:100%;margin:0;max-width:none;overflow:hidden;background:transparent;box-shadow:none;flex:none}
 .art-viewer .pic img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .art-viewer .pic img[data-view-cut="1"]{object-fit:contain!important;object-position:center!important;transform:none!important;transform-origin:center!important}
+.av-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
+.av-nav .av-step{width:44px;height:44px;background:#eae4dd}
+.av-step svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#av-prev svg{transform:rotate(180deg)}
 .av-zoom{display:flex;justify-content:center;align-items:center;gap:6px}
 .av-zoom button{background:#eae4dd;font-size:24px}
 .av-zoom #av-reset{font-size:13px;border-radius:8px;min-width:68px}
@@ -584,6 +577,33 @@ dialog.art-viewer::backdrop{background:var(--bg)}
 .av-actions{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
 .av-actions button{font:inherit;font-size:13px;font-weight:500;line-height:1.2;min-height:48px;border:1px solid var(--muted);background:transparent;color:var(--ink);border-radius:24px;padding:6px 10px;cursor:pointer}
 .av-actions button:active{border-color:var(--ink)}
+/* Desktop controls stay outside the canvas, in the same positions for every shape. */
+dialog.art-viewer.desktop{
+  --edge:clamp(16px,3vw,56px);
+  grid-template-rows:minmax(0,1fr) auto;gap:8px;
+  padding:14px calc(var(--edge) + 52px) 20px;background:transparent;
+}
+.art-viewer.desktop::backdrop{
+  background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.desktop .av-head{position:absolute;top:20px;right:var(--edge);z-index:2}
+.desktop #av-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.desktop .av-stage{overflow:visible}
+.desktop .pic{box-shadow:0 40px 80px -30px rgba(43,38,34,.45);cursor:pointer}
+.desktop .av-nav{display:contents}
+.desktop .av-zoom{display:none}
+.desktop .av-step{position:absolute;top:50%;transform:translateY(-50%);z-index:2}
+.desktop #av-prev{left:var(--edge)}
+.desktop #av-next{right:var(--edge)}
+.desktop .av-actions{display:flex;justify-content:center;gap:12px}
+.desktop .av-actions button{padding:8px 24px;min-height:44px;font-size:14px}
+.desktop button{transition:background-color .2s,color .2s,border-color .2s}
+.desktop button:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+@media(prefers-reduced-motion:no-preference){
+  .desktop[open]::backdrop,.desktop[open] .av-head,.desktop[open] .av-actions,.desktop[open] .av-nav button{animation:avFade .35s ease-out}
+  @keyframes avFade{from{opacity:0}}
+}
 .arc-mobile-enter{transform:translateX(var(--arc-enter,0px));opacity:var(--arc-opacity,1)}
 .arc-mobile-enter.arc-swipe-hint{animation:arcSwipeHint .85s ease-in-out 1 both}
 @keyframes arcSwipeHint{0%,100%{transform:translateX(0)}45%{transform:translateX(-16px)}72%{transform:translateX(3px)}}
@@ -799,14 +819,22 @@ dialog.art-viewer::backdrop{background:var(--bg)}
 </main>
 
 <dialog class="art-viewer" id="art-viewer" aria-labelledby="av-title">
-  <header class="av-head"><h2 id="av-title"></h2><button type="button" id="av-close" aria-label="Закрыть просмотр">×</button></header>
+  <header class="av-head"><h2 id="av-title" aria-live="polite"></h2><button type="button" id="av-close" aria-label="Закрыть просмотр">×</button></header>
   <div id="av-stage" class="av-stage" aria-label="Картина. Увеличьте двумя пальцами или кнопками.">
     <div id="av-move" class="av-move"></div>
   </div>
-  <div class="av-zoom" role="group" aria-label="Масштаб картины">
-    <button type="button" id="av-minus" aria-label="Уменьшить">−</button>
-    <button type="button" id="av-reset" aria-label="Вернуть исходный масштаб">100%</button>
-    <button type="button" id="av-plus" aria-label="Увеличить">+</button>
+  <div class="av-nav">
+    <button class="av-step" type="button" id="av-prev" aria-label="Предыдущая картина">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+    </button>
+    <div class="av-zoom" role="group" aria-label="Масштаб картины">
+      <button type="button" id="av-minus" aria-label="Уменьшить">−</button>
+      <button type="button" id="av-reset" aria-label="Вернуть исходный масштаб">100%</button>
+      <button type="button" id="av-plus" aria-label="Увеличить">+</button>
+    </div>
+    <button class="av-step" type="button" id="av-next" aria-label="Следующая картина">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+    </button>
   </div>
   <div class="av-actions"><button type="button" id="av-room">В интерьере</button><button type="button" id="av-wall">Примерить на своей стене</button></div>
 </dialog>
@@ -1053,6 +1081,10 @@ dialog.art-viewer::backdrop{background:var(--bg)}
 }
 </style>
 <style id="selected-hd-fit">:is(.arc .ph,.pic,.room .art) img[data-hd="1"]{width:100%;height:100%;object-fit:contain!important;object-position:center!important;transform:none!important;filter:none;}</style>
+<style id="storks-arch-fit">
+/* The HD photo includes a narrow black edge along the upper right of the arch. */
+:is(.arc .ph,.pic,.room .art) img[data-hd="1"][alt="Хранители дома"] {transform:scale(1.015)!important;transform-origin:50% 50%;}
+</style>
 <style id="harmony-edge-cleanup">:is(.arc .ph,.pic,.room .art) img[data-hd="1"][alt="Гармония"]{transform:scale(1.045)!important;transform-origin:50% 50%!important;} .arc .ph.round:has(img[alt="Гармония"]){background:transparent;border:0;outline:0;}:is(.arc .ph,.pic,.room .art) img[data-hd="1"][alt="Родные края"]{filter:brightness(.97) saturate(.94);}</style>
 <style id="wall-preview-shape-fix">
 /* Keep the cast shadow on the movable object, and the painting and lighting safely clipped inside it. */
@@ -1244,21 +1276,39 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     if (split) el.classList.add("words");
   }
 
-  // Archive works (sold, available to order again) sit in a compact horizontal strip.
-
+  // The enlarged view follows the catalog order, with available works before the archive.
   function mobileArtwork() { return window.matchMedia("(max-width: 760px), (hover: none) and (pointer: coarse)").matches; }
-  function openArtwork(i) {
-    if (editing || !mobileArtwork()) { MODE = "room"; TRY = false; openScale(i); return; }
-    var w = S.works[i], dlg = $("#art-viewer"), stage = $("#av-stage"), move = $("#av-move");
-    var frame = frameOf(w), z = 1, x = 0, y = 0, bw = 0, bh = 0, pts = new Map(), observer;
-    $("#av-title").textContent = w.title || "";
-    move.textContent = "";
-    var pic = h("div", "pic " + shapeOf(w)), im = h("img");
-    pic.style.borderRadius = frame.radius;
-    im.alt = w.title || ""; im.draggable = false;
-    if(w.wallImg) { im.dataset.viewCut = "1"; im.src = w.wallImg; }
-    else { if(w.photoFit) im.dataset.rectify = w.photoFit; if(w.hd) im.dataset.hd = "1"; if(w.pos) im.style.objectPosition = w.pos; im.src = w.img || ""; }
-    pic.appendChild(im); move.appendChild(pic);
+  function openArtwork(i, source) {
+    var desktop = !!source;
+    if (editing || (!desktop && !mobileArtwork())) { MODE = "room"; TRY = false; openScale(i); return; }
+    var dlg = $("#art-viewer"), stage = $("#av-stage"), move = $("#av-move");
+    if (dlg.open || $("#scale").open) return;
+    dlg.classList.toggle("desktop", desktop);
+    var frame, z = 1, x = 0, y = 0, bw = 0, bh = 0, pts = new Map(), observer;
+    var available = [], archived = [];
+    S.works.forEach(function (w, index) {
+      (w.status === "archive" ? archived : available).push(index);
+    });
+    var order = available.concat(archived);
+    function showWork(index) {
+      i = index;
+      var w = S.works[i], pic = h("div", "pic " + shapeOf(w)), im = h("img");
+      frame = frameOf(w);
+      pts.clear(); z = 1; x = y = 0;
+      $("#av-title").textContent = w.title || "";
+      pic.style.borderRadius = frame.radius;
+      im.alt = w.title || ""; im.draggable = false;
+      if (w.wallImg) { im.dataset.viewCut = "1"; im.src = w.wallImg; }
+      else {
+        if (w.photoFit) im.dataset.rectify = w.photoFit;
+        if (w.hd) im.dataset.hd = "1";
+        if (w.pos) im.style.objectPosition = w.pos;
+        im.src = w.img || "";
+      }
+      pic.appendChild(im); move.replaceChildren(pic);
+      fit();
+    }
+    function step(dir) { showWork(order[(order.indexOf(i) + dir + order.length) % order.length]); }
     function clamp(v,lo,hi) { return Math.max(lo,Math.min(hi,v)); }
     function paint() {
       var mx = Math.max(0,(bw*z-stage.clientWidth)/2), my = Math.max(0,(bh*z-stage.clientHeight)/2);
@@ -1286,7 +1336,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     function mid(a,b){return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
     function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
     stage.onpointerdown=function(e){
-      if(e.pointerType==="mouse"&&e.button!==0)return;
+      if(desktop || (e.pointerType==="mouse"&&e.button!==0))return;
       if(pts.size>=2)return;
       pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
       try{stage.setPointerCapture(e.pointerId);}catch(_){}
@@ -1301,13 +1351,50 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     function end(e){pts.delete(e.pointerId);}
     stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=end;
     $("#av-plus").onclick=function(){zoom(z*1.4);};$("#av-minus").onclick=function(){zoom(z/1.4);};$("#av-reset").onclick=function(){z=1;x=y=0;paint();};
-    $("#av-close").onclick=function(){dlg.close();};
-    function select(mode){dlg.close();MODE=mode;TRY=mode==="wall";openScale(i);}
-    $("#av-room").onclick=function(){select("room");};$("#av-wall").onclick=function(){select("wall");};
-    dlg.onclose=function(){pts.clear();if(observer)observer.disconnect();window.removeEventListener("resize",fit);};
-    dlg.showModal();fit();
-    if(window.ResizeObserver){observer=new ResizeObserver(fit);observer.observe(stage);}
-    window.addEventListener("resize",fit,{passive:true});
+    $("#av-prev").onclick = function () { step(-1); };
+    $("#av-next").onclick = function () { step(1); };
+    $("#av-prev").hidden = $("#av-next").hidden = order.length < 2;
+    dlg.onkeydown = function (e) {
+      if (e.altKey || e.metaKey || e.ctrlKey) return;
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault(); step(e.key === "ArrowLeft" ? -1 : 1);
+      }
+    };
+    function closeViewer() {
+      if (dlg.open) dlg.close();
+    }
+    function select(mode) { closeViewer(); MODE = mode; TRY = mode === "wall"; openScale(i); }
+    $("#av-close").onclick = closeViewer;
+    $("#av-room").onclick = function () { select("room"); };
+    $("#av-wall").onclick = function () { select("wall"); };
+    dlg.onclick = function (e) {
+      if (!desktop || e.target.closest("button")) return;
+      if (e.target.closest(".pic")) select("room");
+      else closeViewer();
+    };
+    dlg.onwheel = desktop ? function (e) { if (!e.ctrlKey) closeViewer(); } : null;
+    dlg.onclose = function () {
+      pts.clear();
+      if (observer) observer.disconnect();
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("scroll", closeViewer);
+    };
+    showWork(i);
+    dlg.showModal(); fit();
+    if (desktop) {
+      window.addEventListener("scroll", closeViewer, { passive: true });
+      if (!reduce && move.animate) {
+        var from = source.getBoundingClientRect(), to = move.getBoundingClientRect();
+        var dx = from.left + from.width / 2 - to.left - to.width / 2;
+        var dy = from.top + from.height / 2 - to.top - to.height / 2;
+        move.firstChild.animate([
+          { transform: "translate(" + dx + "px," + dy + "px) scale(" + from.width / to.width + ")" },
+          { transform: "none" }
+        ], { duration: 530, easing: "cubic-bezier(.2,.7,.2,1)" });
+      }
+    }
+    if (window.ResizeObserver) { observer = new ResizeObserver(fit); observer.observe(stage); }
+    window.addEventListener("resize", fit, { passive: true });
   }
 
   function archiveCard(w, i) {
@@ -1350,82 +1437,19 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     return '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[k] + '</svg>';
   }
 
-  // Hovering a painting in the catalog (mouse only) smoothly blows it up to nearly the whole screen;
-  // moving the mouse off it, scrolling or Esc puts it back, a click opens the scale view.
-  var CAN_HOVER = window.matchMedia("(hover: hover) and (pointer: fine)").matches, ZOOM = null, ZOOM_BLOCKED = null;
-  function inRect(r,x,y) { return x>=r.left && x<=r.right && y>=r.top && y<=r.bottom; }
+  // Start the hover timer only on real mouse movement. Closing the dialog can
+  // expose a thumbnail under a stationary cursor and synthesize mouseenter.
   function hoverZoom(ph, pic, i) {
-    if (!CAN_HOVER) return;
-    var t = null, hovering = false;
-    ph.addEventListener("mouseenter", function () {
-      hovering = true;
-      if (editing || ZOOM || ZOOM_BLOCKED === pic) return;
-      t = setTimeout(function () {
-        var im = $("img", pic);
-        if (!im || !hovering || ZOOM || editing) return;
-        if (im.naturalWidth) zoomIn(pic, i);
-        else {
-          im.loading = "eager";
-          im.addEventListener("load", function () { if (hovering && !ZOOM && !editing) zoomIn(pic,i); }, {once:true});
-        }
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    var timer;
+    ph.addEventListener("pointermove", function (e) {
+      if (timer || e.pointerType !== "mouse" || editing || mobileArtwork()) return;
+      timer = setTimeout(function () {
+        if (ph.matches(":hover") && !editing && ph.isConnected) openArtwork(i, pic);
       }, 350);
     });
-    ph.addEventListener("mouseleave", function () { hovering = false; clearTimeout(t); });
+    ph.addEventListener("pointerleave", function () { clearTimeout(timer); timer = null; });
   }
-  function zoomIn(pic, i) {
-    var r = pic.getBoundingClientRect(), source = $("img", pic);
-    if (!r.width || !r.height || !source || !source.naturalWidth || ZOOM) return;
-    var k = frameOf(S.works[i]).k, vw = window.innerWidth, vh = window.innerHeight;
-    var width = Math.min(vw - 48, (vh - 48) * k), height = width / k;
-    var bg = h("div", "zoom-bg"), cl = pic.cloneNode(true);
-    cl.className = "pic zoom"; cl.removeAttribute("role"); cl.removeAttribute("tabindex"); cl.removeAttribute("aria-label");
-    cl.style.cssText = "left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px;border-radius:"+getComputedStyle(pic).borderRadius;
-    var copy = $("img",cl); copy.loading = "eager";
-    document.body.appendChild(bg); document.body.appendChild(cl);
-    if (/^8px/.test(pic.style.borderRadius || "8px")) cl.style.borderRadius = "12px";
-    pic.style.opacity = "0";
-    var btn = h("button", "zoom-btn", "Показать в масштабе к мебели"); btn.type = "button";
-    var left=(vw-width)/2, top=(vh-height)/2;
-    btn.style.top = (top+height-16)+"px";
-    document.body.appendChild(btn);
-    var z = ZOOM = {pic:pic,cl:cl,bg:bg,btn:btn,r:r,radius:getComputedStyle(pic).borderRadius,opening:true,final:{left:left,top:top,right:left+width,bottom:top+height}};
-    requestAnimationFrame(function () { requestAnimationFrame(function () {
-      if (ZOOM !== z) return;
-      bg.classList.add("on"); btn.classList.add("on");
-      cl.style.left=left+"px"; cl.style.top=top+"px"; cl.style.width=width+"px"; cl.style.height=height+"px";
-      setTimeout(function(){z.opening=false;}, 650);
-    }); });
-    bg.addEventListener("click", function(){zoomOut();});
-    function scaleClick(){zoomOut(true); MODE="room"; TRY=false; openScale(i);}
-    btn.addEventListener("click", scaleClick); cl.addEventListener("click",scaleClick);
-  }
-  // Only physical pointer movement closes a hover preview. The animated element's
-  // own mouseleave fires when it moves under a stationary cursor, causing flicker.
-  var lastZoomPointer = null;
-  document.addEventListener("pointermove",function(e){
-    if(e.pointerType && e.pointerType!=="mouse")return;
-    var x=e.clientX,y=e.clientY;
-    if(lastZoomPointer && lastZoomPointer.x===x && lastZoomPointer.y===y)return;
-    lastZoomPointer={x:x,y:y};
-    if(ZOOM_BLOCKED && !inRect(ZOOM_BLOCKED.getBoundingClientRect(),x,y))ZOOM_BLOCKED=null;
-    var z=ZOOM;if(!z)return;
-    if(inRect(z.final,x,y)||inRect(z.btn.getBoundingClientRect(),x,y)||inRect(z.cl.getBoundingClientRect(),x,y)||(z.opening&&inRect(z.r,x,y)))return;
-    zoomOut();
-  },{passive:true});
-  function zoomOut(instant) {
-    var z=ZOOM;if(!z)return;ZOOM=null;ZOOM_BLOCKED=z.pic;
-    z.bg.classList.remove("on");z.btn.classList.remove("on");
-    z.bg.classList.add("closing");z.btn.classList.add("closing");
-    var n=z.pic.getBoundingClientRect();
-    z.cl.classList.add("back");z.cl.style.borderRadius=z.radius;
-    z.cl.style.left=n.left+"px";z.cl.style.top=n.top+"px";z.cl.style.width=n.width+"px";z.cl.style.height=n.height+"px";
-    var finished=false;
-    function done(){if(finished)return;finished=true;z.pic.style.opacity="";z.cl.remove();z.bg.remove();z.btn.remove();}
-    if(instant===true||reduce)done();else setTimeout(done,650);
-  }
-  window.addEventListener("scroll",function(){if(ZOOM)zoomOut(true);},{passive:true,capture:true});
-  window.addEventListener("resize",function(){if(ZOOM)zoomOut(true);});
-  document.addEventListener("keydown",function(e){if(e.key==="Escape")zoomOut();});
 
   // thin line icons for the gift occasions, picked by the title (fallback by position)
   var GIFT_ICONS = {
