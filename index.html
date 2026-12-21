@@ -549,7 +549,7 @@ dialog.art-viewer::backdrop{background:var(--bg)}
 .av-head{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:12px}
 .av-head h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:clamp(23px,6vw,32px);line-height:1.1}
 .av-head button,.av-zoom button{display:grid;place-items:center;border:0;background:transparent;color:var(--ink);font:inherit;min-width:44px;min-height:44px;border-radius:50%;padding:0;cursor:pointer}
-.av-head button{font-size:30px}
+.av-head button{flex:0 0 44px;width:44px;height:44px;font-size:30px;line-height:1;background:#eae4dd;appearance:none}
 .av-stage{position:relative;display:grid;place-items:center;min-height:0;min-width:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
 .av-move{display:grid;place-items:center;transform-origin:center;flex:none;will-change:transform}
 .art-viewer .pic{position:relative;display:block;width:100%;height:100%;margin:0;max-width:none;overflow:hidden;background:transparent;box-shadow:none;flex:none}
@@ -575,7 +575,7 @@ dialog.art-viewer::backdrop{background:var(--bg)}
   .scale.only-upload .room.own .upload{position:relative;inset:auto;display:grid;padding:54px 22px 32px;gap:14px;width:100%;box-sizing:border-box}
   .scale.only-upload .upload h4{font-size:30px;line-height:1.12}
   .scale.only-upload .upload p{font-size:15px;margin:0;line-height:1.5}
-  .scale.only-upload .upload .link{width:100%;min-height:50px;display:grid;place-items:center;background:var(--gold);color:var(--ink);border:0;border-radius:7px;font:inherit;font-size:14px;margin:8px 0 0;padding:8px 12px;text-transform:none;letter-spacing:0}
+  .scale.only-upload .upload .link{width:100%;min-height:50px;display:flex;align-items:center;justify-content:center;background:var(--gold);color:var(--ink);border:0;border-radius:7px;font:inherit;font-size:14px;margin:8px 0 0;padding:8px 12px;text-transform:none;letter-spacing:0}
   .scale.only-upload .sc-panel{display:none!important}
 }
 @media(max-width:760px){
@@ -1193,7 +1193,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   function openArtwork(i) {
     if (editing || !mobileArtwork()) { MODE = "room"; TRY = false; openScale(i); return; }
     var w = S.works[i], dlg = $("#art-viewer"), stage = $("#av-stage"), move = $("#av-move");
-    var frame = frameOf(w, true), z = 1, x = 0, y = 0, bw = 0, bh = 0, pts = new Map(), observer;
+    var frame = frameOf(w), z = 1, x = 0, y = 0, bw = 0, bh = 0, pts = new Map(), observer;
     $("#av-title").textContent = w.title || "";
     move.textContent = "";
     var pic = h("div", "pic " + shapeOf(w)), im = h("img");
@@ -1207,6 +1207,11 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       var mx = Math.max(0,(bw*z-stage.clientWidth)/2), my = Math.max(0,(bh*z-stage.clientHeight)/2);
       x = clamp(x,-mx,mx); y = clamp(y,-my,my);
       move.style.transform = "translate3d("+x+"px,"+y+"px,0) scale("+z+")";
+      // When zoomed, round the visible edges, keeping the full stage available for gestures.
+      var edges = [my - y, mx + x, my + y, mx - x];
+      move.style.clipPath = mx || my
+        ? "inset(" + edges.map(function (v) { return v / z + "px"; }).join(" ") + " round calc(var(--r) / " + z + "))"
+        : "";
       $("#av-reset").textContent = Math.round(z*100) + "%";
       $("#av-minus").disabled = z <= 1.001; $("#av-plus").disabled = z >= 4.999;
     }
