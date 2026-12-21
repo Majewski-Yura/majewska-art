@@ -3,7 +3,7 @@ name: Deploy site to Hostfly
 on:
   push:
     branches: [main]
-    paths: [index.html]
+    paths: [index.html, 'angelina-majewska-40fdf445.jpg']
   workflow_dispatch:
     inputs:
       mode:
@@ -29,7 +29,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check connection and safely publish index.html
+      - name: Check connection and safely publish the site and social preview
         shell: bash
         env:
           FTP_HOST: ${{ secrets.HOSTFLY_FTPS_HOST }}
@@ -70,6 +70,23 @@ jobs:
           echo "Production version is preserved in Git history."
           if [[ "$MODE" == check ]]; then exit 0; fi
           test -s index.html
+          # Publish the portrait before switching the metadata to its new URL.
+          preview="angelina-majewska-40fdf445.jpg"
+          test -s "$preview"
+          if "${ftp[@]}" --output "$staged" "${url}$preview"; then
+            cmp "$preview" "$staged"
+          else
+            # Only a missing remote file may be created. Never overwrite a different photo.
+            status=$?
+            if [[ "$status" != 78 ]]; then exit "$status"; fi
+            temp_photo=".portrait-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tmp"
+            "${ftp[@]}" --upload-file "$preview" "${url}$temp_photo"
+            "${ftp[@]}" --output "$staged" "${url}$temp_photo"
+            cmp "$preview" "$staged"
+            "${ftp[@]}" --quote "RNFR $temp_photo" --quote "RNTO $preview" --list-only --output /dev/null "$url"
+            "${ftp[@]}" --output "$staged" "${url}$preview"
+            cmp "$preview" "$staged"
+          fi
           if cmp -s "$current" index.html; then
             echo "Already up to date."
             exit 0
