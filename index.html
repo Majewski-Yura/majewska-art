@@ -78,6 +78,16 @@ html.site-fading #site-preloader{opacity:0;pointer-events:none}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Manrope:wght@300;400;500&family=Great+Vibes&display=swap">
 <style id="css">
 /* Layout: quiet gallery — wide margins, photographs carry the page, thin type, one soft gold accent */
+/* Interpolate the shared palette without fading the artwork or interrupting the video. */
+@property --bg { syntax: "<color>"; inherits: true; initial-value: #F5F2EE; }
+@property --soft { syntax: "<color>"; inherits: true; initial-value: #ECE6DF; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #2B2622; }
+@property --muted { syntax: "<color>"; inherits: true; initial-value: #8C827A; }
+@property --gold { syntax: "<color>"; inherits: true; initial-value: #B0915E; }
+@property --line { syntax: "<color>"; inherits: true; initial-value: rgba(43,38,34,.12); }
+@property --surface { syntax: "<color>"; inherits: true; initial-value: #fff; }
+@property --review-text { syntax: "<color>"; inherits: true; initial-value: #272727; }
+@property --review-label { syntax: "<color>"; inherits: true; initial-value: #777573; }
 :root {
   --bg: #F5F2EE;        /* pearl, soft warm white */
   --soft: #ECE6DF;      /* quiet panels */
@@ -142,9 +152,22 @@ header.top .wrap { display: flex; align-items: center; gap: clamp(16px, 13vw - 1
   width: 44px; height: 44px; margin: -7px 0; padding: 0; border: 0; border-radius: 50%;
   color: var(--ink); background: transparent; cursor: pointer;
 }
-.theme-toggle svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.theme-toggle[aria-pressed="false"] .sun, .theme-toggle[aria-pressed="true"] .moon { display: none; }
-.theme-toggle[aria-pressed="true"] { color: var(--gold); }
+.theme-toggle svg { grid-area: 1 / 1; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.theme-toggle .sun { color: var(--gold); }
+.theme-toggle[aria-pressed="false"] .sun { opacity: 0; visibility: hidden; transform: rotate(-55deg) scale(.55); }
+.theme-toggle[aria-pressed="true"] .moon { opacity: 0; visibility: hidden; transform: rotate(55deg) scale(.55); }
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --theme-duration: .48s;
+    --theme-easing: cubic-bezier(.42,0,.22,1);
+    transition-property: --bg, --soft, --ink, --muted, --gold, --line, --surface, --review-text, --review-label;
+    transition-duration: var(--theme-duration);
+    transition-timing-function: var(--theme-easing);
+  }
+  .theme-toggle svg { transition: opacity .32s ease, transform var(--theme-duration) var(--theme-easing), visibility .32s; }
+}
+/* Avoid re-starting the hover transitions on every frame of the palette change. */
+:root.switching-theme :is(nav a, .link, .try, .arc-btn, #reviews .rv-controls button) { transition-property: gap, opacity; }
 @media (hover:hover) { .theme-toggle:hover { background: var(--soft); } }
 .brand { font-family: var(--f-hand); font-size: 30px; line-height: 1; text-decoration: none; white-space: nowrap; }
 nav { display: flex; gap: clamp(16px, 12vw - 92px, 36px); white-space: nowrap; margin-left: auto; font-size: 13px; letter-spacing: .08em; }
@@ -175,7 +198,7 @@ nav a:hover { color: var(--ink); }
 .work:nth-child(even) { margin-top: clamp(0px, 12vw, 180px); }
 /* paintings stand on the bottom edge of their slot, so every caption sits the same distance below its painting */
 .work .ph { overflow: visible; background: none; aspect-ratio: 4 / 5; display: grid; place-items: end center; margin-bottom: 44px; }
-.work .pic { overflow: hidden; max-width: 100%; box-shadow: 0 22px 34px -20px rgba(43,38,34,.55); transition: transform .9s cubic-bezier(.2,.7,.2,1); }
+.work .pic { overflow: hidden; max-width: 100%; box-shadow: 0 22px 34px -20px rgba(43,38,34,.55); transition: transform .9s cubic-bezier(.2,.7,.2,1), box-shadow var(--theme-duration,0s) var(--theme-easing,ease); }
 .work img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .work .cap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: baseline; }
 .work h3 { font-size: 30px; }
@@ -636,6 +659,16 @@ dialog.art-viewer.desktop{
 .desktop #av-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .desktop .av-stage{overflow:visible}
 .desktop .pic{box-shadow:0 40px 80px -30px rgba(43,38,34,.45);cursor:pointer}
+/* Let the light fall outside the shaped frame, away from the painted surface. */
+.arc-strip:not(.is-grid) { padding-top: 32px; margin-top: -32px; }
+.arc .ph { --halo-width: 22px; transition: box-shadow var(--theme-duration,0s) var(--theme-easing,ease); }
+.art-viewer:not(.desktop) .av-stage { overflow: clip; overflow-clip-margin: 14px; }
+.art-viewer:not(.desktop) .pic { --halo-width: 24px; }
+:root[data-theme="dark"] :is(.work .pic, .arc .ph, .art-viewer .pic):has(> img:is(
+  [alt="Золотой момент лебедя"], [alt="Хранители дома"], [alt="Лебеди"]
+)) {
+  box-shadow: 0 0 12px rgba(255,211,126,.28), 0 0 var(--halo-width,42px) rgba(239,171,60,.31);
+}
 .desktop .av-nav{display:contents}
 .desktop .av-zoom{display:none}
 .desktop .av-step{position:absolute;top:50%;transform:translateY(-50%);z-index:2}
@@ -1854,7 +1887,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       hv.src = S.heroVideo;
     }
     $$("[data-href]", root).forEach(function (el) { el.href = S[el.dataset.href] || "#"; });
-    var themeButton = $(".theme-toggle", root);
+    var themeButton = $(".theme-toggle", root), themeFade;
     function updateThemeButton() {
       var dark = document.documentElement.dataset.theme === "dark";
       themeButton.setAttribute("aria-pressed", String(dark));
@@ -1863,8 +1896,15 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     updateThemeButton();
     themeButton.onclick = function () {
       var html = document.documentElement;
+      html.classList.add("switching-theme");
       html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
       updateThemeButton();
+      var fade = themeFade = html.getAnimations && html.getAnimations().find(function (a) { return a.transitionProperty === "--bg"; });
+      function settled() {
+        if (themeFade === fade) html.classList.remove("switching-theme");
+      }
+      if (fade) fade.finished.then(settled, settled);
+      else settled();
       try { localStorage.setItem("majewska-theme", html.dataset.theme); } catch (e) { /* Session only. */ }
     };
 
