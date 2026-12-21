@@ -12,10 +12,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
       - name: Apply only the verified index.html changes
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^1)" = 511cfbb80b4ae96e92264685e352d511295f3aa2
+          test "$(git rev-parse HEAD^1)" = 11a2fb5817481788e81f3639db337d0c8ede0762
           test "$(git hash-object index.html)" = 0489ee1d4c17a1159308fa749edea76105cff7f5
           python3 - <<'PY'
           import json
