@@ -42,7 +42,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { background: var(--bg); color: var(--ink); font: 300 16px/1.75 var(--f-body); letter-spacing: .01em; overflow-x: clip; }
-.wrap { max-width: 1480px; margin-inline: auto; padding-inline: clamp(16px, 5vw, 64px); }
+.wrap { width:100%; max-width:none; margin-inline:auto; padding-inline:clamp(16px, 3vw, 64px); }
 a { color: inherit; }
 h1, h2, h3 { font-family: var(--f-display); font-weight: 300; margin: 0; line-height: 1.05; text-wrap: balance; }
 p { margin: 0; }
@@ -444,7 +444,7 @@ dialog.scale { border-radius: 14px; }
 
 /* The circular originals are shown with their surrounding photo clipped away; source pixels stay unmodified. */
 :is(.arc .ph, .pic, .room .art) img[alt="Серебряный полдень"] {width:100%;height:100%;object-fit:fill;transform:scale(1.50000,2.00000);transform-origin:28.7500% 50.4688%;}
-:is(.arc .ph, .pic, .room .art) img[alt="Ласковое море"] {width:100%;height:100%;object-fit:fill;transform:scale(1.14970,1.53293);transform-origin:24.0000% 45.8427%;}
+:is(.arc .ph, .pic, .room .art) img[alt="Ласковое море"] {width:100%;height:100%;object-fit:fill;transform:rotate(-2.44deg) translate(3.8922%,2.2155%) scale(1.14970,1.53293);transform-origin:50% 50%;}
 :is(.arc .ph, .pic, .room .art) img[alt="Гармония"] {width:100%;height:100%;object-fit:fill;transform:scale(1.85147,2.16949);transform-origin:49.6957% 13.3333%;}
 
 /* Preserve the original angle and light of the photo while rectifying the painted plane in the display. */
@@ -887,8 +887,8 @@ dialog.scale { border-radius: 14px; }
     if (!r.width || !source || !source.naturalWidth) return;
     var s = Math.min(window.innerWidth * .9 / r.width, window.innerHeight * .88 / r.height,
       source.naturalWidth / r.width, source.naturalHeight / r.height);
-    var crop = {"Серебряный полдень":[640,640],"Ласковое море":[835,835],"Гармония":[579,590],"Родные края":[780,400]}[source.alt];
-    if(source.dataset.rectify==="clouds-vertical") crop=[480,400];
+    var crop = {"Серебряный полдень":[640,640],"Ласковое море":[835,835],"Гармония":[579,590],"Родные края":[780,580]}[source.alt];
+    if(source.dataset.rectify==="clouds-vertical") crop=[540,690];
     if (crop) s = Math.min(s, crop[0]/r.width, crop[1]/r.height);
     if (s < 1.1) return;
     var bg = h("div", "zoom-bg"), cl = pic.cloneNode(true);
@@ -1953,8 +1953,8 @@ dialog.scale { border-radius: 14px; }
   var sel=':is(.arc .ph, .pic, .room .art) img[alt="Родные края"], :is(.arc .ph, .pic, .room .art) img[data-rectify="clouds-vertical"]', seen=new Set();
   function rectify(im){
     var w=im.clientWidth,h=im.clientHeight;if(!w||!h)return;
-    var a=1.72913072,b=-.14409423,c=-.10863354,d=.2816968,e=4.47953153,f=-1.12585945,g=.54939717,j=-.21505564;
-    if(im.dataset.rectify==="clouds-vertical"){a=1.12870096;b=-.34866802;c=-.07188484;d=.04639067;e=1.95871721;f=-.41451997;g=-.39527367;j=-.20352758;}
+    var a=1.4851405500,b=-0.0446658812,c=-0.1142818445,d=0.1543703393,e=2.3481685416,f=-0.5927291061,g=0.2910154970,j=-0.0759319954;
+    if(im.dataset.rectify==="clouds-vertical"){a=1.2749917394;b=-.2642934128;c=-.1055721297;d=.0310035709;e=1.3205224628;f=-.2793604742;g=-.2721785372;j=-.1813950570;}
     im.style.transform='matrix3d('+[a,d*h/w,0,g/w,b*w/h,e,0,j/h,0,0,1,0,c*w,f*h,0,1].join(',')+')';
   }
   var observer=new ResizeObserver(function(entries){entries.forEach(function(entry){rectify(entry.target);});});
