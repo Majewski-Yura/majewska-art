@@ -578,7 +578,7 @@ dialog.art-viewer::backdrop{background:var(--bg)}
 .av-head button,.av-nav button{display:grid;place-items:center;border:0;background:transparent;color:var(--ink);font:inherit;min-width:44px;min-height:44px;border-radius:50%;padding:0;cursor:pointer}
 .av-head button{flex:0 0 44px;width:44px;height:44px;font-size:30px;line-height:1;background:#eae4dd;appearance:none}
 .av-stage{position:relative;display:grid;place-items:center;min-height:0;min-width:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
-.av-move .av-side{position:absolute;top:50%;left:50%;pointer-events:none}
+.av-move .av-side{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
 .av-move{display:grid;place-items:center;transform-origin:center;flex:none;will-change:transform}
 .art-viewer .pic{position:relative;display:block;width:100%;height:100%;margin:0;max-width:none;overflow:hidden;background:transparent;box-shadow:none;flex:none}
 .art-viewer .pic img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
@@ -976,6 +976,33 @@ dialog.art-viewer.desktop{
     </div>
   </div>
 </dialog>
+<!-- Warm reflected light visible on the upper canvas in the artist's video.
+     The soft cutout keeps the swan's head and neck in their original light. -->
+<template id="swan-reflection">
+<svg xmlns="http://www.w3.org/2000/svg" width="650" height="650" viewBox="0 0 650 650">
+  <defs>
+    <linearGradient id="metal">
+      <stop stop-color="#513e0a"/>
+      <stop offset=".33" stop-color="#584b15"/>
+      <stop offset=".64" stop-color="#575431"/>
+      <stop offset="1" stop-color="#585a50"/>
+    </linearGradient>
+    <linearGradient id="falloff" x2="0" y2="1">
+      <stop stop-color="white"/>
+      <stop offset=".16" stop-color="#f7f7f7"/>
+      <stop offset=".27" stop-color="#c4c4c4"/>
+      <stop offset=".36" stop-color="#515151"/>
+      <stop offset=".5" stop-color="black"/>
+    </linearGradient>
+    <filter id="feather"><feGaussianBlur stdDeviation="2.4"/></filter>
+    <mask id="light">
+      <rect width="650" height="650" fill="url(#falloff)"/>
+      <path filter="url(#feather)" d="M323 157L354 143Q360 118 403 134C451 149 489 215 464 274L427 338L390 328C452 231 446 174 385 164Z"/>
+    </mask>
+  </defs>
+  <rect width="650" height="650" fill="url(#metal)" mask="url(#light)"/>
+</svg>
+</template>
 <!-- Artwork display filters -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
@@ -1215,6 +1242,17 @@ dialog.art-viewer.desktop{
 </style>
 <style id="harmony-edge-cleanup">:is(.arc .ph,.pic,.room .art) img[data-hd="1"][alt="Гармония"]{transform:scale(1.045)!important;transform-origin:50% 50%!important;} .arc .ph.round:has(img[alt="Гармония"]){background:transparent;border:0;outline:0;}</style>
 <style id="painting-tones">
+:is(.pic,.room .art) img[alt="Золотой момент лебедя"] {
+  --art-tone:saturate(.695) brightness(1.04);filter:var(--art-tone)
+}
+.work .pic:has(>img[alt="Золотой момент лебедя"]) {position:relative}
+:is(.pic,.room .art,.wall-face):has(>img[alt="Золотой момент лебедя"]) {
+  --swan-blend:color-dodge;isolation:isolate
+}
+:is(.pic,.room .art,.wall-face):has(>img[alt="Золотой момент лебедя"])::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:var(--swan-light) center/100% 100% no-repeat;mix-blend-mode:var(--swan-blend)
+}
 :is(.arc .ph,.pic,.room .art) img[data-hd="1"][alt="Родные края"] {--art-tone:brightness(.873) saturate(.94);filter:var(--art-tone)}
 :is(.arc .ph,.pic,.room .art) img[data-hd="1"][alt="Голубки"] {--art-tone:url(#dove-gold);filter:var(--art-tone)}
 :is(.arc .ph,.pic,.room .art) img[data-hd="1"][alt="Счастливый полёт"] {
@@ -1340,6 +1378,10 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   var DRAFT = "majewska-draft";
   var tpl = document.getElementById("tpl");
   var root = document.getElementById("root");
+  // Share the same reflection between the viewer and a saved wall preview.
+  var swanLight = new Image();
+  swanLight.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(tpl.content.querySelector("#swan-reflection").innerHTML.trim());
+  root.style.setProperty("--swan-light", 'url("' + swanLight.src + '")');
   var RAW = document.getElementById("site-data").textContent;
   var S = JSON.parse(RAW);
   // A draft only counts for the version it was started on, so an old draft never overwrites newer content.
@@ -1442,7 +1484,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       (w.status === "archive" ? archived : available).push(index);
     });
     var order = available.concat(archived);
-    var swipe = null, slide = null;
+    var swipe = null, slide = null, title = $("#av-title");
     function picture(w) {
       var pic = h("div", "pic " + shapeOf(w)), im = h("img");
       pic.style.borderRadius = frameOf(w).radius;
@@ -1463,7 +1505,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       var w = S.works[i];
       frame = frameOf(w);
       pts.clear(); swipe = null; z = 1; x = y = 0;
-      $("#av-title").textContent = w.title || "";
+      title.textContent = w.title || "";
       move.replaceChildren(prepared || picture(w));
       fit();
     }
@@ -1489,6 +1531,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       move.style.width=bw+"px";move.style.height=bh+"px"; paint();
     }
     function zoom(next, oldP, newP) {
+      if (slide || swipe) { stopSlide(); swipe = null; }
       var r=stage.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
       oldP=oldP||{x:cx,y:cy}; newP=newP||oldP;
       next=clamp(next,1,5); var f=next/z;
@@ -1496,60 +1539,96 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     }
     function mid(a,b){return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
     function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
-    // Keep the adjacent painting on the same moving layer, including during snap-back.
-    function stopSlide() {
-      if (slide) { slide.onfinish = null; slide.cancel(); slide = null; }
-      if (move.children.length > 1) move.lastChild.remove();
+    // Use the same pose under the finger and at the start of the glide.
+    // Zoom and pan stay on the parent so each canvas can move independently.
+    function pose(offset, width) {
+      var progress = reduce ? 0 : clamp(offset / width, -1, 1), amount = Math.abs(progress);
+      return {
+        transform: "translate3d(" + offset + "px," + (amount * 10) + "px,0) rotate(" + (progress * 2.5) + "deg) scale(" + (1 - amount * .12) + ")",
+        opacity: 1 - amount * .38
+      };
     }
-    function addSide(pic, width, height, offset) {
+    function stopSlide() {
+      if (slide) {
+        slide.forEach(function (a) { a.onfinish = null; a.cancel(); });
+        slide = null;
+      }
+      if (move.children.length > 1) move.lastChild.remove();
+      if (move.firstChild) {
+        move.firstChild.style.transform = "";
+        move.firstChild.style.opacity = "";
+      }
+      title.style.opacity = "";
+    }
+    function addSide(pic, width, height) {
       var side = h("div", "av-side");
       side.setAttribute("aria-hidden", "true");
       side.style.width = width + "px"; side.style.height = height + "px";
-      side.style.transform = "translate(-50%,-50%) translateX(" + offset + "px)";
       side.appendChild(pic); move.appendChild(side);
     }
-    function dragSwipe(p) {
+    function dragSwipe(p, time) {
       var dx = p.x - swipe.x, dy = p.y - swipe.y;
       if (!swipe.dir) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
         if (Math.abs(dx) < Math.abs(dy) * 1.3) { swipe = null; return; }
+        // Catch the moving painting where it is when a second gesture starts.
+        if (slide && window.DOMMatrixReadOnly) {
+          swipe.shift = new DOMMatrixReadOnly(getComputedStyle(move.firstChild).transform).m41;
+        }
       }
-      var dir = dx < 0 ? 1 : -1;
+      var width = stage.clientWidth, offset = clamp(dx + swipe.shift, -width, width);
+      var dir = offset < 0 ? 1 : -1;
       if (swipe.dir !== dir) {
         stopSlide();
         swipe.dir = dir;
-        var w = S.works[neighbor(dir)], k = frameOf(w).k, width = fitWidth(k);
+        var w = S.works[neighbor(dir)], k = frameOf(w).k, sideWidth = fitWidth(k);
         swipe.preview = picture(w);
-        addSide(swipe.preview, width, width / k, dir * stage.clientWidth);
+        addSide(swipe.preview, sideWidth, sideWidth / k);
       }
-      move.style.transform = "translate3d(" + clamp(dx, -stage.clientWidth, stage.clientWidth) + "px,0,0)";
+      var dt = time - swipe.time;
+      if (dt > 0) swipe.speed = .4 * swipe.speed + .6 * (p.x - swipe.lastX) / dt;
+      swipe.time = time; swipe.lastX = p.x; swipe.offset = offset;
+      Object.assign(move.firstChild.style, pose(offset, width));
+      Object.assign(swipe.preview.style, pose(offset + dir * width, width));
+      if (!reduce) title.style.opacity = 1 - Math.min(.82, Math.abs(offset / width) * 1.6);
     }
     function releaseSwipe(e) {
-      var dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, width = stage.clientWidth;
+      var drag = swipe, width = stage.clientWidth;
+      swipe = null;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y, dir = dx < 0 ? 1 : -1;
       var commit = e.type === "pointerup" && Math.abs(dx) >= Math.min(60, width * .14)
         && Math.abs(dx) > Math.abs(dy) * 1.3;
-      var offset = clamp(dx, -width, width), dir = dx < 0 ? 1 : -1;
-      var preview = swipe.dir === dir ? swipe.preview : null;
-      swipe = null;
+      if (!drag.dir && !commit) return;
+      var current = move.firstChild, other = drag.preview, offset = drag.offset || 0;
+      var animate = !reduce && move.animate && e.type === "pointerup";
+      var titleAlpha = Number(title.style.opacity || 1);
       if (commit) {
-        var old = move.firstChild, oldWidth = bw, oldHeight = bh;
-        step(dir, preview);
-        if (!reduce && move.animate) addSide(old, oldWidth, oldHeight, -dir * width);
+        var oldWidth = bw, oldHeight = bh;
+        step(dir, drag.dir === dir ? other : null);
+        if (animate) addSide(current, oldWidth, oldHeight);
+        other = current; current = move.firstChild;
         offset += dir * width;
-      } else paint();
-      if (!reduce && move.animate && e.type === "pointerup" && offset && move.children.length > 1) {
-        slide = move.animate([{transform:"translate3d(" + offset + "px,0,0)"},{transform:"none"}],
-          {duration:200, easing:"cubic-bezier(.2,.7,.2,1)"});
-        slide.onfinish = stopSlide;
-      } else stopSlide();
+      }
+      if (!animate || !offset) { stopSlide(); return; }
+      var speed = e.timeStamp - drag.time < 90 ? Math.abs(drag.speed) : 0;
+      var duration = clamp(245 + 230 * Math.abs(offset / width) - 85 * speed, 220, 475);
+      var timing = {duration:duration, easing:speed > .65 ? "cubic-bezier(.16,.78,.25,1)" : "cubic-bezier(.23,.62,.25,1)", fill:"both"};
+      var side = (commit ? -dir : drag.dir) * width;
+      slide = [
+        current.animate([pose(offset, width), pose(0, width)], timing),
+        other.animate([pose(offset + side, width), pose(side, width)], timing),
+        title.animate([{opacity:commit ? 0 : titleAlpha, transform:"translateX(" + (commit ? dir * 16 : 0) + "px)"},
+          {opacity:1, transform:"translateX(0)"}], timing)
+      ];
+      slide[0].onfinish = stopSlide;
     }
     stage.onpointerdown=function(e){
       if(desktop || (e.pointerType==="mouse"&&e.button!==0))return;
       if(pts.size>=2)return;
-      stopSlide();
       // A pinch must never turn into a swipe when one finger lifts.
-      if (swipe) paint();
-      swipe = !pts.size && z <= 1.001 && order.length > 1 ? {x:e.clientX,y:e.clientY} : null;
+      if (pts.size) stopSlide();
+      swipe = !pts.size && z <= 1.001 && order.length > 1
+        ? {x:e.clientX, y:e.clientY, lastX:e.clientX, time:e.timeStamp, speed:0, shift:0} : null;
       pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
       try{stage.setPointerCapture(e.pointerId);}catch(_){}
     };
@@ -1558,7 +1637,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       var before=Array.from(pts.values()), old=pts.get(e.pointerId), p={x:e.clientX,y:e.clientY};
       pts.set(e.pointerId,p);var after=Array.from(pts.values());
       if(after.length===2){var d0=dist(before[0],before[1]);if(d0>1)zoom(z*dist(after[0],after[1])/d0,mid(before[0],before[1]),mid(after[0],after[1]));}
-      else if(swipe) dragSwipe(p);
+      else if(swipe) dragSwipe(p, e.timeStamp);
       else if(z>1){x+=p.x-old.x;y+=p.y-old.y;paint();}
     };
     function end(e){
@@ -2413,6 +2492,11 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var cw=img.offsetWidth||art.offsetWidth,ch=img.offsetHeight||art.offsetHeight,mat=wallMatrix(sty,cw,ch);
     fc.save();wallShape(fc,face.width,face.height,shape);fc.clip();
     wallWarp(fc,raw,function(x,y){var p=mat.point(x*cw/fw,y*ch/fh);return [p[0]*face.width/cw,p[1]*face.height/ch];},mat.projective);
+    var blend=sty.getPropertyValue("--swan-blend").trim();
+    if(blend && swanLight.naturalWidth){
+      fc.save();fc.globalCompositeOperation=blend;
+      fc.drawImage(swanLight,0,0,face.width,face.height);fc.restore();
+    }
     var sky=sty.getPropertyValue("--sky-light").trim();
     if(sky){
       var lift=fc.createLinearGradient(0,0,0,face.height*.6);
