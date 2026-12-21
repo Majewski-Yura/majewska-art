@@ -87,6 +87,8 @@ html.site-fading #site-preloader{opacity:0;pointer-events:none}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { background: var(--bg); color: var(--ink); font: 300 16px/1.75 var(--f-body); letter-spacing: .01em; overflow-x: clip; }
+/* Keep sliding galleries from expanding the mobile viewport used by dialogs. */
+#root { overflow-x: clip; }
 .wrap { max-width: 1480px; margin-inline: auto; padding-inline: clamp(16px, 5vw, 64px); }
 .archive-wrap, .footer-wrap { width:100%; padding-inline:clamp(16px, 3vw, 64px); }
 a { color: inherit; }
@@ -163,7 +165,11 @@ nav a:hover { color: var(--ink); }
 .arc-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 40px; margin-bottom: 36px; }
 .arc-head h3 { font-size: clamp(28px, 3vw, 42px); margin-top: 14px; }
 .arc-text { max-width: 42ch; color: var(--muted); font-size: 14px; }
+.arc-controls { display: flex; flex-basis: 100%; align-items: center; }
 .arc-nav { display: flex; gap: 8px; }
+.arc-layout { margin-left: auto; display: grid; place-items: center; padding: 0; }
+.arc-layout svg { width: 22px; height: 22px; fill: currentColor; }
+.arc-layout[aria-expanded="false"] .icon-strip, .arc-layout[aria-expanded="true"] .icon-grid { display: none; }
 .arc-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--gold); background: var(--gold); color: #201a11; font-size: 16px; cursor: pointer; opacity: 1; transition: background-color .3s, border-color .3s, color .3s, opacity .3s; }
 .arc-btn:hover:not(:disabled) { background: #000; border-color: #000; color: #fff; }
 .arc-btn:disabled { opacity: .8; cursor: default; }
@@ -398,6 +404,17 @@ dialog.scale.only-upload { width: min(760px, calc(100% - 32px)); }
 .work .ph, .arc .ph, .ad-prev, .room, .room .art { border-radius: var(--r); }
 .room .art { border-radius: 0; }
 dialog.scale { border-radius: 14px; }
+/* Let the rounded panel scroll past the viewport instead of clipping its contents inside a fixed card. */
+dialog.scale.interior {
+  max-height:100vh;max-height:100dvh;overflow:auto;overscroll-behavior:contain;
+  padding-block:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-bottom));
+  border-radius:0;background:transparent;
+}
+.scale.interior .inner {border-radius:14px;overflow:hidden;background:var(--bg)}
+.scale.interior .x {
+  position:sticky;top:env(safe-area-inset-top,0px);display:grid;place-items:center;
+  margin:0 12px -40px auto;padding:0;transform:translateY(12px);line-height:1;
+}
 .par > img { will-change: transform; }
 .motion .pre { opacity: 0; transform: translateY(90px); }
 .motion .fx { transition: opacity 1.3s cubic-bezier(.16,.8,.2,1), transform 1.3s cubic-bezier(.16,.8,.2,1), clip-path 1.6s cubic-bezier(.16,.8,.2,1); }
@@ -436,7 +453,7 @@ dialog.scale { border-radius: 14px; }
   .hero .lead { order: 3; margin-top: 20px; }
   .hero > div > .link { order: 4; justify-self: start; margin-top: 28px; }
   .hero figure { order: 5; margin-top: 36px; }
-  .archive { margin-top: 32px; padding-top: 24px; }
+  .archive { margin-top: 64px; padding-top: 49px; }
   .burger { display: block; }
   header.top .tg { display: none; }
   .details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -453,6 +470,11 @@ dialog.scale { border-radius: 14px; }
   header.top::before { bottom: -34px; }
   .details { grid-template-columns: minmax(0, 1fr); }
   header.top .tg { display: none; }
+}
+
+@media (max-width: 360px) {
+  header.top .wrap { gap: 8px; }
+  header.top .brand { font-size: 8.3vw; }
 }
 
 /* editor: visible only to people who can publish this page */
@@ -560,8 +582,8 @@ dialog.art-viewer::backdrop{background:var(--bg)}
 .av-zoom #av-reset{font-size:13px;border-radius:8px;min-width:68px}
 .av-zoom button:disabled{opacity:.38;cursor:default}
 .av-actions{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
-.av-actions button{font:inherit;font-size:13px;font-weight:500;line-height:1.2;min-height:48px;border:1px solid var(--gold);background:transparent;color:var(--ink);border-radius:7px;padding:8px;cursor:pointer}
-.av-actions #av-wall{background:var(--gold);color:var(--ink)}
+.av-actions button{font:inherit;font-size:13px;font-weight:500;line-height:1.2;min-height:48px;border:1px solid var(--muted);background:transparent;color:var(--ink);border-radius:24px;padding:6px 10px;cursor:pointer}
+.av-actions button:active{border-color:var(--ink)}
 .arc-mobile-enter{transform:translateX(var(--arc-enter,0px));opacity:var(--arc-opacity,1)}
 .arc-mobile-enter.arc-swipe-hint{animation:arcSwipeHint .85s ease-in-out 1 both}
 @keyframes arcSwipeHint{0%,100%{transform:translateX(0)}45%{transform:translateX(-16px)}72%{transform:translateX(3px)}}
@@ -656,9 +678,20 @@ dialog.art-viewer::backdrop{background:var(--bg)}
             <h3 data-t="archiveTitle"></h3>
           </div>
           <p class="arc-text" data-t="archiveText"></p>
-          <div class="arc-nav">
-            <button type="button" class="arc-btn" data-dir="-1" aria-label="Прокрутить архив назад">←</button>
-            <button type="button" class="arc-btn" data-dir="1" aria-label="Прокрутить архив вперёд">→</button>
+          <div class="arc-controls">
+            <div class="arc-nav">
+              <button type="button" class="arc-btn" data-dir="-1" aria-label="Прокрутить архив назад">←</button>
+              <button type="button" class="arc-btn" data-dir="1" aria-label="Прокрутить архив вперёд">→</button>
+            </div>
+            <button type="button" class="arc-btn arc-layout" aria-controls="archive-list" aria-expanded="false" aria-label="Показать архив в две колонки" title="Показать архив в две колонки">
+              <svg class="icon-grid" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/>
+                <circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/>
+              </svg>
+              <svg class="icon-strip" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="1" y="6" width="3" height="12" rx="1"/><rect x="6.5" y="4" width="11" height="16" rx="2"/><rect x="20" y="6" width="3" height="12" rx="1"/>
+              </svg>
+            </button>
           </div>
         </div>
         <div class="arc-strip" id="archive-list"></div>
@@ -930,6 +963,24 @@ dialog.art-viewer::backdrop{background:var(--bg)}
 .arc img {object-fit:contain}
 .arc {width:min(max(150px,calc(var(--arcH)*var(--k,.8))),calc(100vw - 2 * clamp(16px,3vw,64px)))}
 .arc .ph {width:min(calc(var(--arcH)*var(--k,.8)),calc(100vw - 2 * clamp(16px,3vw,64px)));height:auto;aspect-ratio:var(--k,.8)}
+.arc-strip.is-grid {
+  grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-columns:auto;
+  max-width:1120px;margin-inline:auto;padding:0;overflow:visible;scroll-snap-type:none;
+  gap:clamp(28px,4vw,56px) clamp(14px,4vw,56px);
+}
+.arc-strip.is-grid .arc {width:auto;min-width:0;align-items:center;text-align:center;scroll-snap-align:none}
+.arc-strip.is-grid .ph {width:min(100%,calc(100% * var(--k,.8)));align-self:center}
+.arc-strip.is-grid .acts {justify-content:center}
+/* Align pictures, captions and actions across each pair of works. */
+@supports (grid-template-rows:subgrid) {
+  .arc-strip.is-grid .arc {display:grid;grid-template-rows:subgrid;grid-row:span 3;grid-template-columns:minmax(0,1fr);justify-items:center}
+}
+@media(max-width:600px) {
+  .arc-strip.is-grid h4 {font-size:clamp(18px,5vw,22px);overflow-wrap:anywhere}
+  .arc-strip.is-grid .spec {margin-top:5px;line-height:1.4}
+  .arc-strip.is-grid .acts {flex-direction:column;gap:10px}
+  .arc-strip.is-grid .link,.arc-strip.is-grid .try {font-size:11px;letter-spacing:.05em}
+}
 .process-strip figure {width:calc(var(--process-h)*.75)}
 .process-strip.process-enter {transform:translateX(var(--enter-x,0px));opacity:var(--enter-opacity,1);transition:none}
 #reviews {overflow:hidden}
@@ -1472,11 +1523,23 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     });
     $("#archive", root).hidden = !archived;
     var anav = $(".arc-nav", root), ab = $$(".arc-nav .arc-btn", root);
+    var layout = $(".arc-layout", root), stripLeft = 0;
     function archiveControls() {
       var max = Math.max(0, strip.scrollWidth - strip.clientWidth);
-      if (anav) anav.hidden = max <= 4;
+      anav.hidden = strip.classList.contains("is-grid") || max <= 4;
       ab.forEach(function(b) { b.disabled = +b.dataset.dir < 0 ? strip.scrollLeft < 2 : strip.scrollLeft >= max - 2; });
     }
+    layout.onclick = function () {
+      var grid = !strip.classList.contains("is-grid");
+      if (grid) stripLeft = strip.scrollLeft;
+      strip.classList.remove("pre");
+      strip.classList.toggle("is-grid", grid);
+      strip.scrollLeft = grid ? 0 : stripLeft;
+      layout.setAttribute("aria-expanded", String(grid));
+      layout.title = grid ? "Вернуть горизонтальную ленту" : "Показать архив в две колонки";
+      layout.setAttribute("aria-label", layout.title);
+      archiveControls();
+    };
     ab.forEach(function (b) {
       b.onclick = function () { strip.scrollBy({ left: +b.dataset.dir * strip.clientWidth * .8, behavior: reduce ? "auto" : "smooth" }); };
     });
@@ -1491,6 +1554,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       function cancelHint(){activeArc=true;clearTimeout(hintTimer);strip.classList.remove("arc-swipe-hint");if(!settled)doneArc();}
       strip.addEventListener("pointerdown",cancelHint,{passive:true});
       strip.addEventListener("focusin",cancelHint);
+      $(".arc-controls",root).addEventListener("click",cancelHint);
       strip.addEventListener("scroll",function(){if(strip.scrollLeft>3)cancelHint();},{passive:true});
       function paintArc(){
         queuedArc=false;
@@ -1897,7 +1961,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     };
     lt.classList.toggle("on", WALL.light); lt.setAttribute("aria-pressed", WALL.light);
     drawScale();
-    var dlg = $("#scale"); if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
+    var dlg = $("#scale"); if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); dlg.scrollTop = 0; }
   }
   function pickWall(input) {
     var f = input.files && input.files[0]; if (!f) return;
@@ -1941,6 +2005,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     room.style.aspectRatio = ""; room.style.removeProperty("--wall-ratio");
     var wallReady = MODE === "wall" && !!WALL.src;
     var scaleDialog = $("#scale"), mobileSettings = $("#sc-mobile-settings");
+    if (scaleDialog.classList.contains("interior") !== (MODE === "room")) scaleDialog.scrollTop = 0;
+    scaleDialog.classList.toggle("interior", MODE === "room");
     var wasWallReady = scaleDialog.classList.contains("wall-ready");
     scaleDialog.classList.toggle("wall-ready", wallReady);
     $("#sc-download").hidden = !wallReady;
