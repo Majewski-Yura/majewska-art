@@ -23,6 +23,7 @@ const path = require('node:path');
         await p.touchscreen.tap(r.x + corners[i][0]*r.width, r.y + corners[i][1]*r.height);
       }
     }
+    if (await p.locator('#measure-redo').isEnabled()) await tap('#measure-redo');
     await mark([0,1,3,2]);
     assert(await p.locator('#measure-apply').isDisabled(), 'crossed quadrilateral');
     await tap('#measure-redo');
@@ -73,6 +74,71 @@ const path = require('node:path');
     assert(await p.locator('#sc-measure').isVisible());
     assert.equal(await p.locator('#scale.on-plane').count(), 0);
     console.log('Wall projection, physical dimensions, drag, painting change, cancel and reset passed.');
+
+    // The reference room is a trapezoid with furniture covering part of
+    // the floor line. Also test a crop without a ceiling and an empty photo.
+    const wall = [[.086,.086],[.84,.227],[.88,.80],[.063,.93]];
+    async function upload(kind) {
+      const src = await p.locator('.wallimg').getAttribute('src');
+      const encoded = await p.evaluate(({kind,wall}) => {
+        const c = document.createElement('canvas');
+        c.width = 960;
+        c.height = 660;
+        const ctx = c.getContext('2d');
+        function fill(points,color) {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          for (const [x,y] of points) ctx.lineTo(x*c.width,y*c.height);
+          ctx.closePath();
+          ctx.fill();
+        }
+        const [a,b,c1,d] = wall;
+        fill([[0,0],[1,0],[1,1],[0,1]],'#ae9581');
+        if (kind !== 'blank') {
+          fill([[0,0],[1,0],b,a],'#faf4ed');
+          fill([[0,1],[1,1],c1,d],'#6f5038');
+          fill(wall,'#dfccb8');
+          if (kind === 'crop') fill([a,b,[b[0],0],[a[0],0]],'#dfccb8');
+          ctx.fillStyle='#725649';
+          ctx.fillRect(260,395,390,220);
+        }
+        return c.toDataURL('image/jpeg',.90).split(',')[1];
+      }, {kind,wall});
+      await p.locator('#sc-swap input').setInputFiles({
+        name: 'room.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(encoded,'base64')
+      });
+      await p.waitForFunction(old => document.querySelector('.wallimg')?.src !== old, src);
+    }
+    const points = () => p.locator('.measure-point:visible').evaluateAll(nodes =>
+      nodes.map(el => [parseFloat(el.style.left)/100,parseFloat(el.style.top)/100]));
+    await upload('complete');
+    assert(await p.locator('#scale.on-plane').count(), 'complete wall applies automatically');
+    await tap('#sc-plane');
+    const detected = await points();
+    assert.equal(detected.length,4);
+    detected.forEach(([x,y],i) => assert(Math.hypot(x-wall[i][0],y-wall[i][1])<.025));
+    await p.locator('.measure-point').first().press('Shift+ArrowRight');
+    const changed = await points();
+    assert.notDeepEqual(changed,detected);
+    await tap('#measure-apply');
+    await tap('#sc-plane');
+    assert.deepEqual(await points(),changed);
+    await tap('#measure-auto');
+    assert.deepEqual(await points(),detected);
+    await tap('#measure-cancel');
+    await upload('crop');
+    assert.equal(await p.locator('#scale.on-plane').count(),0);
+    await tap('#sc-plane');
+    assert.equal((await points()).length,4,'partial wall suggests editable corners');
+    await tap('#measure-apply');
+    assert(await p.locator('#scale.on-plane').count());
+    await upload('blank');
+    assert.equal(await p.locator('#scale.on-plane').count(),0);
+    await tap('#sc-plane');
+    assert.equal((await points()).length,0);
+    assert(await p.locator('#measure-apply').isDisabled());
+    assert(!await p.locator('#measure-auto').isVisible());
+    console.log('Wall detection, edits, restore, crop and blank-photo fallback passed.');
   } finally {
     await browser.close();
   }

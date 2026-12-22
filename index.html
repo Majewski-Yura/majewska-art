@@ -1197,7 +1197,7 @@ dialog.art-viewer.desktop{
       <div class="tones" id="sc-ints" role="group" aria-label="Интерьер"><span class="tones-l">Интерьер</span><div class="ints-row" id="sc-ints-row"></div></div>
       <div class="tones" id="sc-tones" role="group" aria-label="Цвет интерьера"><span class="tones-l">Цвет интерьера</span><div class="tones-row" id="sc-tones-row"></div></div>
       <p class="hint" id="sc-hint"></p>
-      <p id="sc-mobile-hint">Перетащите картину пальцем.</p>
+      <p id="sc-mobile-hint" role="status">Перетащите картину пальцем.</p>
       <div id="sc-calibrate" hidden>
       <button type="button" id="sc-plane" aria-haspopup="dialog" aria-controls="wall-measure">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l14 2v12L5 20z M12 5v14M5 12h14"/><g fill="currentColor" stroke="none"><circle cx="5" cy="4" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><circle cx="5" cy="20" r="2"/></g></svg>
@@ -1234,7 +1234,10 @@ dialog.art-viewer.desktop{
   <form id="measure-form" novalidate>
     <div class="measure-heading">
       <h3 id="measure-title">Масштаб по мебели</h3>
-      <button type="button" id="measure-redo" disabled>Заново</button>
+      <div class="measure-tools">
+        <button type="button" id="measure-auto" aria-label="Вернуть найденные углы" hidden>Авто</button>
+        <button type="button" id="measure-redo" disabled>Заново</button>
+      </div>
     </div>
     <p id="measure-tip" role="status"></p>
     <div id="measure-photo" role="group" tabindex="0" aria-label="Фото стены. Нажмите Enter для установки точек, затем перемещайте их стрелками.">
@@ -1618,7 +1621,16 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 #measure-form button:disabled { cursor:default; opacity:.42; }
 .measure-heading, .measure-label { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 #measure-title { font-size:clamp(25px,7vw,36px); font-weight:400; }
-#measure-redo { min-height:36px; text-decoration:underline; text-underline-offset:4px; font-size:13px; }
+.measure-tools { display:flex; align-items:center; gap:12px; }
+#measure-form .measure-tools button { min-height:38px; text-decoration:underline; text-underline-offset:4px; font-size:13px; }
+#measure-form #measure-auto { color:var(--ink); }
+#sc-calibrate button, #measure-form button, #measure-photo { -webkit-tap-highlight-color:transparent; }
+#sc-calibrate #sc-plane.suggested { border-color:var(--gold); }
+#sc-plane.suggested svg { color:var(--gold); }
+@media(max-width:380px) {
+  .plane-editor:has(#measure-auto:not([hidden])) #measure-title { font-size:20px; }
+  .measure-tools { gap:8px; }
+}
 #measure-tip { min-height:2.8em; }
 #measure-photo {
   position:relative; aspect-ratio:var(--ratio); width:100%; justify-self:center;
@@ -2853,6 +2865,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     dlg.addEventListener("click", function (e) { if (e.target === dlg) closeScale(); });
     dlg.addEventListener("cancel", function (e) { e.preventDefault(); closeScale(); });
     dlg.addEventListener("close", function(){
+      wallRequest++;
+      $("#sc-swap span").textContent="Другое фото стены";
       leaveArtwork(cur);
       var active=document.activeElement;
       if(document.documentElement.classList.contains("art-pointer") && active && active.matches && active.matches(".arc .ph,.work .ph,.room .art")) active.blur();
@@ -2863,7 +2877,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   // ---------- scale viewer: room in centimetres, 360 wide, 240 tall above an 8% floor
   // Visitors can also try a painting on a photo of their own wall. The photo stays in
   // this browser tab (an object URL); nothing is uploaded anywhere.
-  var MODE = "room", cur = 0, WALL = { src: "", reference: null, plane: null, ratio: 1.38, x: 50, y: 38, size: 30, ry: 0, rx: 0, rz: 0, light: false, px: null, so: .45, sd: 14, sb: 28, sa: 100 };
+  var MODE = "room", cur = 0, WALL = { src: "", reference: null, plane: null, suggestion: null, detection: "", ratio: 1.38, x: 50, y: 38, size: 30, ry: 0, rx: 0, rz: 0, light: false, px: null, so: .45, sd: 14, sb: 28, sa: 100 };
   function lightDirection(lamp) {
     var dx=(lamp.x-WALL.x)*WALL.ratio, dy=lamp.y-WALL.y;
     var near=Math.min(1,Math.max(.2,1-Math.hypot(dx,dy)/120));
@@ -3086,6 +3100,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     return Math.min(100, 100*d.W/(d.H*(WALL.plane ? WALL.plane.aspect : WALL.ratio)));
   }
   function changePlane(p) {
+    WALL.detection="";
     var prev = WALL.plane;
     if (prev || p) WALL.size = Math.min(100, Math.max(1, WALL.size*(prev ? prev.span : 1)/(p ? p.span : 1)));
     WALL.plane = p;
@@ -3141,7 +3156,10 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     $("span",btn).textContent=text;
     $("span",planeButton).textContent=byWall
       ? (p.auto ? "Стена · "+p.width+" × "+p.height+" см" : "Вернуть масштаб стены")
+      : WALL.detection==="review" ? "Проверить углы"
+      : WALL.detection==="applied" ? "Уточнить углы"
       : (p ? "По 4 точкам" : "Перспектива");
+    planeButton.classList.toggle("suggested",WALL.detection==="review");
     planeButton.classList.toggle("active", !!p);
     var note=$("#sc-fit-note");
     note.hidden=!p || automaticWidth(d)<=wallWidthLimit(d)+1e-6;
@@ -3155,7 +3173,11 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var outline=$("#measure-outline"), grid=$("#measure-grid"), dots=$$(".measure-point", photo);
     var redo=$("#measure-redo"), apply=$("#measure-apply"), note=$("#measure-note");
     var width=$("#plane-width"), height=$("#plane-height"), count=forPlane ? 4 : 2;
-    var ref=forPlane ? WALL.plane : WALL.reference, points=ref ? ref.points.slice() : [], drag=null;
+    var ref=forPlane ? WALL.plane : WALL.reference, drag=null;
+    var suggested=forPlane && WALL.suggestion, restore=$("#measure-auto");
+    var points=ref ? ref.points.slice() : (suggested && WALL.detection==="review" ? suggested.slice() : []);
+    restore.hidden=!suggested;
+    restore.onclick=function(){ points=suggested.slice(); paintMeasure(); photo.focus(); };
     var source=WALL.src, d=dims(S.works[cur]);
     var corners=["верхний левый","верхний правый","нижний правый","нижний левый"];
     var instructions=forPlane ? corners.map(function(name,i) {
@@ -3165,6 +3187,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       "Теперь отметьте противоположный край на той же высоте.",
       "Точки можно двигать. Введите ширину мебели."
     ];
+    if (suggested) instructions[4]="Проверьте сетку и подвиньте точки к углам стены.";
     dlg.classList.toggle("plane-editor",forPlane);
     $("#measure-title").textContent=forPlane ? "Перспектива стены" : "Масштаб по мебели";
     $(".measure-label",dlg).hidden=forPlane;
@@ -3192,7 +3215,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       if (forPlane) {
         var W=readCm(width), H=readCm(height);
         plane=wallPlane(points,W,H);
-        hint="Отметьте прямоугольный участок стены. Без размеров пропорции примерные.";
+        hint=points.length===4 ? "Для точного масштаба укажите ширину и высоту отмеченного участка." :
+          "Отметьте прямоугольный участок стены. Без размеров пропорции примерные.";
         if (points.length===4 && !plane) {
           error="Проверьте углы. Начните сверху слева и двигайтесь по часовой стрелке.";
         } else if (!isFinite(W+H) || !!W!==!!H) {
@@ -3418,28 +3442,243 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     lt.onclick = function () {
       WALL.light = !WALL.light; lt.classList.toggle("on", WALL.light); lt.setAttribute("aria-pressed", WALL.light);
       wallHint();
-      $("#sc-mobile-hint").textContent = WALL.light ? "Перетащите картину и значок света." : "Перетащите картину пальцем.";
       applyLight();
     };
     lt.classList.toggle("on", WALL.light); lt.setAttribute("aria-pressed", WALL.light);
     drawScale();
     var dlg = $("#scale"); if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); dlg.scrollTop = 0; }
   }
-  function pickWall(input) {
-    var f = input.files && input.files[0]; if (!f) return;
-    var url = URL.createObjectURL(f), probe = new Image();
-    probe.onload = function () {
-      if (WALL.src) URL.revokeObjectURL(WALL.src);
-      WALL.plane = null; WALL.reference = null; WALL.size = 30;
-      WALL.src = url; WALL.scroll = null; WALL.ratio = probe.naturalWidth / probe.naturalHeight || 1.38;
+  // Work on a small local thumbnail. A line uses normalized coordinates
+  // z = b + m*(t-.5), with t along the scan axis of that edge.
+  function detectWall(pixels) {
+    var W=pixels.width, H=pixels.height, rgba=pixels.data;
+    if (Math.min(W,H)<84) return null;
+    var gray=new Float32Array(W*H), dx=new Float32Array(W*H), dy=new Float32Array(W*H);
+    for (var i=0; i<gray.length; i++) gray[i]=(rgba[4*i]+2*rgba[4*i+1]+rgba[4*i+2])/4;
+    for (var y=2;y<H-2;y++) for (var x=2;x<W-2;x++) {
+      var k=y*W+x;
+      dx[k]=(2*(gray[k+1]-gray[k-1])+gray[k+W+1]-gray[k+W-1]+gray[k-W+1]-gray[k-W-1])/4;
+      dy[k]=(2*(gray[k+W]-gray[k-W])+gray[k+W+1]-gray[k-W+1]+gray[k+W-1]-gray[k-W-1])/4;
+    }
+    function at(line,t) { return line.b+line.m*(t-.5); }
+    function edges(vertical) {
+      var n=vertical?H:W, size=vertical?W:H, stride=vertical?1:W;
+      var grad=vertical?dx:dy, tangent=vertical?dy:dx;
+      // Gradient-directed Hough votes. Limit contrast so a dark picture frame
+      // cannot outvote a longer but faint ceiling joint solely by being darker.
+      var limit=vertical ? .44 : .76, steps=Math.ceil(limit*n/2), bins=new Float32Array((2*steps+1)*size);
+      for (var t=2;t<n-2;t++) for (var z=2;z<size-2;z++) {
+        var j=vertical?t*W+z:z*W+t, g=Math.abs(grad[j]);
+        if (g<4 || g<Math.abs(grad[j-stride]) || g<=Math.abs(grad[j+stride])) continue;
+        var slope=-tangent[j]/grad[j];
+        if (Math.abs(slope)>limit+.24) continue;
+        var from=Math.max(-steps,Math.ceil((slope-.25)*n/2)), to=Math.min(steps,Math.floor((slope+.25)*n/2));
+        for (var s=from;s<=to;s++) {
+          var b=Math.round(z-(t+.5-n/2)*2*s/n);
+          if (b>=1 && b<size-1) bins[(s+steps)*size+b]+=Math.min(g/12,1);
+        }
+      }
+      var peaks=[];
+      for (var row=0;row<=2*steps;row++) for (var col=1;col<size-1;col++) {
+        var idx=row*size+col, score=bins[idx]+.6*(bins[idx-1]+bins[idx+1]);
+        if (score>n*.085 && bins[idx]>=bins[idx-1] && bins[idx]>bins[idx+1])
+          peaks.push({b:col+.5,m:(row-steps)*2/n,score:score});
+      }
+      peaks.sort(function(a,b){return b.score-a.score;});
+      var found=[];
+      // Refine peaks by fitting the closest actual edge along the segment.
+      // Keep its support mask to check corners and gaps behind furniture.
+      for (var peak of peaks.slice(0,150)) {
+        if (found.some(function(q){return Math.abs(q.b*size-peak.b)+.3*Math.abs(q.m*size-peak.m*n)<4;})) continue;
+        var hit=new Uint8Array(n), count=0, run=0, longest=0, last=-10, sum=0, sq=0, cross=0, total=0;
+        for (var a=2;a<n-2;a++) {
+          var u=a+.5-n/2, predicted=peak.b+peak.m*u, best=0, chosen=0;
+          for (var c=Math.max(2,Math.floor(predicted)-2);c<=Math.min(size-3,Math.floor(predicted)+2);c++) {
+            var pos=vertical?a*W+c:c*W+a, magnitude=Math.abs(grad[pos]);
+            if (magnitude<4 || Math.abs(tangent[pos]+peak.m*grad[pos])>.36*magnitude) continue;
+            var weight=Math.min(20,magnitude)/(1+Math.abs(c+.5-predicted)*.55);
+            if (weight>best) {best=weight; chosen=c+.5;}
+          }
+          if (!best) continue;
+          hit[a]=1; count++;
+          run=a-last<=3 ? run+1 : 1; last=a; longest=Math.max(longest,run);
+          sum+=u; sq+=u*u; cross+=chosen*u; total+=chosen;
+        }
+        if (count<n*.16 || longest<n*.075) continue;
+        var m=(count*cross-sum*total)/(count*sq-sum*sum);
+        var line={m:m*n/size,b:(total-m*sum)/count/size,hit:hit,strength:(count+longest)/n};
+        if (line.b>.022 && line.b<.978 && Math.abs(line.b-.5)>.12) found.push(line);
+        if (found.length>=22) break;
+      }
+      return found.sort(function(a,b){return b.strength-a.strength;});
+    }
+    var hs=edges(false), vs=edges(true);
+    var top=hs.filter(function(l){return l.b<.34;}).slice(0,5);
+    var bottom=hs.filter(function(l){return l.b>.55;}).slice(0,6);
+    var left=vs.filter(function(l){return l.b<.37;}).slice(0,5);
+    var right=vs.filter(function(l){return l.b>.63;}).slice(0,5);
+    function intersection(h,v) {
+      var x=.5+(v.b-.5+v.m*(h.b-.5))/(1-v.m*h.m);
+      return {x:x,y:at(h,x)};
+    }
+    function support(line,lo,hi) {
+      if (!line.hit) return 0;
+      var hit=line.hit, start=Math.round(lo*hit.length), end=Math.round(hi*hit.length);
+      var first=end, last=start, total=0;
+      for (var i=start;i<end;i++) if (hit[i]) {
+        if (!total) first=i;
+        last=i; total++;
+      }
+      var coverage=total/(end-start);
+      if (coverage<.29 || last-first<(end-start)*.46) return -1;
+      // Visible edges should approach both corners even when the middle is occluded.
+      var reachesCorners=first-start<(end-start)*.14 && end-last<(end-start)*.14;
+      return reachesCorners ? coverage : coverage*.68;
+    }
+    // A partially visible wall only supplies a draft. Extrapolate a cropped
+    // side using the opposite edge, assuming a horizon close to image center.
+    function missing(other) {
+      var far=other.b<.5, m=0;
+      if (Math.abs(other.b-.5)>.23) m=-other.m*.38/Math.abs(other.b-.5);
+      m=Math.max(-.4,Math.min(.4,m));
+      var margin=.055+Math.abs(m)/2;
+      return {m:m,b:far ? 1-margin : margin};
+    }
+    var best=null;
+    function consider(t,r,b,l) {
+      var points=[intersection(t,l),intersection(t,r),intersection(b,r),intersection(b,l)];
+      var A=points[0], B=points[1], C=points[2], D=points[3];
+      if (points.some(function(q){return q.x<0 || q.x>1 || q.y<0 || q.y>1;})) return;
+      if (Math.min(B.x-A.x,C.x-D.x)<.31 || Math.min(D.y-A.y,C.y-B.y)<.27) return;
+      var area=((C.x-A.x)*(D.y-B.y)-(C.y-A.y)*(D.x-B.x))/2;
+      if (area<.21) return;
+      var sides=[support(t,A.x,B.x),support(r,B.y,C.y),support(b,D.x,C.x),support(l,A.y,D.y)];
+      var count=sides.filter(Boolean).length;
+      if (sides.some(function(s){return s<0;})) return;
+      var sum=sides.reduce(function(a,b){return a+b;},0), coverage=sum/count;
+      if (coverage<(count===2 ? .60 : .49)) return;
+      var score=sum+area*1.7;
+      if (best && score<=best.score) return;
+      // Reject busy surfaces (posters, windows and furniture). Sample the
+      // upper part of the proposed wall, above the usual furniture line.
+      var busy=0, samples=0, total=0, squared=0;
+      for (var row=0;row<18;row++) for (var col=0;col<24;col++) {
+        var u=.08+.84*col/23, v=.08+.44*row/17;
+        var x=(A.x*(1-u)+B.x*u)*(1-v)+(D.x*(1-u)+C.x*u)*v;
+        var y=(A.y*(1-u)+B.y*u)*(1-v)+(D.y*(1-u)+C.y*u)*v;
+        var k=Math.floor(x*W)+Math.floor(y*H)*W;
+        if (Math.abs(dx[k])+Math.abs(dy[k])>16) busy++;
+        total+=gray[k]; squared+=gray[k]*gray[k]; samples++;
+      }
+      var variation=squared/samples-Math.pow(total/samples,2);
+      if (busy>samples*.18 || variation>68*68) return;
+      score-=busy/samples*2;
+      if (!best || score>best.score) {
+        var confident=count===4 && coverage>=.68 && Math.min.apply(null,sides)>.4 && area>=.25 && busy<samples*.095 && variation<48*48;
+        best={points:points,confident:confident,score:score};
+      }
+    }
+    for (var t of top) for (var b of bottom) {
+      for (var l of left) for (var r of right) consider(t,r,b,l);
+      for (var l of left) consider(t,missing(l),b,l);
+      for (var r of right) consider(t,r,b,missing(r));
+      if (t.strength>.95 && b.strength>.8) consider(t,{m:0,b:.94},b,{m:0,b:.06});
+    }
+    for (var l of left) for (var r of right) {
+      for (var b of bottom) consider(missing(b),r,b,l);
+      for (var t of top) consider(t,r,missing(t),l);
+    }
+    // If the ceiling and one corner are cropped, two long adjoining
+    // boundaries can still seed editable handles, never an automatic transform.
+    if (!best) for (var b of bottom) {
+      if (b.b<.66 || b.strength<.73) continue;
+      for (var l of left) if (l.strength>.95 && l.b<.23) consider(missing(b),missing(l),b,l);
+      for (var r of right) if (r.strength>.95 && r.b>.77) consider(missing(b),r,b,missing(r));
+    }
+    return best;
+  }
+
+  // Analyze just the thumbnail off the UI thread. No file or pixel data
+  // leaves this tab. Embedded browsers without workers use the same detector.
+  function scanWall(photo) {
+    var scale=Math.min(1,384/Math.max(photo.naturalWidth,photo.naturalHeight));
+    var canvas=wallCanvas(photo.naturalWidth*scale,photo.naturalHeight*scale);
+    var ctx=canvas.getContext("2d");
+    ctx.drawImage(photo,0,0,canvas.width,canvas.height);
+    var pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+    return new Promise(function(resolve) {
+      var url, worker, timer;
+      function finish(result) {
+        clearTimeout(timer);
+        if (worker) worker.terminate();
+        if (url) URL.revokeObjectURL(url);
+        resolve(result);
+      }
+      function fallback() {
+        try { finish(detectWall(pixels)); } catch (err) { finish(null); }
+      }
       try {
-        var c = document.createElement("canvas"); c.width = 160; c.height = Math.max(1, Math.round(160 / WALL.ratio));
-        var cx = c.getContext("2d"); cx.drawImage(probe, 0, 0, c.width, c.height); WALL.px = cx.getImageData(0, 0, c.width, c.height);
-      } catch (e) { WALL.px = null; }
-      WALL.x = 50; WALL.y = 38; WALL.ry = WALL.rx = WALL.rz = 0; WALL.lamp = null; MODE = "wall"; drawScale();
+        var code=detectWall.toString()+"\nself.onmessage=function(e){self.postMessage(detectWall(e.data))};";
+        url=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));
+        worker=new Worker(url);
+        worker.onmessage=function(e){finish(e.data);};
+        worker.onerror=function(e){e.preventDefault();fallback();};
+        timer=setTimeout(function(){finish(null);},2500);
+        worker.postMessage(pixels);
+      } catch (err) { fallback(); }
+    });
+  }
+
+  var wallRequest=0;
+  function pickWall(input) {
+    var f=input.files && input.files[0]; if (!f) return;
+    var url=URL.createObjectURL(f), probe=new Image(), id=++wallRequest;
+    var swap=input.closest("#sc-swap");
+    var label=swap ? $("span",swap) : $("#room .upload .link");
+    var caption=swap ? "Другое фото стены" : "Загрузить фото стены";
+    var dialog=$("#scale");
+    if (label) label.textContent="Ищем углы стены…";
+    function stale() {
+      if (id===wallRequest && label) label.textContent=caption;
+      if (id===wallRequest && dialog.open && MODE==="wall" && !$("#wall-measure").open) return false;
+      URL.revokeObjectURL(url);
+      return true;
+    }
+    probe.onload=async function() {
+      if (id!==wallRequest) { URL.revokeObjectURL(url); return; }
+      var result=null;
+      try { result=await scanWall(probe); } catch (err) { /* Manual placement still works. */ }
+      if (stale()) return;
+      if (WALL.src) URL.revokeObjectURL(WALL.src);
+      WALL.src=url; WALL.scroll=null; WALL.ratio=probe.naturalWidth/probe.naturalHeight || 1.38;
+      WALL.reference=null; WALL.plane=null; WALL.size=30;
+      WALL.x=50; WALL.y=38; WALL.ry=WALL.rx=WALL.rz=0; WALL.lamp=null;
+      var candidate=result && wallPlane(result.points,0,0);
+      WALL.suggestion=candidate ? result.points : null;
+      WALL.detection=candidate ? (result.confident ? "applied" : "review") : "manual";
+      if (WALL.detection==="applied") {
+        WALL.plane=candidate;
+        var mid=candidate.map.at(.5,.38);
+        WALL.x=mid.x*100; WALL.y=mid.y*100;
+        WALL.size=Math.min(60,30/candidate.span);
+      }
+      try {
+        var c=wallCanvas(160,Math.min(640,160/WALL.ratio));
+        var cx=c.getContext("2d"); cx.drawImage(probe,0,0,c.width,c.height);
+        WALL.px=cx.getImageData(0,0,c.width,c.height);
+      } catch (e) { WALL.px=null; }
+      drawScale();
     };
-    probe.onerror = function () { URL.revokeObjectURL(url); var message = "Не получилось открыть это фото. Попробуйте снимок в формате JPG или PNG."; $("#sc-hint").textContent = message; var err = $("#wall-upload-error"); if(err) err.textContent = message; };
-    probe.src = url; input.value = "";
+    probe.onerror=function() {
+      if (stale()) return;
+      URL.revokeObjectURL(url);
+      var message="Не получилось открыть это фото. Попробуйте снимок в формате JPG или PNG.";
+      $("#sc-hint").textContent=message;
+      $("#sc-mobile-hint").textContent=message;
+      var err=$("#wall-upload-error"); if(err) err.textContent=message;
+    };
+    probe.src=url;
+    input.value="";
   }
   // opened from "Примерить" with no wall photo yet: show only the upload prompt
   var TRY = false;
@@ -3502,7 +3741,6 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     }
     mobileSettings.onclick = function() { scaleDialog.classList.toggle("settings-open"); updateMobileSettings(); };
     updateMobileSettings();
-    $("#sc-mobile-hint").textContent = WALL.light ? "Перетащите картину и значок света." : "Перетащите картину пальцем.";
     $("#sc-sizer").hidden = !wallReady; $("#sc-swap").hidden = !wallReady; $("#sc-persp").hidden = !wallReady; $("#sc-tones").hidden = MODE !== "room"; $("#sc-ints").hidden = MODE !== "room"; $("#sc-shadow").hidden = !wallReady;
     if (MODE === "wall") return drawWall(w, d, room);
     var ALL = allInteriors(); if (INTI >= ALL.length) INTI = 0;
@@ -3800,8 +4038,16 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   }
 
   function wallHint() {
+    var status={
+      applied:"Перспектива определена по фото. Углы можно уточнить.",
+      review:"Предварительная разметка. Проверьте четыре угла.",
+      manual:"Углы не найдены. Отметьте их вручную."
+    }[WALL.detection];
+    $("#sc-mobile-hint").textContent=WALL.light ? "Перетащите картину и значок света." :
+      status || "Перетащите картину пальцем.";
     $("#sc-hint").textContent = WALL.light
       ? "Перетащите значок солнца на лампу или окно, чтобы настроить свет и тень."
+      : status ? status+" Перетащите картину на место."
       : WALL.plane ? "Перетащите картину вдоль стены. Размер и наклон изменятся вместе с положением."
       : "Перетащите картину на место. Для снимка под углом отметьте четыре угла стены.";
   }
@@ -3810,7 +4056,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       $("#sc-hint").textContent = "Сфотографируйте стену, где хотите повесить картину. Фото обрабатывается на вашем устройстве. Отправить примерку можно кнопкой «Поделиться».";
       var up = h("div", "upload");
       up.appendChild(h("h4", "", "Примерьте картину на своей стене"));
-      up.appendChild(h("p", "", "Загрузите фото комнаты. Можно отметить углы стены и задать масштаб по мебели. Фото остаётся на вашем устройстве."));
+      up.appendChild(h("p", "", "Загрузите фото комнаты. Сайт попробует найти углы стены. Вы сможете их уточнить. Фото остаётся на вашем устройстве."));
       var lb = h("button", "link", "Загрузить фото стены"), fi = h("input"); lb.type = "button"; fi.type = "file"; fi.accept = "image/*"; fi.hidden = true;
       lb.onclick = function () { fi.click(); }; up.appendChild(fi);
       fi.onchange = function () { pickWall(fi); };
