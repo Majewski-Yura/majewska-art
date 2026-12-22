@@ -20,7 +20,7 @@ const assert = require('node:assert/strict');
     url.searchParams.set('art','zolotoy-moment-lebedya');
     await page.goto(url.href,{waitUntil:'domcontentloaded'});
     const tap = q => page.locator(q).tap();
-    const open = () => tap('#room .cam-open');
+    const open = () => tap('.cam-open:visible');
     const ready = () => page.locator('#cam-shoot:visible:enabled').waitFor();
     const ended = () => page.waitForFunction(() => window.originalTrack.readyState === 'ended');
     await page.evaluate(() => {
@@ -36,6 +36,7 @@ const assert = require('node:assert/strict');
     });
     await tap('#av-wall');
     assert.equal(await page.evaluate(() => calls.length),0);
+    assert.equal(await page.locator('#room .cam-open .vr-mark').innerText(),'VR');
     await open();
     await ready();
     const request = await page.evaluate(() => calls[0]);
@@ -55,11 +56,17 @@ const assert = require('node:assert/strict');
       canvas.height = 758;
       const ctx = canvas.getContext('2d');
       let args;
-      window.paint = (x, y, zoom) => {
-        args = [x,y,zoom];
+      window.paint = (x, y, zoom, roll=0) => {
+        args = [x,y,zoom,roll];
         ctx.fillStyle = window.blank ? '#000' : '#efe5de';
         ctx.fillRect(0,0,900,758);
-        if (!window.blank && zoom) ctx.drawImage(img,450-604*zoom+x,379-406*zoom+y,1208*zoom,812*zoom);
+        if (!window.blank && zoom) {
+          ctx.save();
+          ctx.translate(450+x,379+y);
+          ctx.rotate(roll);
+          ctx.drawImage(img,-604*zoom,-406*zoom,1208*zoom,812*zoom);
+          ctx.restore();
+        }
       };
       window.paint(0,0,1);
       navigator.mediaDevices.getUserMedia = async () => {
@@ -90,6 +97,24 @@ const assert = require('node:assert/strict');
       return now.x > box.x+8 && now.y < box.y-5 && now.width > box.width+2;
     },start);
     assert.equal(await page.locator('#cam-pin').getAttribute('aria-pressed'),'true');
+    // Losing the wall must not move the painting onto a blank surface.
+    await page.evaluate(() => paint(0,0,0));
+    await art.waitFor({state:'hidden'});
+    assert(await page.locator('#cam-shoot').isDisabled());
+    assert.equal(await page.locator('#cam-pin').getAttribute('aria-pressed'),'true');
+    await page.evaluate(() => paint(0,0,1));
+    await ready();
+    const restored=await art.boundingBox();
+    assert(Math.abs(restored.x-start.x)<3 && Math.abs(restored.y-start.y)<3);
+    await page.evaluate(() => paint(0,0,1,.05));
+    await page.waitForFunction(() => {
+      const css=document.querySelector('#cam-stage .art').style.transform;
+      return css.includes('matrix3d') && new DOMMatrix(css.slice(css.indexOf('matrix3d'))).m12>.025;
+    });
+    await tap('#cam-level');
+    const leveled=await art.evaluate(el=>new DOMMatrix(el.style.transform.slice(el.style.transform.indexOf('matrix3d'))).m12);
+    assert(Math.abs(leveled)<.001);
+    assert.equal(await page.locator('#cam-pin').getAttribute('aria-pressed'),'true');
     await tap('#cam-pin');
     await tap('#cam-next');
     await ready();
@@ -117,6 +142,15 @@ const assert = require('node:assert/strict');
     assert.equal(await page.locator('#sc-title').textContent(),chosen[3]);
     assert(await page.locator('#sc-plane').isVisible());
     assert(await page.locator('#sc-download').isVisible());
+    assert.equal(await page.locator('#room .cam-open').count(),0);
+    const [vr,photoButton] = await page.locator('#sc-swap button').evaluateAll(nodes =>
+      nodes.map(b => b.getBoundingClientRect().toJSON()));
+    assert(vr.right < photoButton.x && vr.y === photoButton.y);
+    assert(vr.height>=44 && photoButton.height>=44);
+    const [picker] = await Promise.all([page.waitForEvent('filechooser'),tap('#sc-photo')]);
+    assert(await picker.element().evaluate(input=>input.matches('#sc-swap input[type=file]')));
+    await picker.setFiles([]);
+    assert.equal(await photo.getAttribute('src'),src);
 
     await page.evaluate(() => window.deny=true);
     await open();

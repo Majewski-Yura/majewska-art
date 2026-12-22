@@ -19,6 +19,13 @@ url.searchParams.set('art','zolotoy-moment-lebedya');
     p.setDefaultTimeout(8500);
     await p.addInitScript(() => {
       Object.defineProperty(navigator,'userAgent',{get:()=>window.android ? 'Android' : 'iPhone YaBrowser'});
+      document.addEventListener('click',e=>{
+        const link=e.target.closest('a');
+        if (link && link.href.startsWith('x-safari-')) {
+          window.requested=link.href;
+          e.preventDefault();
+        }
+      });
       const original = DOMTokenList.prototype.supports;
       DOMTokenList.prototype.supports = function(name) {
         return name==='ar' ? !!window.hasAR : original.call(this,name);
@@ -30,6 +37,7 @@ url.searchParams.set('art','zolotoy-moment-lebedya');
     await tap('#av-wall');
     await tap('.life-open');
     await l('#life-copy').waitFor();
+    assert.equal(await p.evaluate(()=>window.requested),'x-safari-https://majewska-art.by/?art=zolotoy-moment-lebedya&ar=1');
     assert.match(await l('#life-instructions').textContent(),/Safari/);
     await tap('#life-back');
     await p.evaluate(()=>window.hasAR=true);
@@ -117,11 +125,23 @@ url.searchParams.set('art','zolotoy-moment-lebedya');
     const position = await l('#room .art').evaluate(a=>a.style.transform);
     await tap('#sc-light');
     assert(await l('#room .lamp').isVisible());
-    assert(await l('#sc-shadow').isVisible());
+    assert.equal(await l('#sc-shadow,#sc-sd').count(),0);
+    const shadow=await l('#room .art').evaluate(el=>getComputedStyle(el).boxShadow);
+    const [dx,dy,blur]=shadow.match(/-?[\d.]+px/g).map(parseFloat);
+    assert(Math.hypot(dx,dy)<=1.1 && blur<=3.1, shadow);
     assert.equal(await l('#room .art').evaluate(a=>a.style.transform),position);
     await tap('#sc-light');
     assert(await l('#room .lamp').isHidden());
-    assert(await l('#sc-shadow').isHidden());
+    assert.equal(await l('#sc-shadow,#sc-sd').count(),0);
+    await p.evaluate(()=>{window.android=false;});
+    url.searchParams.set('ar','1');
+    await p.goto(url.href,{waitUntil:'domcontentloaded'});
+    await l('#life-copy').waitFor();
+    assert.match(await l('#life-title').textContent(),/Золотой момент лебедя/);
+    assert.equal(await p.evaluate(()=>window.requested),undefined);
+    await tap('#life-back');
+    assert(await l('#art-viewer').isVisible());
+    assert.equal(new URL(p.url()).searchParams.get('art'),'zolotoy-moment-lebedya');
     assert.deepEqual(errors,[]);
     console.log('Quick Look file, unsupported browser, simulated WebXR wall, metric size and lighting passed.');
   } finally {await browser.close();}

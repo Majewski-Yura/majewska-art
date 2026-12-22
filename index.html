@@ -394,7 +394,6 @@ dialog.scale[open].is-closing::backdrop { animation: dlgBackdropOut .28s ease fo
 .room.own .lamp:active { cursor:grabbing; }
 .room.own .lamp:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .room .art img { transition: filter .4s; }
-.scale .swap { align-self: flex-start; cursor: pointer; font-size: 11px; }
 .room.own { background: var(--soft); margin-inline: auto; touch-action: none; }
 /* Show the wall at the same width as the interior. Keep the full photo and all
    overlays in one coordinate system for dragging, lighting and JPEG export. */
@@ -1220,10 +1219,15 @@ dialog.art-viewer.desktop{
         <label class="sizer"><span>Наклон картины</span><input type="range" id="sc-rz" min="-15" max="15" step="0.5"></label>
         <button type="button" class="mode" id="sc-reset">Сбросить перспективу</button>
       </div>
-      <div class="persp" id="sc-shadow">
-        <label class="sizer"><span>Длина падающей тени</span><input type="range" id="sc-sd" min="0" max="60" step="1"></label>
+      <div id="sc-swap" role="group" aria-label="Способ примерки" hidden>
+        <button type="button" id="sc-vr" class="cam-open" aria-controls="camera-preview" aria-haspopup="dialog" aria-label="VR — примерить через камеру" title="Примерить через камеру">
+          <span class="vr-mark" aria-hidden="true">VR</span>
+        </button>
+        <button type="button" id="sc-photo" aria-label="Другое фото стены" title="Другое фото стены">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h3L9 4h6l2 2.5h3a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+        </button>
+        <input type="file" accept="image/*" hidden>
       </div>
-      <label class="link swap" id="sc-swap"><span>Другое фото стены</span><input type="file" accept="image/*" hidden></label>
       </div>
       <div class="sc-actions">
         <button type="button" class="mode" id="sc-download" hidden>Скачать фото</button>
@@ -1242,7 +1246,7 @@ dialog.art-viewer.desktop{
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="3.5"/></svg>
       <span>Закрепить</span>
     </button>
-    <button type="button" id="cam-actual" aria-label="В натуральную величину" hidden>1:1</button>
+    <a id="cam-actual" aria-label="В натуральную величину" hidden>1:1</a>
     <button type="button" id="cam-flip" aria-label="Сменить камеру" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l2-2h6l2 2h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z M8 13a4 4 0 0 1 7-2l1 1m0-3v3h-3m3 1a4 4 0 0 1-7 2l-1-1m0 3v-3h3"/></svg>
     </button>
@@ -1257,7 +1261,7 @@ dialog.art-viewer.desktop{
       <div aria-live="polite"><h3 id="cam-name"></h3><p id="cam-spec"></p></div>
       <button id="cam-next" type="button" aria-label="Следующая картина">→</button>
     </div>
-    <label class="cam-slider"><span>Размер</span><input type="range" id="cam-size" min="4" max="90" step=".1" aria-label="Размер картины в кадре"></label>
+    <div class="cam-slider"><label for="cam-size">Размер</label><input type="range" id="cam-size" min="4" max="90" step=".1" aria-label="Размер картины в кадре"><button type="button" id="cam-level">Выровнять</button></div>
     <button id="cam-shoot" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h4L9 4h6l2 2.5h4a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>
       Сделать снимок
@@ -1591,7 +1595,7 @@ dialog.art-viewer.desktop{
   .scale.wall-ready .sc-panel{display:contents;}
   .scale.wall-ready .info{
     display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-    grid-template-areas:"title state" "spec spec" "hint hint" "modes modes" "size size" "light swap" "shadow shadow";
+    grid-template-areas:"title state" "spec spec" "hint hint" "modes modes" "size size" "light swap";
     gap:5px 8px;padding:0 2px;min-height:0;max-height:min(62dvh,490px);overflow:auto;overscroll-behavior:contain;align-items:center;align-content:start;line-height:1.25;scrollbar-width:thin;
   }
   .scale.wall-ready #sc-title{grid-area:title;font-size:clamp(22px,6vw,30px);text-wrap:initial;grid-column:1/3;padding-right:76px;}
@@ -1606,11 +1610,7 @@ dialog.art-viewer.desktop{
   .scale.wall-ready .sizer input{display:block;min-width:0;margin:0;height:25px;}
   .scale.wall-ready #sc-light{grid-area:light;align-self:stretch;min-height:42px;border-radius:6px;}
   .scale.wall-ready #sc-light[aria-pressed=false]{background:var(--soft);}
-  .scale.wall-ready #sc-swap{grid-area:swap;min-height:36px;display:flex;align-items:center;justify-content:center;justify-self:stretch;align-self:stretch;margin:0;padding:5px 6px;font-size:10px;letter-spacing:.02em;line-height:1.2;border:1px solid var(--line);border-radius:6px;text-align:center;background:transparent;}
-  .scale.wall-ready #sc-swap::after{content:none;}
-  .scale.wall-ready #sc-persp,.scale.wall-ready #sc-shadow{display:none;}
-  .scale.wall-ready #sc-light[aria-pressed=true]~#sc-shadow{display:grid;grid-area:shadow;grid-template-columns:1fr;}
-  .scale.wall-ready #sc-shadow .sizer{grid-template-columns:1fr 1fr;align-items:center;gap:8px;}
+  .scale.wall-ready #sc-persp{display:none;}
   .scale.wall-ready .sc-panel #sc-cta{grid-area:auto;display:flex;width:100%;min-height:43px;align-items:center;justify-content:center;align-self:stretch;margin:0;padding:8px 12px;background:var(--gold);color:var(--on-gold,var(--ink));border:0;border-radius:7px;font-weight:500;font-size:12px;letter-spacing:.04em;text-align:center;}
   .scale.wall-ready #sc-cta:hover{color:var(--on-gold,var(--ink));background:#c3a779;}
   .scale.wall-ready #sc-cta:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
@@ -1794,7 +1794,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   .scale.wall-ready #sc-spec{font-size:11px}
   .scale.wall-ready #sc-hint{font-size:11px;margin:0}
   .scale.wall-ready #sc-hint{display:none}
-  .scale.wall-ready .info{grid-template-areas:"title state" "spec spec" "hint hint" "measure measure" "size size" "light swap" "shadow shadow";gap:5px 8px}
+  .scale.wall-ready .info{grid-template-areas:"title state" "spec spec" "hint hint" "measure measure" "size size" "light swap";gap:5px 8px}
   .scale:not(.only-upload) .sc-actions{display:flex;min-width:0;gap:7px;margin:0;flex-wrap:nowrap}
   .scale.wall-ready .sc-actions{flex:0 0 auto;padding:0 12px}
   .scale:not(.only-upload) .sc-actions #sc-cta{flex:1;min-width:0;display:flex;justify-content:center;align-items:center;min-height:43px;width:auto;margin:0;padding:6px;border-radius:7px;border:0;background:var(--gold);color:var(--on-gold,var(--ink));font-size:12px;text-align:center}
@@ -1832,7 +1832,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 }
 </style>
 <style id="camera-style">
-.scale .room .upload .cam-open,#camera-preview button {
+.scale .room .upload .cam-open,#camera-preview button,#camera-preview #cam-actual {
   display:flex;align-items:center;justify-content:center;gap:9px;appearance:none;cursor:pointer;
   font:500 14px/1.3 var(--f-body);border:1px solid;border-radius:7px;min-height:44px;padding:8px 12px;
   color:inherit;background:transparent;touch-action:manipulation;
@@ -1843,8 +1843,23 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 .scale .room .upload .link{margin:0;border:1px solid var(--muted);background:transparent;color:var(--ink)}
 .scale .room .upload .cam-open:hover{background:#c3a779}
 .scale .room .upload .link:hover{border-color:currentColor}
-#room>.cam-open{right:60px;z-index:8}
-#room:has(.wall-art:active,.lamp:active)>.cam-open{visibility:hidden}
+#sc-swap{grid-area:swap;display:grid;grid-template-columns:repeat(2,minmax(44px,1fr));gap:7px;align-self:stretch}
+#sc-swap button{
+  appearance:none;display:grid;place-items:center;min-height:44px;border-radius:7px;cursor:pointer;
+  padding:4px;color:var(--ink);border:1px solid var(--line);background:transparent;touch-action:manipulation;
+}
+#sc-swap #sc-vr{background:color-mix(in srgb,var(--gold) 12%,var(--bg));border-color:color-mix(in srgb,var(--gold) 65%,var(--bg))}
+#sc-swap button:is(:hover,:focus-visible),#sc-swap #sc-vr:is(:hover,:focus-visible){border-color:var(--gold);background:var(--soft)}
+#sc-swap button:active{transform:scale(.97)}
+.vr-mark{
+  display:grid;place-items:center;flex:none;width:34px;height:24px;
+  font:700 14px/1 var(--f-body);letter-spacing:.03em;
+  --corner:linear-gradient(currentColor,currentColor);
+  background:var(--corner) left top,var(--corner) right top,var(--corner) left bottom,var(--corner) right bottom,
+             var(--corner) left top,var(--corner) right top,var(--corner) left bottom,var(--corner) right bottom;
+  background-size:7px 1.6px,7px 1.6px,7px 1.6px,7px 1.6px,1.6px 7px,1.6px 7px,1.6px 7px,1.6px 7px;
+  background-repeat:no-repeat;border-radius:4px
+}
 @media(min-width:761px) and (hover:hover){
   .scale .room.own:has(.upload){min-height:392px}
   .scale .room.own .upload{gap:10px;padding:44px 24px 76px}
@@ -1858,7 +1873,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     .scale.only-upload .upload :is(.cam-open,.link){min-height:44px}
   }
 }
-.cam-open svg,#camera-preview svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round;fill:none}
+#sc-photo svg,#camera-preview svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round;fill:none}
 #camera-preview{
   --cam-gold:#dfc194;position:fixed;inset:0;margin:0;padding:0;width:100%;max-width:none;height:100vh;height:100dvh;
   max-height:none;overflow:hidden;overscroll-behavior:contain;border:0;border-radius:0;background:#1b1917;color:#fff;
@@ -1870,13 +1885,13 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 #cam-stage video,#cam-feed{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 #cam-stage video{width:2px;height:2px}
 #cam-feed{z-index:1}
-#cam-stage .wall-art{z-index:2;box-shadow:1px 4px 10px -2px #0008,0 1px 2px #0004;cursor:grab}
+#cam-stage .wall-art{z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.26);cursor:grab}
 #cam-stage .wall-art:active{cursor:grabbing}
 #cam-head{grid-area:1/1;align-content:space-between;display:grid;grid-template-columns:1fr auto auto auto;column-gap:7px;pointer-events:none;position:relative;z-index:2;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
 #camera-preview :is(#cam-close,#cam-pin,#cam-flip,#cam-actual,.cam-catalog button){border-radius:30px;background:rgb(20 18 16 / 66%);border:1px solid #ffffff47;color:white;pointer-events:auto}
 #camera-preview :is(#cam-close,#cam-flip,.cam-catalog button){width:44px;height:44px;padding:0;font-size:23px}
 #camera-preview #cam-actual{grid-column:2;padding:0 12px;font-size:14px;font-variant-numeric:tabular-nums}
-#room .upload .life-open{appearance:none;width:100%;min-height:48px;cursor:pointer;font:500 14px/1.3 var(--f-body);border-radius:7px;background:transparent;color:var(--ink);margin:0;border:1px solid var(--gold)}
+#room .upload .life-open{display:flex;align-items:center;justify-content:center;text-decoration:none;appearance:none;width:100%;min-height:48px;cursor:pointer;font:500 14px/1.3 var(--f-body);border-radius:7px;background:transparent;color:var(--ink);margin:0;border:1px solid var(--gold)}
 #room .upload .life-open:hover{background:var(--soft)}
 #life-size{padding:0;border:none;color:var(--ink);background:var(--bg);border-radius:14px;width:min(390px,calc(100% - 28px));max-height:92vh;max-height:92dvh;overscroll-behavior:contain}
 #life-size::backdrop{background:#14100e99;backdrop-filter:blur(5px)}
@@ -1903,8 +1918,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 #xr-lock:disabled{opacity:.5}
 @media(max-height:430px) and (orientation:landscape){
   .scale.only-upload .room.own .upload:has(.life-open){grid-template-columns:1fr 1fr;max-width:100%;gap:8px;padding:34px 14px 14px}
-  #room .upload:has(.life-open)>:not(button),#room .upload:has(.life-open) .link{grid-column:1/-1}
-  .scale.only-upload #room .upload:has(.life-open) button{font-size:12px;line-height:1.2;margin:0;padding:5px 7px;min-height:43px}
+  #room .upload:has(.life-open)>:not(button,a),#room .upload:has(.life-open) .link{grid-column:1/-1}
+  .scale.only-upload #room .upload:has(.life-open) :is(button,a){font-size:12px;line-height:1.2;margin:0;padding:5px 7px;min-height:43px}
   .scale.only-upload #room .upload:has(.life-open) h4{font-size:21px}
 }
 #camera-preview #cam-close{grid-column:4}
@@ -1918,7 +1933,12 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 #camera-preview .cam-catalog button{background:transparent}
 #cam-name{font-size:clamp(21px,5.8vw,26px);line-height:1.03}
 #cam-spec{color:var(--cam-gold);margin-top:5px;font-size:12px}
-.cam-slider{display:flex;gap:16px;align-items:center;font-size:13px}
+#camera-preview #cam-level{min-height:40px;border-radius:24px;padding:6px 12px;font-size:12px;border-color:#ffffff55;}
+@media(orientation:landscape) and (max-width:1000px){
+  .cam-slider label{display:none}
+  #camera-preview #cam-level{font-size:11px;padding:6px 9px}
+}
+.cam-slider{display:flex;gap:10px;align-items:center;font-size:13px}
 #cam-size{flex:1;min-width:0;margin:0;height:38px;accent-color:var(--cam-gold);cursor:pointer}
 #camera-preview :is(#cam-shoot,#cam-retry){background:var(--cam-gold);color:#221d16;min-height:48px;border:0}
 #camera-preview :disabled{opacity:.5;cursor:wait}
@@ -1958,7 +1978,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   root.style.setProperty("--swan-light", 'url("' + swanLight.src + '")');
   var RAW = document.getElementById("site-data").textContent;
   var S = JSON.parse(RAW);
-  var artSlug = new URLSearchParams(location.search).get("art");
+  var landingParams = new URLSearchParams(location.search);
+  var artSlug = landingParams.get("art");
   var landingArt = artSlug && location.hash !== "#edit"
     ? S.works.findIndex(function (work) { return work.slug === artSlug; }) : -1;
   if (landingArt >= 0) {
@@ -2165,6 +2186,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var url = new URL(location.href);
     if (work && work.slug) url.searchParams.set("art", work.slug);
     else url.searchParams.delete("art");
+    if (url.searchParams.get("ar")==="1") url.searchParams.delete("ar");
     if (url.href !== location.href) {
       try { history.replaceState(history.state, "", url); } catch (e) { /* Some webviews restrict history. */ }
     }
@@ -3037,7 +3059,6 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     dlg.addEventListener("cancel", function (e) { e.preventDefault(); closeScale(); });
     dlg.addEventListener("close", function(){
       wallRequest++;
-      $("#sc-swap span").textContent="Другое фото стены";
       leaveArtwork(cur);
       var active=document.activeElement;
       if(document.documentElement.classList.contains("art-pointer") && active && active.matches && active.matches(".arc .ph,.work .ph,.room .art")) active.blur();
@@ -3048,7 +3069,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   // ---------- scale viewer: room in centimetres, 360 wide, 240 tall above an 8% floor
   // Visitors can also try a painting on a photo of their own wall. The photo stays in
   // this browser tab (an object URL); nothing is uploaded anywhere.
-  var MODE = "room", cur = 0, WALL = { src: "", reference: null, plane: null, suggestion: null, detection: "", ratio: 1.38, x: 50, y: 38, size: 30, ry: 0, rx: 0, rz: 0, light: false, px: null, so: .45, sd: 14, sb: 28, sa: 100 };
+  var MODE = "room", cur = 0, WALL = { src: "", reference: null, plane: null, suggestion: null, detection: "", ratio: 1.38, x: 50, y: 38, size: 30, ry: 0, rx: 0, rz: 0, light: false, px: null, pose: null, sa: 100 };
   function lightDirection(lamp) {
     var dx=(lamp.x-WALL.x)*WALL.ratio, dy=lamp.y-WALL.y;
     var near=Math.min(1,Math.max(.2,1-Math.hypot(dx,dy)/120));
@@ -3065,12 +3086,10 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     return {x:dx/len,y:dy/len,near:near};
   }
   function wallShadow(width) {
-    // In plane mode the shadow is attached to the canvas in wall units. The
-    // default offset approximates 2 cm and scales with depth like the frame.
-    var scale=WALL.plane ? width/(7*dims(S.works[cur]).W) : 1;
-    var r=(WALL.plane && !WALL.light ? 100 : WALL.sa)*Math.PI/180;
-    return {x:Math.cos(r)*WALL.sd*scale, y:Math.sin(r)*WALL.sd*scale,
-      blur:(2+WALL.sd*1.3)*scale, color:"rgba(0,0,0,"+(.55-WALL.sd/60*.2).toFixed(2)+")"};
+    // Keep the shadow close to the canvas, scaling it with the wall view.
+    var scale=WALL.plane ? width/(3*dims(S.works[cur]).W) : 1;
+    var r=(WALL.light ? WALL.sa : 100)*Math.PI/180;
+    return {x:Math.cos(r)*scale,y:Math.sin(r)*scale,blur:3*scale,color:"rgba(0,0,0,.26)"};
   }
   function applyShadow(art) {
     var shadow=wallShadow(WALL.plane ? art.offsetWidth : 0);
@@ -3129,11 +3148,12 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       glare.style.background = "radial-gradient(circle at " + (50 + ux * 45).toFixed(1) + "% " + (50 + uy * 45).toFixed(1) + "%, rgba(255,255,255," + (.45 * near).toFixed(2) + "), rgba(255,255,255,0) 55%)";
       glare.style.opacity = 1;
     }
-    // shadow falls away from the lamp; length and softness stay as the visitor set them
+    // The contact shadow falls away from the light.
     WALL.sa = Math.round((Math.atan2(-uy, -ux) * 180 / Math.PI + 360) % 360);
     applyShadow(art);
   }
   function artTransform() {
+    if (WALL.pose) return cameraTransform(WALL.pose,Math.max(1,$("#room .wall-scene").clientWidth));
     return "translate(-50%, -50%) perspective(1200px) rotateY(" + WALL.ry + "deg) rotateX(" + WALL.rx + "deg) rotateZ(" + WALL.rz + "deg)";
   }
   function dims(w) { var shape = shapeOf(w), W = num(w.w); return { shape: shape, W: W, H: shape === "round" ? W : num(w.h) }; }
@@ -3274,7 +3294,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     WALL.detection="";
     var prev = WALL.plane;
     if (prev || p) WALL.size = Math.min(100, Math.max(1, WALL.size*(prev ? prev.span : 1)/(p ? p.span : 1)));
-    WALL.plane = p;
+    WALL.plane = p; WALL.pose=null;
     if (p) {
       var where=p.map.inverse({x:WALL.x/100,y:WALL.y/100});
       if (!where || where.x<0 || where.x>1 || where.y<0 || where.y>1) {
@@ -3605,13 +3625,14 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     };
     $("#sc-measure").onclick = function () { openMeasure(false); };
     $("#sc-plane").onclick = function () { openMeasure(true); };
-    var swap = $("#sc-swap input"); swap.onchange = function () { pickWall(swap); };
+    var swap = $("#sc-swap input");
+    swap.onchange = function () { pickWall(swap); };
+    $("#sc-photo").onclick = function () { swap.click(); };
+    $("#sc-vr").onclick = openCamera;
     ["ry", "rx", "rz"].forEach(function (k) {
       var el = $("#sc-" + k);
-      el.oninput = function () { WALL[k] = +el.value; var a = $("#room .art"); if (a) a.style.transform = artTransform(); };
+      el.oninput = function () { WALL.pose=null; WALL[k] = +el.value; var a = $("#room .art"); if (a) a.style.transform = artTransform(); };
     });
-    var sd = $("#sc-sd");
-    sd.oninput = function () { WALL.sd = +sd.value; var a = $("#room .art"); if (a) applyShadow(a); };
     $("#sc-reset").onclick = function () { changePlane(null); };
     var lt = $("#sc-light");
     lt.onclick = function () {
@@ -3804,11 +3825,10 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     });
   }
 
-  // Track nearby visual landmarks in a small, unpainted camera frame. This is
-  // 2D registration for gentle motion, without a depth sensor or a room model.
+  // Estimate the motion of the wall using the raw image, without the painting.
   function cameraTracker(width,height) {
     var canvas=wallCanvas(width,height), ctx=canvas.getContext("2d",{willReadFrequently:true});
-    var W=canvas.width,H=canvas.height, reference=null, points=[], prior;
+    var W=canvas.width,H=canvas.height;
     function landmarks(gray) {
       var found=[];
       // Keep distinct corners spread across the view. Flat areas and lone
@@ -3826,29 +3846,130 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         }
         if (best) found.push(best);
       }
-      return found.sort(function(a,b){return b.score-a.score;}).slice(0,32);
+      return found.sort(function(a,b){return b.score-a.score;}).slice(0,42);
     }
-    // Compare patches after subtracting their means to tolerate auto-exposure.
-    function match(p,gray) {
-      var x0=Math.round(prior.a*p.x-prior.b*p.y+prior.x);
-      var y0=Math.round(prior.b*p.x+prior.a*p.y+prior.y);
-      var best=null,limit=.14;
-      for (var y=Math.max(3,y0-10);y<=Math.min(H-4,y0+10);y++) {
-        for (var x=Math.max(3,x0-10);x<=Math.min(W-4,x0+10);x++) {
-          var s=0,t=0,ss=0,tt=0,st=0;
-          for (var r=-3;r<=3;r++) {
-            var a=(p.y+r)*W+p.x,b=(y+r)*W+x;
-            for (var j=-3;j<=3;j++) {
-              var u=reference[a+j],v=gray[b+j];
-              s+=u;t+=v;ss+=u*u;tt+=v*v;st+=u*v;
-            }
+    // A two-level search lets a point move much farther than a single patch
+    // between frames. Only the decoded room image enters this calculation.
+    function pyramid(gray) {
+      var small=new Uint8Array((W>>1)*(H>>1));
+      for (var y=0,i=0;y<H-1;y+=2) for (var x=0;x<W-1;x+=2) {
+        var a=y*W+x;
+        small[i++]=(gray[a]+gray[a+1]+gray[a+W]+gray[a+W+1])>>2;
+      }
+      return {full:gray,small:small};
+    }
+    function match(ref,frame,p,prior,wide) {
+      var guess=prior ? project(prior,p.x,p.y) : p;
+      var from,to,w,h,r,px,py;
+      function cost(x,y) {
+        if (x<r || y<r || x>=w-r || y>=h-r) return 2;
+        var s=0,t=0,ss=0,tt=0,st=0;
+        for (var row=-r;row<=r;row++) {
+          var a=(py+row)*w+px,b=(y+row)*w+x;
+          for (var j=-r;j<=r;j++) {
+            var u=from[a+j],v=to[b+j];
+            s+=u;t+=v;ss+=u*u;tt+=v*v;st+=u*v;
           }
-          var error=1-(st-s*t/49)/Math.sqrt((ss-s*s/49)*(tt-t*t/49)+1);
-          error+=.00012*((x-x0)*(x-x0)+(y-y0)*(y-y0));
-          if (error<limit) { limit=error; best={x:p.x,y:p.y,u:x,v:y}; }
+        }
+        var n=(2*r+1)*(2*r+1);
+        return 1-(st-s*t/n)/Math.sqrt((ss-s*s/n)*(tt-t*t/n)+1);
+      }
+      function search(cx,cy,range,best,penalty) {
+        var x0=Math.round(cx),y0=Math.round(cy);
+        for (var y=Math.max(r,y0-range);y<=Math.min(h-r-1,y0+range);y++) {
+          for (var x=Math.max(r,x0-range);x<=Math.min(w-r-1,x0+range);x++) {
+            var score=cost(x,y)+penalty*((x-cx)*(x-cx)+(y-cy)*(y-cy));
+            if (score<best.score) {best.score=score;best.x=x;best.y=y;}
+          }
         }
       }
-      return best;
+      from=ref.small;to=frame.small;w=W>>1;h=H>>1;r=2;px=p.x>>1;py=p.y>>1;
+      var coarse={score:.36};
+      search(guess.x/2,guess.y/2,wide ? 22 : 12,coarse,.00013);
+      from=ref.full;to=frame.full;w=W;h=H;r=3;px=p.x;py=p.y;
+      var best={score:.18};
+      if (coarse.x!==undefined) search(2*coarse.x+1,2*coarse.y+1,3,best,.0001);
+      if (best.score>.035) search(guess.x,guess.y,5,best,.0001);
+      if (best.x===undefined) return null;
+      var cx=best.x,cy=best.y,center=cost(cx,cy);
+      function refine(left,right) {
+        return Math.max(-.5,Math.min(.5,(left-right)/(2*Math.max(.01,left+right-2*center))));
+      }
+      return {x:p.x,y:p.y,u:cx+refine(cost(cx-1,cy),cost(cx+1,cy)),
+        v:cy+refine(cost(cx,cy-1),cost(cx,cy+1))};
+    }
+    function project(m,x,y) {
+      var z=1+m.g*x+m.h*y;
+      return {x:(m.a*x+m.b*y+m.c)/z,y:(m.d*x+m.e*y+m.f)/z};
+    }
+    function error(m,p) {
+      var q=project(m,p.x,p.y);
+      return (q.x-p.u)*(q.x-p.u)+(q.y-p.v)*(q.y-p.v);
+    }
+    // Fit a plane to widely spread landmarks in normalized coordinates.
+    // Solving for displacement keeps the identity case well conditioned.
+    function homography(group) {
+      var rows=Array.from({length:8},function(){return new Float64Array(9);});
+      function add(r) {
+        for (var j=0;j<8;j++) for (var k=j;k<9;k++) rows[j][k]+=r[j]*r[k];
+      }
+      group.forEach(function(p){
+        var x=p.x/W,y=p.y/H,u=p.u/W,v=p.v/H;
+        add([x,y,1,0,0,0,-x*u,-y*u,u-x]);
+        add([0,0,0,x,y,1,-x*v,-y*v,v-y]);
+      });
+      for (var j=0;j<8;j++) for (var k=0;k<j;k++) rows[j][k]=rows[k][j];
+      for (var col=0;col<8;col++) {
+        var pivot=col;
+        for (var i=col+1;i<8;i++) if (Math.abs(rows[i][col])>Math.abs(rows[pivot][col])) pivot=i;
+        var row=rows[pivot],divisor=row[col];
+        if (Math.abs(divisor)<1e-8) return null;
+        rows[pivot]=rows[col];rows[col]=row;
+        for (var c=col;c<9;c++) row[c]/=divisor;
+        for (var r=0;r<8;r++) if (r!==col) {
+          var v=rows[r][col];
+          for (var n=col;n<9;n++) rows[r][n]-=v*row[n];
+        }
+      }
+      var a=rows.map(function(r){return r[8];});
+      if (Math.abs(a[6])+Math.abs(a[7])>.38) return null;
+      return {a:1+a[0],b:a[1]*W/H,c:a[2]*W,d:a[3]*H/W,e:1+a[4],f:a[5]*H,g:a[6]/W,h:a[7]/H};
+    }
+    function planeMotion(matches,simple) {
+      if (matches.length<9) return null;
+      // Score hypotheses independently of the rigid fit. A tilted view has
+      // different scales at its two edges and can defeat the rigid model.
+      var best=[],seed=19;
+      function consider(group) {
+        var m=homography(group);
+        if (!m) return;
+        var inliers=matches.filter(function(p){return error(m,p)<1.6;});
+        if (inliers.length>best.length) best=inliers;
+      }
+      consider(matches);
+      for (var trial=0;trial<38 && best.length<matches.length;trial++) {
+        var sample=[];
+        while (sample.length<4) {
+          seed=(seed*16807)%2147483647;
+          var p=matches[seed%matches.length];
+          if (sample.indexOf(p)<0) sample.push(p);
+        }
+        consider(sample);
+      }
+      if (best.length<Math.max(8,matches.length*.58)) return null;
+      var m=homography(best);
+      if (!m) return null;
+      var x=0,y=0,xx=0,xy=0,yy=0,cost=0,base=0;
+      best.forEach(function(p){x+=p.x/best.length;y+=p.y/best.length;});
+      best.forEach(function(p){
+        var u=(p.x-x)/W,v=(p.y-y)/H;
+        xx+=u*u;yy+=v*v;xy+=u*v;
+        cost+=error(m,p);if (simple) base+=error(simple,p);
+      });
+      // A line of points on a shelf cannot determine the wall's perspective.
+      if ((xx*yy-xy*xy)/(best.length*best.length)<.00065) return null;
+      if (simple && (base-cost<.16*best.length || cost>.64*base)) return null;
+      return m;
     }
     // Estimate translation, scale and roll from pairs, then refine using
     // the agreeing landmarks. A moving hand should not pull the painting.
@@ -3859,7 +3980,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         var norm=x*x+y*y;
         if (norm<1600) continue;
         var a=(x*u+y*v)/norm,b=(x*v-y*u)/norm;
-        if (Math.hypot(a-prior.a,b-prior.b)>.12) continue;
+        if (a<.55 || a>1.55 || Math.abs(b)>.35) continue;
         var agree=matches.filter(function(m) {
           var dx=m.x-p.x,dy=m.y-p.y;
           return Math.abs(p.u+a*dx-b*dy-m.u)<1.65 && Math.abs(p.v+b*dx+a*dy-m.v)<1.65;
@@ -3869,7 +3990,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         }
       }
       var n=group.length;
-      if (n<Math.max(5,matches.length*.55,points.length*.32)) return null;
+      if (n<Math.max(5,matches.length*.46)) return null;
       var mx=0,my=0,mu=0,mv=0,aa=0,bb=0,sum=0;
       group.forEach(function(m){mx+=m.x/n;my+=m.y/n;mu+=m.u/n;mv+=m.v/n;});
       group.forEach(function(m){
@@ -3877,35 +3998,85 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         aa+=x*(m.u-mu)+y*(m.v-mv);bb+=x*(m.v-mv)-y*(m.u-mu);sum+=x*x+y*y;
       });
       var A=aa/sum,B=bb/sum;
-      return {a:A,b:B,x:mu-A*mx+B*my,y:mv-B*mx-A*my};
+      return {a:A,b:-B,c:mu-A*mx+B*my,d:B,e:A,f:mv-B*mx-A*my,g:0,h:0};
+    }
+    // Compose a local basis at the painting centre, including perspective
+    // depth. This retains the shape when advancing to a new reference view.
+    function move(source,m) {
+      var x=source.x*W/100,y=source.y*H/100,center=project(m,x,y);
+      var z=1+m.g*x+m.h*y;
+      if (z<.55 || z>1.6) return null;
+      var a=(m.a-center.x*m.g)/z,b=(m.b-center.x*m.h)/z;
+      var d=(m.d-center.y*m.g)/z,e=(m.e-center.y*m.h)/z;
+      var angle=source.rz*Math.PI/180,cos=Math.cos(angle),sin=Math.sin(angle);
+      var p=source.pose || {a:cos,b:-sin,d:sin,e:cos,g:0,h:0};
+      var k=Math.sqrt(a*e-b*d);
+      if (!(k>.58 && k<1.65) || Math.abs(a-e)+Math.abs(b+d)>.36*k) return null;
+      var q={a:(a*p.a+b*p.d)/k,b:(a*p.b+b*p.e)/k,
+        d:(d*p.a+e*p.d)/k,e:(d*p.b+e*p.e)/k,
+        g:(p.g+W*(m.g*p.a+m.h*p.d)/z)/k,h:(p.h+W*(m.g*p.b+m.h*p.e)/z)/k};
+      if (Math.max(Math.abs(q.g),Math.abs(q.h))>.66 || Math.abs(q.a-q.e)+Math.abs(q.b+q.d)>.95) return null;
+      var result={x:center.x*100/W,y:center.y*100/H,size:source.size*k,
+        rz:Math.atan2(q.d,q.a)*180/Math.PI,pose:q};
+      if (!Number.isFinite(result.size) || result.size<.5 || result.size>220 || Math.abs(result.rz-source.rz)>20) return null;
+      // Keep the previous level for tiny, poorly resolved angle changes.
+      if (Math.abs(result.rz-source.rz)<.85) rotatePlacement(result,source.rz);
+      return result;
+    }
+
+    var keys=[],current=null,misses=0,attempt=0;
+    function remember(frame,placement) {
+      var points=landmarks(frame.full);
+      if (points.length<6) return false;
+      current={image:frame,anchor:placement,points:points,prior:null};
+      keys.push(current);
+      // Preserve the initial view for relocalization when the phone returns.
+      if (keys.length>7) keys.splice(1,1);
+      return true;
+    }
+    function locate(frame,key,wide) {
+      var matches=key.points.map(function(p){
+        return match(key.image,frame,p,wide ? null : key.prior,wide);
+      }).filter(Boolean);
+      if (matches.length<Math.max(5,key.points.length*.2)) return null;
+      var simple=fit(matches),m=planeMotion(matches,simple) || simple;
+      if (!m) return null;
+      var out=move(key.anchor,m);
+      if (!out) return null;
+      key.prior=m;current=key;
+      var pan=project(m,W/2,H/2);
+      if (Math.abs(out.size/key.anchor.size-1)>.09 || Math.abs(out.rz-key.anchor.rz)>5 ||
+          Math.hypot(pan.x-W/2,pan.y-H/2)>22 || Math.abs(m.g*W)+Math.abs(m.h*H)>.12) {
+        remember(frame,out);
+      }
+      return out;
     }
     return function update(draw,placement) {
       draw(ctx);
       var data=ctx.getImageData(0,0,W,H).data,gray=new Uint8Array(W*H);
       for (var i=0;i<gray.length;i++) gray[i]=(data[i*4]+2*data[i*4+1]+data[i*4+2])>>2;
-      if (!reference) {
-        points=landmarks(gray);
-        if (points.length<6) return null;
-        reference=gray;
-        prior={a:1,b:0,x:0,y:0};
-        return placement;
+      var frame=pyramid(gray);
+      if (!current) return remember(frame,placement) ? placement : null;
+      var found=locate(frame,current,false);
+      if (!found && ++misses>=2) {
+        // Check one older view at a time. Never create an anchor on an
+        // unrelated wall merely because it has plenty of texture.
+        found=locate(frame,keys[attempt++%keys.length],true);
       }
-      var matches=points.map(function(p){return match(p,gray);}).filter(Boolean);
-      var t=fit(matches);
-      if (!t) return null;
-      // Use the same keyframe until the view has changed appreciably to
-      // avoid accumulating subpixel noise when holding the phone still.
-      var scale=Math.hypot(t.a,t.b),angle=Math.atan2(t.b,t.a);
-      var px=placement.x*W/100,py=placement.y*H/100;
-      var out={x:(t.a*px-t.b*py+t.x)*100/W, y:(t.b*px+t.a*py+t.y)*100/H,
-        size:placement.size*scale,rz:placement.rz+angle*180/Math.PI};
-      prior=t;
-      if (Math.abs(scale-1)>.06 || Math.abs(angle)>.055 || Math.hypot(t.x,t.y)>24) {
-        Object.assign(placement,out);
-        reference=null;
-      }
-      return out;
+      if (found) misses=0;
+      return found;
     };
+  }
+
+  function rotatePlacement(pos,degrees) {
+    var delta=(degrees-pos.rz)*Math.PI/180,c=Math.cos(delta),s=Math.sin(delta),p=pos.pose;
+    if (p) pos.pose={a:c*p.a-s*p.d,b:c*p.b-s*p.e,d:s*p.a+c*p.d,e:s*p.b+c*p.e,g:p.g,h:p.h};
+    pos.rz=degrees;
+  }
+  function cameraTransform(p,width) {
+    return "translate(-50%,-50%) matrix3d("+[
+      p.a,p.d,0,p.g/width,p.b,p.e,0,p.h/width,0,0,1,0,0,0,0,1
+    ].join(",")+")";
   }
 
   // Generate a USDZ locally for AR Quick Look. ZIP entries in a USDZ must
@@ -4049,14 +4220,15 @@ def Xform "Root" (
 `;
   }
 
-  function connectCopy(copy,link,work) {
+  function connectCopy(copy,link,work,href) {
+    href=href || artUrl(work);
     copy.textContent="Скопировать ссылку на картину";
     copy.onclick=async function(){
       try {
-        await navigator.clipboard.writeText(artUrl(work));
+        await navigator.clipboard.writeText(href);
         copy.textContent="Ссылка скопирована";
       } catch(err) {
-        link.value=artUrl(work);link.hidden=false;link.focus();link.select();
+        link.value=href;link.hidden=false;link.focus();link.select();
       }
     };
   }
@@ -4069,11 +4241,33 @@ def Xform "Root" (
     return appleMobile() || /Android/.test(navigator.userAgent) ||
       (navigator.xr && matchMedia("(pointer:coarse)").matches);
   }
+  function scaleUrl(work) {
+    var url=new URL(artUrl(work));
+    url.searchParams.set("ar","1");
+    return url.href;
+  }
+  function needsSafari() {
+    var ua=navigator.userAgent;
+    return /iPhone/i.test(ua) && /Instagram|YaBrowser|YaApp_iOS|YandexBrowser|YandexSearch/i.test(ua);
+  }
+  function bindScaleLink(link,i,stopCamera) {
+    // A real link keeps the user's tap. Never try to switch apps on page load
+    // or return from Safari. Both the app scheme and the handoff are optional.
+    var safari=needsSafari(), href=scaleUrl(S.works[i]);
+    link.href=safari ? "x-safari-"+href : href;
+    if (safari) { link.target="_blank"; link.rel="noopener noreferrer"; }
+    link.setAttribute("aria-haspopup","dialog");
+    link.onclick=function(e){
+      if (!safari) e.preventDefault();
+      if (stopCamera) stopCamera();
+      // Some in-app browsers ignore app links. Keep local AR and HTTPS copy.
+      openTrueScale(i);
+    };
+  }
   function trueScaleButton() {
-    var button=h("button","life-open","В натуральную величину · 1:1");
-    button.type="button";button.setAttribute("aria-haspopup","dialog");
-    button.onclick=function(){openTrueScale(cur);};
-    return button;
+    var link=h("a","life-open","В натуральную величину · 1:1");
+    bindScaleLink(link,cur);
+    return link;
   }
 
   // Use the very same rectified, colour-corrected face as photo export.
@@ -4106,10 +4300,18 @@ def Xform "Root" (
     launch.hidden=native.hidden=copy.hidden=link.hidden=true;
     launch.disabled=false;
     note.textContent="Готовим картину…";
-    connectCopy(copy,link,work);
+    var safari=needsSafari();
+    var hint="Если Safari не открылся, скопируйте ссылку и вставьте её в адресную строку Safari.";
+    connectCopy(copy,link,work,scaleUrl(work));
+    if (safari) {
+      note.textContent=hint;
+      copy.hidden=false;
+      copy.textContent="Скопировать ссылку для Safari";
+    }
+    $("#life-back").textContent=$("#art-viewer").open ? "К картине" : "Вернуться к примерке";
     function fallback(text) {
       if (!current()) return;
-      note.textContent=text || "Для масштаба 1:1 откройте эту картину в "+browser+" на устройстве с поддержкой AR. На фото можно задать масштаб по ширине мебели.";
+      note.textContent=text || (safari ? hint : "Для масштаба 1:1 откройте эту картину в "+browser+" на устройстве с поддержкой AR. На фото можно задать масштаб по ширине мебели.");
       copy.hidden=false;
     }
     dlg.showModal();
@@ -4133,7 +4335,8 @@ def Xform "Root" (
         $("img",native).src=img.src;
         native.hidden=false;
         note.textContent="Выберите AR и плавно наведите iPhone на стену. Держите в кадре угол или край мебели, пока телефон определяет расстояние.";
-        if (!/Version\/[^ ]+.*Safari\//.test(navigator.userAgent) || /YaBrowser|CriOS|Instagram|Telegram/.test(navigator.userAgent)) {
+        if (safari) note.textContent=hint+" Или попробуйте открыть AR здесь.";
+        else if (!/Version\/[^ ]+.*Safari\//.test(navigator.userAgent) || /CriOS|Telegram/.test(navigator.userAgent)) {
           note.textContent+=" Если AR не открылся, скопируйте ссылку и откройте её в Safari.";
           copy.hidden=false;
         }
@@ -4285,14 +4488,11 @@ def Xform "Root" (
   }
 
 
-  function cameraButton(compact) {
-    var b=h("button",compact ? "cam-open share-button" : "cam-open");
-    b.type="button";
-    b.appendChild($("#cam-shoot svg").cloneNode(true));
-    b.setAttribute("aria-haspopup","dialog");
-    b.setAttribute("aria-controls","camera-preview");
-    if (compact) { b.title="Примерить через камеру"; b.setAttribute("aria-label",b.title); }
-    else b.appendChild(document.createTextNode("Примерить через камеру"));
+  function cameraButton() {
+    var b=$("#sc-vr").cloneNode(true);
+    b.removeAttribute("id");
+    b.removeAttribute("title");
+    b.appendChild(document.createTextNode("Примерить через камеру"));
     b.onclick=openCamera;
     return b;
   }
@@ -4301,9 +4501,10 @@ def Xform "Root" (
     var dlg=$("#camera-preview"), scale=$("#scale"), stage=$("#cam-stage"), video=$("video",stage);
     var panel=$("#cam-panel"), message=$("#cam-message"), tip=$("#cam-tip"), pin=$("#cam-pin");
     var slider=$("#cam-size"), shoot=$("#cam-shoot"), retry=$("#cam-retry");
+    var level=$("#cam-level"),levelHold=false,pinStatus="",lastSize=1,sizeRatio=1;
+    slider.disabled=level.disabled=false;
     var stream=null, request=0, stopped=false, active=false, loadingTimer, hintTimer;
     var actual=$("#cam-actual");
-    actual.onclick=function(){finish();openTrueScale(index);};
     var index=cur, art, d, pos={x:50,y:40,size:44,rz:0}, pixelsPerCm;
     var fingers=new Map(), gesture, tracking=false, raf=0, tracker, anchor;
     if (dlg.open) return;
@@ -4317,6 +4518,23 @@ def Xform "Root" (
     function place() {
       var ratio=stage.clientWidth/stage.clientHeight;
       if (!art || !ratio || !isFinite(ratio)) return;
+      // A pinned painting belongs to the wall, even when it leaves the
+      // viewport. Only manual placement is clamped to the visible screen.
+      if (tracking) {
+        art.style.left=pos.x+"%";art.style.top=pos.y+"%";art.style.width=pos.size+"%";
+        art.style.transform=pos.pose ? cameraTransform(pos.pose,stage.clientWidth) :
+          "translate(-50%,-50%) rotate("+pos.rz+"deg)";
+        slider.value=pos.size;
+        var w=pos.size/200, height=w*d.H/d.W;
+        var p=pos.pose || {a:1,b:0,d:0,e:1,g:0,h:0};
+        var outside=[[-w,-height],[w,-height],[w,height],[-w,height]].some(function(pt){
+          var u=pt[0],v=pt[1],z=1+p.g*u+p.h*v;
+          var x=pos.x/100+(p.a*u+p.b*v)/z,y=pos.y/100+ratio*(p.d*u+p.e*v)/z;
+          return z<.2 || x<0 || x>1 || y<0 || y>1;
+        });
+        pinState(outside ? "edge" : "");
+        return;
+      }
       // Keep all four corners in the visible crop, including a slight roll.
       pos.rz=clamp(pos.rz,-15,15);
       var a=Math.abs(pos.rz)*Math.PI/180, c=Math.cos(a), s=Math.sin(a);
@@ -4331,6 +4549,7 @@ def Xform "Root" (
     }
     function showWork(i) {
       index=i;
+      bindScaleLink(actual,index,finish);
       var work=S.works[i];d=dims(work);
       $("#cam-name").textContent=work.title;
       $("#cam-spec").textContent=sizeText(work)+" · масштаб примерный";
@@ -4339,15 +4558,19 @@ def Xform "Root" (
       stage.appendChild(art);
       var img=$("img",art);
       shoot.disabled=true;
-      img.onload=function(){if (art && art.contains(img)) shoot.disabled=false;};
+      img.onload=function(){if (art && art.contains(img)) updateShutter();};
       img.onerror=function(){
         if (art && art.contains(img)) hint("Картина не загрузилась. Проверьте интернет или выберите другую.");
       };
       if (pixelsPerCm) pos.size=pixelsPerCm*d.W*100/stage.clientWidth;
       else pos.size=44*Math.min(1,stage.clientHeight/stage.clientWidth);
-      place();
+      if (pinStatus==="search") art.hidden=true;
+      else place();
       if (!pixelsPerCm) rememberSize();
-      tracker=null;
+      if (tracking && anchor && tracker) {
+        // Changing a work changes its width, never the wall it was fixed to.
+        sizeRatio=pos.size/lastSize;
+      }
     }
     function rememberSize() {
       pixelsPerCm=pos.size*stage.clientWidth/100/d.W;
@@ -4357,7 +4580,7 @@ def Xform "Root" (
     $("#cam-next").onclick=function(){step(1);};
     slider.oninput=function(){pos.size=+slider.value;place();rememberSize();tracker=null;};
     stage.onkeydown=function(e) {
-      if (!active || !/^Arrow/.test(e.key)) return;
+      if (!active || tracking || !/^Arrow/.test(e.key)) return;
       e.preventDefault();
       pos.x+=(e.key==="ArrowRight")-(e.key==="ArrowLeft");
       pos.y+=(e.key==="ArrowDown")-(e.key==="ArrowUp");
@@ -4372,9 +4595,10 @@ def Xform "Root" (
         distance:Math.hypot(a.x-b.x,a.y-b.y)};
     }
     stage.onpointerdown=function(e) {
-      if (!active || e.button!==0 || fingers.size>=2) return;
+      if (!active || e.button!==0 || fingers.size>=2 || (tracking && (pinStatus==="search" || !art.contains(e.target)))) return;
       e.preventDefault();stage.setPointerCapture(e.pointerId);
-      fingers.set(e.pointerId,e);gesture=touch();tracker=null;hint("");
+      fingers.set(e.pointerId,e);gesture=touch();
+      if (!tracking) hint("");
       if (fingers.size===1 && !art.contains(e.target)) {
         pos.x=gesture.x;pos.y=gesture.y;place();
       }
@@ -4383,8 +4607,11 @@ def Xform "Root" (
       if (!fingers.has(e.pointerId)) return;
       fingers.set(e.pointerId,e);
       var next=touch();
+      if (tracking && tracker && Math.hypot(next.x-gesture.x,next.y-gesture.y)<.65 &&
+          Math.abs(next.distance-gesture.distance)<3) return;
+      tracker=null;
       pos.x+=next.x-gesture.x;pos.y+=next.y-gesture.y;
-      if (gesture.distance>8 && next.distance>8) pos.size*=next.distance/gesture.distance;
+      if (gesture.distance>8 && next.distance>8) pos.size=clamp(pos.size*next.distance/gesture.distance,4,+slider.max);
       gesture=next;place();rememberSize();
     };
     stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=function(e) {
@@ -4402,41 +4629,72 @@ def Xform "Root" (
         ctx.drawImage(video,(w-cw)/2,(h-ch)/2,cw,ch,0,0,ctx.canvas.width,ctx.canvas.height);
       }};
     }
+    function pinState(state) {
+      if (state===pinStatus) return;
+      pinStatus=state;
+      art.hidden=state==="search";
+      slider.disabled=level.disabled=art.hidden;
+      updateShutter();
+      if (state==="search") hint("Ищем стену. Верните камеру к месту закрепления.");
+      else if (state==="edge") hint("Картина за краем кадра. Наведите камеру на неё для снимка.");
+      else hint("");
+    }
+    function updateShutter() {
+      var img=art && $("img",art);
+      shoot.disabled=!!pinStatus || !img || !img.complete || !img.naturalWidth;
+    }
     function setPin(on,notice) {
       cancelAnimationFrame(raf);
-      tracking=on;tracker=null;
+      tracking=on;tracker=null;levelHold=false;
       pin.setAttribute("aria-pressed",String(on));
       $("span",pin).textContent=on ? "Открепить" : "Закрепить";
+      if (art) pinState("");
+      if (!on && active) {
+        // Re-enter manual placement with the painting inside the viewport.
+        pos.pose=null;pos.rz=0;place();rememberSize();
+      }
       hint(notice || "",notice ? 5200 : 0);
       if (!on) return;
-      var last=-Infinity,misses=0;
+      var last=-Infinity,misses=0,attached=false;
       function tick(now) {
         if (!tracking || !active) return;
         raf=requestAnimationFrame(tick);
-        if (fingers.size || now-last<60) return;
+        if (fingers.size || now-last<(pinStatus==="search" ? 110 : 42)) return;
         last=now;
         try {
           if (!tracker) {
             var scale=256/Math.max(stage.clientWidth,stage.clientHeight);
             tracker=cameraTracker(stage.clientWidth*scale,stage.clientHeight*scale);
             anchor=Object.assign({},pos);
+            attached=false;misses=0;sizeRatio=1;
           }
           var result=tracker(crop().draw,anchor);
           if (!result) {
-            if (++misses>=3) setPin(false,"Не хватает ориентиров. Захватите в кадр край стены или мебели.");
+            if (++misses<3) return;
+            if (attached) pinState("search");
+            else setPin(false,"Не хватает ориентиров. Захватите в кадр край стены или мебели.");
             return;
           }
-          misses=0;pos=Object.assign({},result);place();
-          if (Math.abs(pos.x-result.x)>1 || Math.abs(pos.y-result.y)>1 || Math.abs(pos.rz-result.rz)>1) {
-            setPin(false,"Картина у края кадра. Разместите её заново.");
-          } else rememberSize();
-        } catch (err) { setPin(false,"Закрепить не удалось. Передвиньте картину вручную."); }
+          attached=true;misses=0;
+          lastSize=result.size;pos=Object.assign({},result);pos.size*=sizeRatio;
+          if (levelHold) rotatePlacement(pos,0);
+          place();rememberSize();
+        } catch (err) {
+          if (attached) pinState("search");
+          else setPin(false,"Закрепить не удалось. Передвиньте картину вручную.");
+        }
       }
       raf=requestAnimationFrame(tick);
     }
+    level.onclick=function(){
+      levelHold=tracking;
+      rotatePlacement(pos,0);
+      place();
+      if (!pinStatus) hint("Картина выровнена",1800);
+    };
     pin.onclick=function(){
       if (tracking) setPin(false);
-      else setPin(true,"Двигайте камеру плавно. Оставьте в кадре край стены или мебели.");
+      else setPin(true,"Оставьте в кадре детали стены. Чтобы убрать наклон, нажмите «Выровнять».");
     };
 
     function release() {
@@ -4519,7 +4777,7 @@ def Xform "Root" (
           actual.hidden=!canOfferScale();
           active=true;showWork(index);
           hint(matchMedia("(pointer:coarse)").matches ?
-            "Коснитесь стены, чтобы разместить картину. Размер можно менять двумя пальцами." :
+            "Коснитесь стены и нажмите «Закрепить». Размер можно менять двумя пальцами." :
             "Перетащите картину на стену и подберите размер ползунком.",5200);
         }
       }
@@ -4594,7 +4852,8 @@ def Xform "Root" (
     };
     var geometry="";
     function reframe() {
-      var key=[stage.clientWidth,stage.clientHeight,video.videoWidth,video.videoHeight].join("/");
+      // A browser toolbar can change the height without rotating the camera.
+      var key=[stage.clientWidth>stage.clientHeight,video.videoWidth,video.videoHeight].join("/");
       if (!active || geometry===key) return;
       if (geometry && tracking) setPin(false,"Кадр изменился. Закрепите картину заново.");
       geometry=key;place();rememberSize();
@@ -4614,7 +4873,7 @@ def Xform "Root" (
     scale.addEventListener("close",finish);
     // Cancel a still-running wall scan before opening the device.
     wallRequest++;
-    $("#sc-swap span").textContent="Другое фото стены";
+    if (WALL.src) wallHint();
     var upload=$("#room .upload .link");
     if (upload) upload.textContent="Загрузить фото стены";
     dlg.showModal();
@@ -4631,12 +4890,11 @@ def Xform "Root" (
   }
   function loadWallPhoto(f,swap,photo) {
     var url=URL.createObjectURL(f), probe=new Image(), id=++wallRequest;
-    var label=swap ? $("span",swap) : $("#room .upload .link");
-    var caption=swap ? "Другое фото стены" : "Загрузить фото стены";
-    var dialog=$("#scale");
-    if (label) label.textContent="Ищем углы стены…";
+    var label=$("#room .upload .link"), dialog=$("#scale");
+    if (swap) $("#sc-mobile-hint").textContent=$("#sc-hint").textContent="Ищем углы стены…";
+    else if (label) label.textContent="Ищем углы стены…";
     function stale() {
-      if (id===wallRequest && label) label.textContent=caption;
+      if (id===wallRequest && label) label.textContent="Загрузить фото стены";
       if (id===wallRequest && dialog.open && MODE==="wall" && !$("#wall-measure").open) return false;
       URL.revokeObjectURL(url);
       return true;
@@ -4648,7 +4906,7 @@ def Xform "Root" (
       if (stale()) return;
       if (WALL.src) URL.revokeObjectURL(WALL.src);
       WALL.src=url; WALL.scroll=null; WALL.ratio=probe.naturalWidth/probe.naturalHeight || 1.38;
-      WALL.reference=null; WALL.plane=null; WALL.size=30;
+      WALL.reference=null; WALL.plane=null; WALL.pose=null; WALL.size=30;
       WALL.x=50; WALL.y=38; WALL.ry=WALL.rx=WALL.rz=0; WALL.lamp=null;
       var candidate=result && wallPlane(result.points,0,0);
       WALL.suggestion=candidate ? result.points : null;
@@ -4656,7 +4914,7 @@ def Xform "Root" (
       // detected wall for review without changing what was in the viewfinder.
       WALL.detection=candidate ? (result.confident && !photo ? "applied" : "review") : "manual";
       if (photo) {
-        WALL.x=photo.x; WALL.y=photo.y; WALL.size=photo.size; WALL.rz=photo.rz;
+        WALL.x=photo.x; WALL.y=photo.y; WALL.size=photo.size; WALL.rz=photo.rz; WALL.pose=photo.pose || null;
         WALL.light=false; WALL.sa=100;
       }
       if (WALL.detection==="applied") {
@@ -4690,6 +4948,10 @@ def Xform "Root" (
   var wallViewport = new ResizeObserver(function (entries) {
     var view = entries[0].target, pos = WALL.scroll;
     if (!view.clientHeight) return;
+    if (WALL.pose && view.isConnected) {
+      var captured=$(".wall-art",view);
+      if (captured) captured.style.transform=artTransform();
+    }
     if (WALL.plane && view.isConnected) {
       var art=$(".wall-art",view);
       if (art) { placeOnPlane(art,dims(S.works[cur])); applyShadow(art); }
@@ -4732,9 +4994,8 @@ def Xform "Root" (
       share.id = "sc-share";
       room.appendChild(share);
     }
-    if (wallReady) room.appendChild(cameraButton(true));
     $("#sc-light").hidden = !wallReady;
-    $("#sc-sizer").hidden = !wallReady; $("#sc-swap").hidden = !wallReady; $("#sc-persp").hidden = !wallReady; $("#sc-tones").hidden = MODE !== "room"; $("#sc-ints").hidden = MODE !== "room"; $("#sc-shadow").hidden = !wallReady;
+    $("#sc-sizer").hidden = !wallReady; $("#sc-swap").hidden = !wallReady; $("#sc-persp").hidden = !wallReady; $("#sc-tones").hidden = MODE !== "room"; $("#sc-ints").hidden = MODE !== "room";
     if (MODE === "wall") return drawWall(w, d, room);
     var ALL = allInteriors(); if (INTI >= ALL.length) INTI = 0;
     var choices = ALL.map(function (it) {
@@ -4945,7 +5206,7 @@ def Xform "Root" (
 
   function previewKey(scene) {
     var sceneState = MODE === "wall"
-      ? [WALL.src, WALL.x, WALL.y, WALL.size, WALL.plane && WALL.plane.points, WALL.ry, WALL.rx, WALL.rz, WALL.light, WALL.lamp, WALL.sa, WALL.sd]
+      ? [WALL.src, WALL.x, WALL.y, WALL.size, WALL.plane && WALL.plane.points, WALL.ry, WALL.rx, WALL.rz, WALL.light, WALL.lamp, WALL.sa, WALL.pose]
       : [INTI, ROOMI];
     return JSON.stringify([cur, MODE, sceneState, scene.clientWidth, scene.clientHeight]);
   }
@@ -4978,11 +5239,11 @@ def Xform "Root" (
         var p = matrix.point(x*aw/face.width,y*ah/face.height);
         return [(art.offsetLeft+p[0])*sx,(art.offsetTop+p[1])*sy];
       }, matrix.projective);
-      var angle = WALL.sa*Math.PI/180;
-      ctx.shadowColor = "rgba(0,0,0," + (.55-WALL.sd/60*.2) + ")";
-      ctx.shadowOffsetX = Math.cos(angle)*WALL.sd*sx;
-      ctx.shadowOffsetY = Math.sin(angle)*WALL.sd*sy;
-      ctx.shadowBlur = (2+WALL.sd*1.3)*(sx+sy)/2;
+      var shadow=wallShadow(aw);
+      ctx.shadowColor=shadow.color;
+      ctx.shadowOffsetX=shadow.x*sx;
+      ctx.shadowOffsetY=shadow.y*sy;
+      ctx.shadowBlur=shadow.blur*(sx+sy)/2;
       ctx.drawImage(layer,0,0);
     } else {
       // Use the same percentage layout as the preview, including its exact tone and furniture.
@@ -5050,7 +5311,7 @@ def Xform "Root" (
       var up = h("div", "upload");
       up.appendChild(h("h4", "", "Примерьте картину на своей стене"));
       up.appendChild(h("p", "", "Наведите камеру на стену или выберите фото комнаты. Всё обрабатывается на вашем устройстве."));
-      up.appendChild(cameraButton(false));
+      up.appendChild(cameraButton());
       if (canOfferScale()) up.appendChild(trueScaleButton());
       var lb = h("button", "link", "Загрузить фото стены"), fi = h("input"); lb.type = "button"; fi.type = "file"; fi.accept = "image/*"; fi.hidden = true;
       lb.onclick = function () { fi.click(); }; up.appendChild(fi);
@@ -5103,7 +5364,7 @@ def Xform "Root" (
     lamp.addEventListener("pointerup", function () { ldrag = null; });
     lamp.addEventListener("pointercancel", function () { ldrag = null; });
     applyLight();
-    ["ry", "rx", "rz", "sd"].forEach(function (k) { $("#sc-" + k).value = WALL[k]; });
+    ["ry", "rx", "rz"].forEach(function (k) { $("#sc-" + k).value = WALL[k]; });
     var drag = null;
     function cursorOnWall(e) {
       return WALL.plane.map.inverse({x:(e.clientX-drag.r.left)/drag.r.width,y:(e.clientY-drag.r.top)/drag.r.height});
@@ -5252,7 +5513,10 @@ def Xform "Root" (
 
   render();
   if (window.majewskaIntro) window.majewskaIntro.contentReady(landingArt >= 0);
-  if (landingArt >= 0) openArtwork(landingArt, null, true);
+  if (landingArt >= 0) {
+    openArtwork(landingArt, null, true);
+    if (landingParams.get("ar")==="1" && canOfferScale()) openTrueScale(landingArt);
+  }
 
   // ---------- editor
   var FIELDS = [
