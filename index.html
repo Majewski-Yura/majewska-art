@@ -1864,8 +1864,9 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   // The enlarged view follows the catalog order, with available works before the archive.
   function mobileArtwork() { return window.matchMedia("(max-width: 760px), (hover: none) and (pointer: coarse)").matches; }
   function openArtwork(i, source, direct) {
-    var desktop = !!source || (direct && !mobileArtwork());
-    if (editing || (!desktop && !mobileArtwork())) { MODE = "room"; TRY = false; openScale(i); return; }
+    // Always pass a boolean to classList.toggle, even on a tap with no source or direct flag.
+    var desktop = !mobileArtwork();
+    if (editing || (desktop && !source && !direct)) { MODE = "room"; TRY = false; openScale(i); return; }
     var dlg = $("#art-viewer"), stage = $("#av-stage"), move = $("#av-move");
     if (dlg.open || $("#scale").open) return;
     dlg.classList.toggle("desktop", desktop);
@@ -2149,7 +2150,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     };
     showWork(i);
     dlg.showModal(); fit();
-    if (source) {
+    if (desktop && source) {
       window.addEventListener("scroll", closeViewer, { passive: true });
       if (!reduce && move.animate) {
         var from = source.getBoundingClientRect(), to = move.getBoundingClientRect();
