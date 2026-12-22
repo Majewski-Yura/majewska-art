@@ -1,0 +1,72 @@
+// Check the catalogue tour, the animated viewer and the buyer questions in a real layout.
+const {chromium, webkit} = require('playwright');
+const assert = require('node:assert/strict');
+const url=process.argv[2] || 'http://localhost:8000/';
+const ios=process.env.WEBKIT==='1';
+
+(async()=>{
+  const browser=ios ? await webkit.launch({executablePath:webkit.executablePath()}) : await chromium.launch({executablePath:process.env.CHROME_PATH || undefined});
+  try {
+    for (const width of ios ? [390] : [390,1366]) {
+      const mobile=width===390;
+      const p=await browser.newPage({viewport:{width,height:844},isMobile:mobile,hasTouch:mobile,reducedMotion:'no-preference'});
+      const errors=[];
+      p.on('pageerror',e=>errors.push(e.message));
+      p.setDefaultTimeout(15000);
+      const q=s=>p.locator(s).first();
+      const press=s=>mobile?q(s).tap():q(s).click();
+      const center=s=>q(s).evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
+      await p.goto(url,{waitUntil:'domcontentloaded'});
+      await q('#site-preloader').waitFor({state:'detached'});
+      assert(await q('.bigline + #try + #works').count());
+      assert(await q('#reviews + #faq').count());
+      assert.equal(await q('#try-video').getAttribute('src'),null);
+      await center('#try');
+      await p.waitForFunction(()=>document.querySelector('#try-video').currentTime>.08);
+      await press('#try-play');
+      assert(await q('#try-video').evaluate(v=>v.paused));
+      await press('#try-play');
+      await p.waitForFunction(()=>!document.querySelector('#try-video').paused);
+      await press('#try-start');
+      assert.equal(await q('#sc-title').textContent(),'Цветочная колыбель');
+      assert(await q('#try-video').evaluate(v=>v.paused));
+      await press('#room .sw-next');
+      await p.waitForFunction(()=>document.querySelector('#sc-title').textContent==='Золотой момент лебедя');
+      await press('#sc-close');
+      await q('#scale').waitFor({state:'hidden'});
+      const viewer=q('#art-viewer');
+      for(const selector of ['.work .ph','.arc .ph']) {
+        await center(selector);
+        await q(selector).locator('img').evaluate(n=>n.decode());
+        await p.waitForTimeout(550);
+        await press(selector);
+        await viewer.waitFor();
+        assert(await viewer.evaluate(el=>el.classList.contains('av-enter')));
+        assert(await q('#av-prev').evaluate(el=>getComputedStyle(el).animationName==='avControls'));
+        await q('#art-viewer.av-enter').waitFor({state:'detached'});
+        assert.equal(await q('#av-title').textContent(),await q(selector+' img').getAttribute('alt'));
+        if(selector==='.work .ph') await press('#av-close');
+        else await p.keyboard.press('Escape');
+        assert(await viewer.evaluate(el=>el.classList.contains('av-exit')));
+        await viewer.waitFor({state:'hidden'});
+        assert(await q(selector).isVisible());
+        assert.equal(await p.locator('#av-share,#av-fav').count(),0);
+      }
+      await press('.arc-layout');
+      await press('#archive-list .ph');
+      await press('#av-next');
+      await press('#av-close');
+      await viewer.waitFor({state:'hidden'});
+      assert.equal(await p.locator('.arc .ph[style*="visibility: hidden"]').count(),0);
+      assert.equal(await p.locator('#faq summary').count(),9);
+      await press('#faq summary');
+      assert(await q('#faq details p').isVisible());
+      await press('#faq summary');
+      assert(await q('#faq details p').isHidden());
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      assert.deepEqual(errors,[]);
+      console.log(ios?'WebKit':'Chromium',width,'tour, video, animated gallery, return to grid and FAQ passed');
+      await p.close();
+    }
+  } finally {await browser.close();}
+})().catch(e=>{ console.error(e);process.exitCode=1; });
