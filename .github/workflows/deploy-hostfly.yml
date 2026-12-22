@@ -86,7 +86,32 @@ jobs:
             fi
             echo "Production $file is preserved in Git history."
           done
-          if [[ "$MODE" == check ]]; then exit 0; fi
+          if [[ "$MODE" == check ]]; then
+            # Report only counts, never the contents of the hosting configuration.
+            if "${ftp[@]}" --output "$work/rules" "${url}.htaccess"; then
+              python3 - "$work/rules" <<'PY'
+          import re, sys
+          from pathlib import Path
+          rules = [line.strip().lower() for line in Path(sys.argv[1]).read_text(errors='replace').splitlines()
+                   if line.strip() and not line.lstrip().startswith('#')]
+          print('Active lines:', len(rules))
+          for name, pattern in {
+              'Meta identifiers': r'facebook|fbexternal|externalhit|instagram|meta-external',
+              'User-Agent checks': r'user[_-]?agent|setenvif|browsermatch',
+              'Access controls': r'^(require|allow|deny|order|auth|<limit)|\[f[\],]|403|forbidden',
+              'Security directives': r'secfilter|secrule|mod_security|captcha|bot|firewall',
+              'Rewrite conditions': r'^rewritecond',
+              'Rewrite rules': r'^rewriterule',
+          }.items():
+              print(name, sum(bool(re.search(pattern, line)) for line in rules))
+          PY
+            else
+              status=$?
+              if [[ "$status" != 78 ]]; then exit "$status"; fi
+              echo "No site-level .htaccess file."
+            fi
+            exit 0
+          fi
           test -s index.html && test -s index.php || exit 1
           staged="$work/staged"
           # Publish the portrait before switching the metadata to its new URL.
