@@ -390,13 +390,6 @@ footer.site .brand { font-size: 24px; color: var(--ink); }
 
 /* scale viewer */
 .work .ph { position: relative; cursor: zoom-in; }
-.work .ph::after {
-  content: "В масштабе"; position: absolute; left: 16px; bottom: 16px;
-  font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink);
-  background: color-mix(in srgb, var(--bg) 88%, transparent); padding: 8px 12px;
-  opacity: 0; transform: translateY(6px); transition: opacity .4s, transform .4s;
-}
-.work .ph::after { display: none; } /* hover now enlarges the painting instead of showing a hint */
 /* canvas shape follows the painting: arched top or a full circle */
 
 dialog.scale { border: 0; padding: 0; width: min(1120px, calc(100% - 32px)); max-height: calc(100% - 32px); background: var(--bg); color: var(--ink); }
@@ -3036,16 +3029,6 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     ph.addEventListener("keydown", function (e) {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
     });
-    // Ignore mouseenter when closing the viewer exposes a card under a stationary cursor.
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    var timer;
-    ph.addEventListener("pointermove", function (e) {
-      if (timer || e.pointerType !== "mouse" || editing || mobileArtwork()) return;
-      timer = setTimeout(function () {
-        if (ph.matches(":hover") && !editing && ph.isConnected) openArtwork(i, pic);
-      }, 350);
-    });
-    ph.addEventListener("pointerleave", function () { clearTimeout(timer); timer = null; });
   }
 
   // thin line icons for the gift occasions, picked by the title (fallback by position)

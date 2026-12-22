@@ -35,10 +35,19 @@ const ios=process.env.WEBKIT==='1';
       await press('#sc-close');
       await q('#scale').waitFor({state:'hidden'});
       const viewer=q('#art-viewer');
+      const checkHover=async selector=>{
+        if(mobile) return;
+        await q(selector).hover();
+        await p.waitForTimeout(650); // Longer than the old 350 ms hover delay.
+        assert(await viewer.isHidden(),selector+' opened on hover');
+        assert(await q('#scale').isHidden());
+        assert(!new URL(p.url()).searchParams.has('art'));
+      };
       for(const selector of ['.work .ph','.arc .ph']) {
         await center(selector);
         await q(selector).locator('img').evaluate(n=>n.decode());
         await p.waitForTimeout(550);
+        await checkHover(selector);
         await press(selector);
         await viewer.waitFor();
         assert(await viewer.evaluate(el=>el.classList.contains('av-enter')));
@@ -53,6 +62,7 @@ const ios=process.env.WEBKIT==='1';
         assert.equal(await p.locator('#av-share,#av-fav').count(),0);
       }
       await press('.arc-layout');
+      await checkHover('#archive-list .ph');
       await press('#archive-list .ph');
       await press('#av-next');
       await press('#av-close');
