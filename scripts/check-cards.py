@@ -1,9 +1,11 @@
 """Check public metadata without running JavaScript, locally or via the live site."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal, ROUND_HALF_UP
 from html.parser import HTMLParser
 import json
 from pathlib import Path
+import re
 import subprocess
 from urllib.parse import unquote
 
@@ -27,6 +29,18 @@ class Head(HTMLParser):
             self.values.setdefault('canonical', []).append(attr['href'])
 
 
+def check_fallback_prices(html, russian):
+    visible = re.findall(r'≈ ([0-9 ]+) ₽ · ([0-9.,]+) BYN</p></figcaption>' if russian else
+                         r'([0-9.,]+) BYN ≈ ([0-9 ]+) ₽</p></figcaption>', html)
+    orders = re.findall(r'≈ ([0-9 ]+) ₽ · ([0-9.,]+) BYN\)' if russian else
+                        r'([0-9.,]+) BYN ≈ ([0-9 ]+) ₽\)', unquote(html))
+    assert len(visible) == len(WORKS) and orders == visible, (orders, visible)
+    for pair in visible:
+        byn, rub = reversed(pair) if russian else pair
+        units = Decimal(byn.replace(',', '.')) * 100 / Decimal('3.6565') / 500
+        assert int(rub.replace(' ', '')) == units.quantize(1, rounding=ROUND_HALF_UP) * 500, pair
+
+
 def check_currency_order():
     # Exercise the actual PHP lookup and both no-JS prices and order URLs.
     for address, russian in [('77.88.8.8', True), ('::ffff:77.88.8.8', True),
@@ -35,9 +49,7 @@ def check_currency_order():
         php = '$_SERVER = ["REMOTE_ADDR"=>$argv[1]]; include "index.php";'
         html = subprocess.check_output(['php', '-n', '-r', php, address]).decode('utf-8')
         assert ('<html lang="ru" data-rub-first>' in html) == russian, address
-        marker = '₽ · ' if russian else 'BYN ≈ '
-        assert html.count(marker) == len(WORKS), address
-        assert unquote(html).count(marker) == 2 * len(WORKS), address
+        check_fallback_prices(html, russian)
 
 
 def check(query, work):
@@ -50,6 +62,8 @@ def check(query, work):
     portrait_link = query == 'share=angelina'
     if not args.url and not work and not portrait_link:
         assert page == PAGE, query
+    if not query:
+        check_fallback_prices(page, '<html lang="ru" data-rub-first>' in page)
     head = Head(page).values
     url = HOME + ('?art=' + work['slug'] if work else '')
     image = HOME + (work['shareImage'] if work else 'angelina-majewska-40fdf445.jpg')

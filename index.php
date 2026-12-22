@@ -47,8 +47,8 @@ function russianPrices($html) {
     // Keep the no-script catalogue and its Telegram order links consistent too.
     $html = preg_replace('~([0-9.,]+ BYN) (≈ [0-9 ]+ ₽)</p></figcaption>~u',
         '$2 · $1</p></figcaption>', $html);
-    return preg_replace('~([0-9.,]+%20BYN)%20(%E2%89%88%20(?:[0-9]|%C2%A0)+%E2%82%BD)%29~',
-        '$2%20%C2%B7%20$1%29', $html);
+    return preg_replace('~%20([0-9.,]+%20BYN)%20(%E2%89%88%20(?:[0-9]|%C2%A0)+%E2%82%BD)%29~',
+        '%20$2%20%C2%B7%20$1%29', $html);
 }
 
 function sitePage($html, $slug) {
