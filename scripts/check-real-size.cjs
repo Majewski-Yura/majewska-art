@@ -59,8 +59,21 @@ url.searchParams.set('art','zolotoy-moment-lebedya');
     assert(model.href.endsWith('#allowsContentScaling=0'));
     assert.match(model.layer,/metersPerUnit = 1/);
     assert.match(model.layer,/planeAnchoring:alignment = "vertical"/);
-    assert(model.layer.includes('(-0.35, -0.35, 0.016)'));
-    assert(model.layer.includes('(0.35, 0.35, 0.016)'));
+    // A facing wall maps the anchor's local (X,Y,Z) to world (X,-Z,Y).
+    // Check the displayed canvas, including the orientation of the JPEG.
+    function tuples(field) {
+      const row = model.layer.split('\n').find(line => line.includes(field+' = ['));
+      return [...row.matchAll(/\(([^)]+)\)/g)].map(m=>m[1].split(',').map(Number));
+    }
+    const wall = tuples('points').map(([x,y,z])=>[x,-z,y]);
+    const uv = tuples('primvars:st');
+    assert.equal(wall.length,8);
+    assert.equal(uv.length,wall.length);
+    assert.deepEqual(wall.slice(0,4),[
+      [-.35,-.35,.016],[.35,-.35,.016],[.35,.35,.016],[-.35,.35,.016]
+    ]);
+    assert.deepEqual(wall.slice(4),wall.slice(0,4).map(([x,y])=>[x,y,0]));
+    assert.deepEqual(uv.slice(0,4),[[0,0],[1,0],[1,1],[0,1]]);
     await tap('#life-back');
 
     await p.evaluate(() => {

@@ -36,7 +36,7 @@ const assert = require('node:assert/strict');
     });
     await tap('#av-wall');
     assert.equal(await page.evaluate(() => calls.length),0);
-    assert.equal(await page.locator('#room .cam-open .vr-mark').innerText(),'VR');
+    assert.equal(await page.locator('#room .cam-open .ar-mark').innerText(),'AR');
     await open();
     await ready();
     const request = await page.evaluate(() => calls[0]);
@@ -143,10 +143,12 @@ const assert = require('node:assert/strict');
     assert(await page.locator('#sc-plane').isVisible());
     assert(await page.locator('#sc-download').isVisible());
     assert.equal(await page.locator('#room .cam-open').count(),0);
-    const [vr,photoButton] = await page.locator('#sc-swap button').evaluateAll(nodes =>
+    assert.equal(await page.locator('#sc-ar .ar-mark').innerText(),'AR');
+    assert.equal(await page.locator('#sc-ar').getAttribute('aria-label'),'AR — примерить через камеру');
+    const [ar,photoButton] = await page.locator('#sc-swap button').evaluateAll(nodes =>
       nodes.map(b => b.getBoundingClientRect().toJSON()));
-    assert(vr.right < photoButton.x && vr.y === photoButton.y);
-    assert(vr.height>=44 && photoButton.height>=44);
+    assert(ar.right < photoButton.x && ar.y === photoButton.y);
+    assert(ar.height>=44 && photoButton.height>=44);
     for (const [width,height] of [[320,568],[568,320],[844,390],[390,844]]) {
       await page.setViewportSize({width,height});
       await page.waitForFunction(() => [...document.querySelectorAll('#sc-swap button')].every(b=>{

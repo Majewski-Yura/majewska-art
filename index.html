@@ -1219,8 +1219,8 @@ dialog.art-viewer.desktop{
         <button type="button" class="mode" id="sc-reset">Сбросить перспективу</button>
       </div>
       <div id="sc-swap" role="group" aria-label="Способ примерки" hidden>
-        <button type="button" id="sc-vr" class="cam-open" aria-controls="camera-preview" aria-haspopup="dialog" aria-label="VR — примерить через камеру" title="Примерить через камеру">
-          <span class="vr-mark" aria-hidden="true">VR</span>
+        <button type="button" id="sc-ar" class="cam-open" aria-controls="camera-preview" aria-haspopup="dialog" aria-label="AR — примерить через камеру" title="Примерить через камеру">
+          <span class="ar-mark" aria-hidden="true">AR</span>
         </button>
         <button type="button" id="sc-photo" aria-label="Другое фото стены" title="Другое фото стены">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h3L9 4h6l2 2.5h3a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
@@ -1868,10 +1868,10 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   appearance:none;display:grid;place-items:center;min-height:44px;border-radius:7px;cursor:pointer;
   padding:4px;color:var(--ink);border:1px solid var(--line);background:transparent;touch-action:manipulation;
 }
-#sc-swap #sc-vr{background:color-mix(in srgb,var(--gold) 12%,var(--bg));border-color:color-mix(in srgb,var(--gold) 65%,var(--bg))}
-#sc-swap button:is(:hover,:focus-visible),#sc-swap #sc-vr:is(:hover,:focus-visible){border-color:var(--gold);background:var(--soft)}
+#sc-swap #sc-ar{background:color-mix(in srgb,var(--gold) 12%,var(--bg));border-color:color-mix(in srgb,var(--gold) 65%,var(--bg))}
+#sc-swap button:is(:hover,:focus-visible),#sc-swap #sc-ar:is(:hover,:focus-visible){border-color:var(--gold);background:var(--soft)}
 #sc-swap button:active{transform:scale(.97)}
-.vr-mark{
+.ar-mark{
   display:grid;place-items:center;flex:none;width:34px;height:24px;
   font:700 14px/1 var(--f-body);letter-spacing:.03em;
   --corner:linear-gradient(currentColor,currentColor);
@@ -3648,7 +3648,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var swap = $("#sc-swap input");
     swap.onchange = function () { pickWall(swap); };
     $("#sc-photo").onclick = function () { swap.click(); };
-    $("#sc-vr").onclick = openCamera;
+    $("#sc-ar").onclick = openCamera;
     ["ry", "rx", "rz"].forEach(function (k) {
       var el = $("#sc-" + k);
       el.oninput = function () { WALL.pose=null; WALL[k] = +el.value; var a = $("#room .art"); if (a) a.style.transform = artTransform(); };
@@ -4146,8 +4146,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     return new Blob(files.concat(directory,end.buffer),{type:"model/vnd.usdz+zip"});
   }
 
-  // Model in metres, positive Y up, back flush with the detected wall. Use
-  // real outlines so a round or arched canvas doesn't cast a rectangular shadow.
+  // Quick Look rotates the XZ anchor plane to the wall. In anchor space
+  // +X is right, -Z is the top of the canvas and +Y points out of the wall.
   function wallModel(d) {
     var x=d.W/200,y=d.H/200,rim=[],points=[],uv=[],counts=[],indices=[];
     function pt(a,b) {rim.push([a,b]);}
@@ -4161,9 +4161,9 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     } else {pt(x,y);pt(-x,y);}
     function vector(v) {return "("+v.map(function(c){return +c.toFixed(7);}).join(", ")+")";}
     var n=rim.length;
-    [0.016,0].forEach(function(z){
+    [0.016,0].forEach(function(depth){
       rim.forEach(function(p){
-        points.push(vector([p[0],p[1],z]));
+        points.push(vector([p[0],depth,-p[1]]));
         uv.push(vector([.5+p[0]/(2*x),.5+p[1]/(2*y)]));
       });
     });
@@ -4509,7 +4509,7 @@ def Xform "Root" (
 
 
   function cameraButton() {
-    var b=$("#sc-vr").cloneNode(true);
+    var b=$("#sc-ar").cloneNode(true);
     b.removeAttribute("id");
     b.removeAttribute("title");
     b.appendChild(document.createTextNode("Примерить через камеру"));
