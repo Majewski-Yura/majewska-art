@@ -18,3 +18,4 @@
 !scripts/check-mobile-viewer.cjs
 !scripts/check-furniture.cjs
 !scripts/check-wall-plane.cjs
+!scripts/check-camera.cjs
