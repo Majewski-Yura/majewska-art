@@ -45,6 +45,11 @@ const ios=process.env.WEBKIT==='1';
       const copy=await q('.try-copy').boundingBox();
       assert(copy.x+copy.width<=phone.x && phone.y<copy.y+copy.height);
       if(mobile) assert(section.height<410);
+      const catalogLeft=(await q('#works .head h2').boundingBox()).x;
+      for (const selector of ['#try-title', '#try .try-copy p', '#try-start']) {
+        const left=(await q(selector).boundingBox()).x;
+        assert(Math.abs(left-catalogLeft)<1, selector+' should align with the catalogue');
+      }
       await press('#try-play');
       assert(await q('#try-video').evaluate(v=>v.paused));
       await press('#try-expand');
