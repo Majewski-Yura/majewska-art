@@ -720,7 +720,8 @@ dialog.art-viewer.desktop{
   :is(.work,.arc):not(:hover,:focus-within)>.share-button{opacity:0}
   .share-button:hover{background:var(--ink);color:var(--bg)}
 }
-#av-share{top:calc(50% - var(--half-h) + 10px);right:calc(50% - var(--half-w) + 10px)}
+.av-head .share-button{position:static}
+.av-stage #av-share{top:calc(50% - var(--half-h) + 10px);right:calc(50% - var(--half-w) + 10px)}
 #sc-share{z-index:8}
 .room.own:has(.wall-art:active,.lamp:active) #sc-share{visibility:hidden}
 @media(max-width:760px){
@@ -1864,7 +1865,9 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     if (dlg.open || $("#scale").open) return;
     dlg.classList.toggle("desktop", desktop);
     var share = shareButton("Поделиться картиной", function () { sendArtwork(S.works[i]); });
-    share.id = "av-share"; stage.appendChild(share);
+    share.id = "av-share";
+    if (desktop) stage.appendChild(share);
+    else $("#av-close").before(share);
     var frame, z = 1, x = 0, y = 0, bw = 0, bh = 0, pts = new Map(), observer;
     var available = [], archived = [];
     S.works.forEach(function (w, index) {
@@ -1920,7 +1923,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       frame = frameOf(w);
       pts.clear(); swipe = null; z = 1; x = y = 0;
       resetNotice();
-      share.hidden = linkButton.hidden = !w.slug;
+      share.hidden = !w.slug;
+      linkButton.hidden = !desktop || !w.slug;
       setArtAddress(w);
       title.textContent = w.title || "";
       move.replaceChildren(prepared || picture(w));
@@ -1939,8 +1943,10 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       move.style.clipPath = mx || my
         ? "inset(" + edges.map(function (v) { return v / z + "px"; }).join(" ") + " round calc(var(--r) / " + z + "))"
         : "";
-      share.style.setProperty("--half-h", Math.min(stage.clientHeight/2, bh*z/2 - y) + "px");
-      share.style.setProperty("--half-w", Math.min(stage.clientWidth/2, bw*z/2 + x) + "px");
+      if (desktop) {
+        share.style.setProperty("--half-h", Math.min(stage.clientHeight/2, bh*z/2 - y) + "px");
+        share.style.setProperty("--half-w", Math.min(stage.clientWidth/2, bw*z/2 + x) + "px");
+      }
       $("#av-reset").textContent = Math.round(z*100) + "%";
       $("#av-minus").disabled = z <= 1.001; $("#av-plus").disabled = z >= 4.999;
     }
@@ -2080,7 +2086,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       slide[0].onfinish = stopSlide;
     }
     stage.onpointerdown=function(e){
-      if(share.contains(e.target) || desktop || (e.pointerType==="mouse"&&e.button!==0))return;
+      if(desktop || (e.pointerType==="mouse"&&e.button!==0))return;
       if(pts.size>=2)return;
       // A pinch must never turn into a swipe when one finger lifts.
       if (pts.size) stopSlide();
