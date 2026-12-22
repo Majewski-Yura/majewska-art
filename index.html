@@ -1198,7 +1198,11 @@ dialog.art-viewer.desktop{
       <div class="tones" id="sc-tones" role="group" aria-label="Цвет интерьера"><span class="tones-l">Цвет интерьера</span><div class="tones-row" id="sc-tones-row"></div></div>
       <p class="hint" id="sc-hint"></p>
       <p id="sc-mobile-hint">Перетащите картину пальцем.</p>
-      <label class="sizer" id="sc-sizer"><span>Размер картины на фото</span><input type="range" id="sc-size" min="4" max="90" step="0.5"></label>
+      <button type="button" id="sc-measure" aria-haspopup="dialog" aria-controls="wall-measure" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 15 15 2l7 7L9 22z M6 11l3 3m0-6 2 2m1-5 3 3"/></svg>
+        <span>Масштаб по мебели</span>
+      </button>
+      <label class="sizer" id="sc-sizer"><span>Размер картины на фото</span><input type="range" id="sc-size" min="4" max="90" step="0.1"></label>
       <button type="button" class="mode sc-mobile-settings" id="sc-mobile-settings" aria-expanded="false" aria-controls="sc-persp sc-shadow">Настройки картины</button>
       <div class="persp" id="sc-persp">
         <button type="button" class="mode" id="sc-light" aria-pressed="false">Подстроить под освещение</button>
@@ -1218,6 +1222,31 @@ dialog.art-viewer.desktop{
       </div>
     </div>
   </div>
+</dialog>
+<dialog id="wall-measure" aria-labelledby="measure-title" aria-describedby="measure-tip">
+  <form id="measure-form" novalidate>
+    <div class="measure-heading">
+      <h3 id="measure-title">Масштаб по мебели</h3>
+      <button type="button" id="measure-redo" disabled>Заново</button>
+    </div>
+    <p id="measure-tip" role="status"></p>
+    <div id="measure-photo" role="group" tabindex="0" aria-label="Фото стены. Нажмите Enter для установки точек, затем перемещайте их стрелками.">
+      <img alt="Ваша стена" draggable="false">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <line vector-effect="non-scaling-stroke"></line>
+      </svg>
+      <button type="button" class="measure-point" aria-label="Первый край мебели" hidden></button>
+      <button type="button" class="measure-point" aria-label="Второй край мебели" hidden></button>
+    </div>
+    <label class="measure-label">Ширина мебели
+      <span><input id="measure-cm" type="text" inputmode="decimal" autocomplete="off" placeholder="220" maxlength="8" aria-label="Ширина мебели в сантиметрах" aria-describedby="measure-note"> см</span>
+    </label>
+    <p id="measure-note" aria-live="polite"></p>
+    <div class="measure-actions">
+      <button type="button" id="measure-cancel">Отмена</button>
+      <button type="submit" id="measure-apply" disabled>Применить</button>
+    </div>
+  </form>
 </dialog>
 <dialog id="share-options" aria-labelledby="share-heading">
   <div class="share-content">
@@ -1542,6 +1571,65 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   html:not(.art-keyboard) :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible){outline:none!important;outline-offset:0!important}
 }
 </style>
+<style id="wall-measure-css">
+#sc-measure {
+  grid-area:measure; display:flex; align-items:center; gap:9px; min-height:40px;
+  border:1px solid var(--line); border-radius:7px; background:var(--soft); color:var(--ink);
+  padding:8px 12px; font:500 13px/1.25 var(--f-body); text-align:left; cursor:pointer;
+}
+#sc-measure::after { content:""; margin-left:auto; width:6px; height:6px; transform:rotate(45deg); border:solid currentColor; border-width:1px 1px 0 0; }
+#sc-measure svg { width:21px; height:21px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; }
+#sc-measure.active, #sc-measure:hover { border-color:var(--gold); }
+#sc-measure.active svg { color:var(--gold); }
+@media(min-width:761px) and (max-height:920px) {
+  .scale.wall-ready .sc-panel { padding-block:24px; }
+  .scale.wall-ready .info { gap:9px; }
+  .scale.wall-ready .persp { gap:8px; }
+  .scale.wall-ready #sc-hint { margin:0; line-height:1.4; }
+}
+#wall-measure {
+  color:var(--ink); background:var(--bg); border:none; border-radius:15px; padding:0;
+  width:min(660px,calc(100% - 24px)); max-width:none; max-height:calc(100dvh - 32px); overflow:auto;
+  overscroll-behavior:contain; font:400 14px/1.4 var(--f-body);
+}
+#wall-measure::backdrop { background:rgba(23,20,17,.6); backdrop-filter:blur(5px); }
+#measure-form { display:grid; grid-template-columns:minmax(0,1fr); padding:clamp(14px,3vw,24px); gap:12px; }
+#measure-form button { background:none; border:0; color:inherit; font:inherit; cursor:pointer; padding:0; }
+#measure-form button:disabled { cursor:default; opacity:.42; }
+.measure-heading, .measure-label { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#measure-title { font-size:clamp(25px,7vw,36px); font-weight:400; }
+#measure-redo { min-height:36px; text-decoration:underline; text-underline-offset:4px; font-size:13px; }
+#measure-tip { min-height:2.8em; }
+#measure-photo {
+  position:relative; aspect-ratio:var(--ratio); width:100%; justify-self:center;
+  max-width:calc(max(180px, 100dvh - 345px) * var(--ratio));
+  border-radius:9px; cursor:crosshair; touch-action:none; user-select:none; -webkit-touch-callout:none;
+}
+#measure-photo img, #measure-photo svg { width:100%; height:100%; position:absolute; inset:0; border-radius:inherit; pointer-events:none; }
+#measure-photo svg { stroke:white; stroke-width:2px; filter:drop-shadow(0 1px 2px #000); }
+#measure-photo .measure-point {
+  width:44px; height:44px; position:absolute; transform:translate(-50%,-50%);
+  display:grid; place-items:center; touch-action:none; border-radius:50%; cursor:grab;
+}
+#measure-photo .measure-point::after {
+  content:""; width:14px; height:14px; background:radial-gradient(circle,#fff 2px,#ad8141bb 2.5px); border:2px solid #fff; border-radius:50%;
+  box-shadow:0 0 0 1px #34240f80,0 2px 7px #0005;
+}
+#measure-photo .measure-point:active { cursor:grabbing; }
+#measure-photo .measure-point:active::after { box-shadow:0 0 0 7px #fffc,0 1px 9px #0009; }
+.measure-label span { display:flex; align-items:center; gap:7px; background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:0 12px; }
+.measure-label span:focus-within { border-color:var(--gold); }
+#measure-cm { width:72px; min-height:44px; font:500 16px/1 var(--f-body); text-align:right; background:none; color:inherit; padding:0; border:0; outline:none; }
+#measure-note { font-size:13px; min-height:2.8em; }
+#measure-note.error { color:var(--err); }
+.measure-actions { display:grid; grid-template-columns:1fr 1.25fr; gap:8px; }
+#measure-form .measure-actions button { min-height:44px; border:1px solid var(--muted); border-radius:24px; }
+#measure-form #measure-apply { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+@media(max-width:760px) {
+  #sc-measure { min-height:37px; font-size:12px; padding:6px 10px; }
+  #measure-form { gap:10px; }
+}
+</style>
 <style id="wall-common-mobile-and-download">
 .sc-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:auto}
 .sc-actions #sc-cta{margin-top:0!important;text-transform:none;letter-spacing:normal}
@@ -1584,7 +1672,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   .scale.wall-ready #sc-spec{font-size:11px}
   .scale.wall-ready #sc-hint{font-size:11px;margin:0}
   .scale.wall-ready #sc-hint{display:none}
-  .scale.wall-ready .info{grid-template-areas:"title state" "spec spec" "hint hint" "size size" "settings swap" "persp persp" "shadow shadow";gap:5px 8px}
+  .scale.wall-ready .info{grid-template-areas:"title state" "spec spec" "hint hint" "measure measure" "size size" "settings swap" "persp persp" "shadow shadow";gap:5px 8px}
   .scale.wall-ready.settings-open #sc-persp label:nth-of-type(3){grid-column:1/-1}
   .scale.wall-ready.settings-open #sc-persp #sc-light,.scale.wall-ready.settings-open #sc-persp #sc-reset{order:2}
   .scale:not(.only-upload) .sc-actions{display:flex;min-width:0;gap:7px;margin:0;flex-wrap:nowrap}
@@ -2726,7 +2814,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   // ---------- scale viewer: room in centimetres, 360 wide, 240 tall above an 8% floor
   // Visitors can also try a painting on a photo of their own wall. The photo stays in
   // this browser tab (an object URL); nothing is uploaded anywhere.
-  var MODE = "room", cur = 0, WALL = { src: "", ratio: 1.38, x: 50, y: 38, size: 30, ry: 0, rx: 0, rz: 0, light: false, px: null, so: .45, sd: 14, sb: 28, sa: 100 };
+  var MODE = "room", cur = 0, WALL = { src: "", reference: null, ratio: 1.38, x: 50, y: 38, size: 30, ry: 0, rx: 0, rz: 0, light: false, px: null, so: .45, sd: 14, sb: 28, sa: 100 };
   // Cast shadow on the wall: the visitor sets its length; a short shadow is crisp and a bit darker, a long one soft and lighter; direction comes from the lamp (straight down without one).
   function applyShadow(art) {
     var r = WALL.sa * Math.PI / 180;
@@ -2858,11 +2946,162 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       return { key: "custom", name: c.name || "Свой интерьер", custom: c, hint: "Ширина стены в кадре — " + num(c.wallW) + " см." };
     }));
   }
+  // Coordinates are fractions of the full photo, independent of the scrollable preview.
+  function measuredWidth(ref, d) {
+    var a = ref.points[0], b = ref.points[1];
+    var span = Math.hypot(b.x - a.x, (b.y - a.y) / WALL.ratio);
+    return 100 * span * d.W / ref.cm;
+  }
+  function wallWidthLimit(d) {
+    return Math.min(100, 100 * d.W / (d.H * WALL.ratio));
+  }
+  function updateMeasureButton(d) {
+    var ref = WALL.reference, btn = $("#sc-measure"), text = "Масштаб по мебели";
+    btn.classList.toggle("active", !!ref && ref.active);
+    if (ref) {
+      var cm = ref.cm.toLocaleString("ru-RU") + " см";
+      text = ref.active ? "По мебели · " + cm : "Вернуть масштаб по мебели";
+      if (ref.active && measuredWidth(ref, d) > wallWidthLimit(d)) text = "Уменьшено до границ фото";
+    }
+    $("span", btn).textContent = text;
+    var slider = $("#sc-size");
+    slider.min = Math.min(4, WALL.size);
+    slider.max = Math.max(90, WALL.size);
+    slider.value = WALL.size;
+  }
+  function fitMeasuredPainting(d) {
+    var width = Math.min(measuredWidth(WALL.reference, d), wallWidthLimit(d));
+    var height = width * WALL.ratio * d.H / d.W;
+    WALL.size = width;
+    // Preserve the chosen position unless an edge would leave the photo.
+    WALL.x = Math.max(width/2, Math.min(100 - width/2, WALL.x));
+    WALL.y = Math.max(height/2, Math.min(100 - height/2, WALL.y));
+  }
+
+  function openMeasure() {
+    var dlg = $("#wall-measure"), photo = $("#measure-photo"), input = $("#measure-cm");
+    var line = $("line", photo), dots = $$(".measure-point", photo);
+    var redo = $("#measure-redo"), apply = $("#measure-apply"), note = $("#measure-note");
+    var ref = WALL.reference, points = ref ? ref.points.slice() : [], drag = null;
+    var source = WALL.src, d = dims(S.works[cur]);
+    photo.style.setProperty("--ratio", WALL.ratio);
+    $("img", photo).src = source;
+    input.value = ref ? String(ref.cm).replace(".", ",") : "";
+
+    function validate() {
+      var value = input.value.trim(), cm = Number(value.replace(",", "."));
+      var error = "";
+      if (value && (!/^\d+([.,]\d+)?$/.test(value) || cm <= 0)) {
+        error = "Введите ширину в сантиметрах, например 220.";
+      } else if (points.length === 2) {
+        var dx = Math.abs(points[0].x - points[1].x);
+        if (dx < .02 || dx < Math.abs(points[0].y - points[1].y) / WALL.ratio) {
+          error = "Отметьте левый и правый края мебели на одной высоте.";
+        } else if (cm > 0) {
+          var size = measuredWidth({points:points, cm:cm}, d);
+          if (size > wallWidthLimit(d)) error = "Картина не помещается в кадр. Проверьте ширину и точки.";
+          else if (size < 1) error = "Картина будет слишком маленькой. Проверьте ширину и точки.";
+        }
+      }
+      note.classList.toggle("error", !!error);
+      note.textContent = error || "Масштаб примерный. Для точности снимайте прямо и выберите мебель у стены.";
+      apply.disabled = !!error || points.length !== 2 || !cm;
+      return cm;
+    }
+    function paintMeasure() {
+      dots.forEach(function (dot, i) {
+        var point = points[i];
+        dot.hidden = !point;
+        if (point) {
+          dot.style.left = point.x * 100 + "%";
+          dot.style.top = point.y * 100 + "%";
+          line.setAttribute("x" + (i+1), point.x * 100);
+          line.setAttribute("y" + (i+1), point.y * 100);
+        }
+      });
+      line.style.display = points.length === 2 ? "" : "none";
+      redo.disabled = !points.length;
+      $("#measure-tip").textContent = [
+        "Отметьте на фото один край дивана, кровати или другой мебели.",
+        "Теперь отметьте противоположный край на той же высоте.",
+        "Точки можно двигать. Введите ширину мебели."
+      ][points.length];
+      validate();
+    }
+    function setPoint(i, x, y) {
+      points[i] = {x:Math.max(0,Math.min(1,x)), y:Math.max(0,Math.min(1,y))};
+      paintMeasure();
+    }
+    // Keep Android from treating the drag as a fling and swallowing the next tap.
+    photo.ontouchmove = function (e) { if (e.cancelable) e.preventDefault(); };
+    photo.onpointerdown = function (e) {
+      if (e.button !== 0 || !e.isPrimary || drag) return;
+      e.preventDefault();
+      var box = photo.getBoundingClientRect(), i = dots.indexOf(e.target);
+      var x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height;
+      var add = i < 0 && points.length < 2;
+      if (add) i = points.length;
+      else if (i < 0) {
+        function distance(p) { return Math.hypot(p.x - x,(p.y - y) / WALL.ratio); }
+        i = distance(points[0]) < distance(points[1]) ? 0 : 1;
+      }
+      var start = dots.indexOf(e.target) >= 0 ? points[i] : {x:x,y:y};
+      drag = {id:e.pointerId, index:i, start:start, x:e.clientX, y:e.clientY, first:add && i===0};
+      photo.setPointerCapture(e.pointerId);
+      setPoint(i, start.x, start.y);
+    };
+    photo.onpointermove = function (e) {
+      if (!drag || drag.id !== e.pointerId) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (drag.first) {
+        // A drag across the furniture is also a valid two-point measurement.
+        if (Math.abs(dx) < 18) return;
+        drag.first = false;
+        drag.index = 1;
+      }
+      var box = photo.getBoundingClientRect();
+      setPoint(drag.index, drag.start.x + dx / box.width, drag.start.y + dy / box.height);
+    };
+    photo.onpointerup = photo.onpointercancel = photo.onlostpointercapture = function (e) {
+      if (drag && drag.id === e.pointerId) drag = null;
+    };
+    photo.onkeydown = function (e) {
+      var i = dots.indexOf(e.target);
+      if (i < 0 && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        if (points.length < 2) points = [{x:.2,y:.65},{x:.8,y:.65}];
+        paintMeasure(); dots[0].focus(); return;
+      }
+      var shift = e.shiftKey ? 10 : 1;
+      var step = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+      if (i < 0 || !step) return;
+      e.preventDefault();
+      setPoint(i,points[i].x + shift*step[0]/photo.clientWidth,points[i].y + shift*step[1]/photo.clientHeight);
+    };
+    dlg.onkeydown = function (e) { e.stopPropagation(); };
+    input.oninput = validate;
+    redo.onclick = function () { points = []; paintMeasure(); photo.focus(); };
+    $("#measure-cancel").onclick = function () { dlg.close(); };
+    dlg.onclick = function (e) { if (e.target === dlg) dlg.close(); };
+    $("#measure-form").onsubmit = function (e) {
+      e.preventDefault();
+      var cm = validate();
+      if (apply.disabled || WALL.src !== source) return;
+      WALL.reference = {cm:cm, points:points, active:true};
+      WALL.scroll = null;
+      dlg.close();
+      drawScale();
+    };
+    dlg.onclose = function () { $("img", photo).removeAttribute("src"); };
+    paintMeasure();
+    dlg.showModal();
+  }
+
   function stepScale(dir) {
     var n = S.works.length, j = cur;
     for (var k = 0; k < n; k++) { j = (j + dir + n) % n; if (num(S.works[j].w) && (shapeOf(S.works[j]) === "round" || num(S.works[j].h))) break; }
     // on the visitor's own wall keep the real-world scale: a wider painting takes proportionally more of the photo
-    if (MODE === "wall" && WALL.src) WALL.size = Math.min(90, Math.max(4, WALL.size * num(S.works[j].w) / (num(S.works[cur].w) || 1)));
+    if (MODE === "wall" && WALL.src && !(WALL.reference && WALL.reference.active)) WALL.size = Math.min(90, Math.max(4, WALL.size * num(S.works[j].w) / (num(S.works[cur].w) || 1)));
     openScale(j, true);
   }
   // arrows beside the painting on the visitor's own wall; they follow it when it is dragged or resized
@@ -2902,7 +3141,14 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var cta = $("#sc-cta"); cta.textContent = w.status === "archive" ? "Заказать" : "Купить"; cta.href = purchaseLink(w);
     $$(".mode[data-mode]").forEach(function (b) { b.onclick = function () { MODE = b.dataset.mode; drawScale(); }; });
     var size = $("#sc-size");
-    size.oninput = function () { WALL.size = +size.value; var a = $("#room .art"); if (a) { a.style.width = WALL.size + "%"; applyLight(); wallArrows(a.parentElement); } };
+    size.oninput = function () {
+      WALL.size = +size.value;
+      if (WALL.reference) WALL.reference.active = false;
+      updateMeasureButton(d);
+      var a = $("#room .art");
+      if (a) { a.style.width = WALL.size + "%"; applyLight(); wallArrows(a.parentElement); }
+    };
+    $("#sc-measure").onclick = openMeasure;
     var swap = $("#sc-swap input"); swap.onchange = function () { pickWall(swap); };
     ["ry", "rx", "rz"].forEach(function (k) {
       var el = $("#sc-" + k);
@@ -2914,9 +3160,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var lt = $("#sc-light");
     lt.onclick = function () {
       WALL.light = !WALL.light; lt.classList.toggle("on", WALL.light); lt.setAttribute("aria-pressed", WALL.light);
-      $("#sc-hint").textContent = WALL.light
-        ? "Значок солнца показывает, откуда падает свет. Если он не на лампе или окне, перетащите его туда: блик и тень на картине повернутся."
-        : "Перетащите картину пальцем или мышкой, размер и перспективу подгоните ползунками.";
+      wallHint();
       $("#sc-mobile-hint").textContent = WALL.light ? "Перетащите картину и значок света." : "Перетащите картину пальцем.";
       applyLight();
     };
@@ -2929,6 +3173,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var url = URL.createObjectURL(f), probe = new Image();
     probe.onload = function () {
       if (WALL.src) URL.revokeObjectURL(WALL.src);
+      WALL.reference = null; WALL.size = 30;
       WALL.src = url; WALL.scroll = null; WALL.ratio = probe.naturalWidth / probe.naturalHeight || 1.38;
       try {
         var c = document.createElement("canvas"); c.width = 160; c.height = Math.max(1, Math.round(160 / WALL.ratio));
@@ -2975,6 +3220,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     scaleDialog.classList.toggle("interior", MODE === "room");
     var wasWallReady = scaleDialog.classList.contains("wall-ready");
     scaleDialog.classList.toggle("wall-ready", wallReady);
+    $("#sc-measure").hidden = !wallReady;
     $("#sc-download").hidden = !wallReady;
     $("#sc-download").onclick = function () { exportPreview(this, false); };
     if (wallReady || MODE === "room") {
@@ -3253,19 +3499,26 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     }
   }
 
+  function wallHint() {
+    $("#sc-hint").textContent = WALL.light
+      ? "Перетащите значок солнца на лампу или окно, чтобы настроить свет и тень."
+      : "Перетащите картину на нужное место. Масштаб можно задать по ширине мебели или вручную.";
+  }
   function drawWall(w, d, room) {
     if (!WALL.src) {
       $("#sc-hint").textContent = "Сфотографируйте стену, где хотите повесить картину. Фото обрабатывается на вашем устройстве. Отправить примерку можно кнопкой «Поделиться».";
       var up = h("div", "upload");
       up.appendChild(h("h4", "", "Примерьте картину на своей стене"));
-      up.appendChild(h("p", "", "Загрузите фото комнаты, затем перетащите картину на нужное место и подгоните размер."));
+      up.appendChild(h("p", "", "Загрузите фото комнаты, затем укажите ширину мебели или подберите размер вручную. Фото остаётся на вашем устройстве."));
       var lb = h("button", "link", "Загрузить фото стены"), fi = h("input"); lb.type = "button"; fi.type = "file"; fi.accept = "image/*"; fi.hidden = true;
       lb.onclick = function () { fi.click(); }; up.appendChild(fi);
       fi.onchange = function () { pickWall(fi); };
       up.appendChild(lb); var uploadError = h("p", "upload-error"); uploadError.id = "wall-upload-error"; uploadError.setAttribute("role", "status"); up.appendChild(uploadError); room.appendChild(up);
       return;
     }
-    $("#sc-hint").textContent = "Перетащите картину пальцем или мышкой, размер и перспективу подгоните ползунками. Для точности сравните с предметами на фото: картина " + sizeText(w) + ".";
+    wallHint();
+    if (WALL.reference && WALL.reference.active) fitMeasuredPainting(d);
+    updateMeasureButton(d);
     room.style.aspectRatio = WALL.ratio;
     room.style.setProperty("--wall-ratio", WALL.ratio);
     var view = h("div", "wall-scroll"), scene = h("div", "wall-scene");
@@ -3280,7 +3533,6 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     art.tabIndex = 0; art.setAttribute("role", "slider"); art.setAttribute("aria-label", "Положение картины, двигайте стрелками");
     scene.appendChild(art);
     wallArrows(scene);
-    $("#sc-size").value = WALL.size;
     art.style.transform = artTransform();
     var face = $(".wall-face", art);
     face.appendChild(h("div", "tint")); face.appendChild(h("div", "shade")); face.appendChild(h("div", "glare"));
