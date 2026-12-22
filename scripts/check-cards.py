@@ -33,12 +33,14 @@ def check(query, work):
     else:
         cmd = ['php', '-n', '-r', 'parse_str($argv[1], $_GET); include "index.php";', query]
     page = subprocess.check_output(cmd).decode('utf-8')
-    if not args.url and not work:
+    portrait_link = query == 'share=angelina'
+    if not args.url and not work and not portrait_link:
         assert page == PAGE, query
     head = Head(page).values
     url = HOME + ('?art=' + work['slug'] if work else '')
     image = HOME + (work['shareImage'] if work else 'angelina-majewska-40fdf445.jpg')
-    expected = {'og:url': url, 'canonical': url, 'og:image': image, 'twitter:image': image}
+    expected = {'og:url': HOME + '?share=angelina' if portrait_link else url, 'canonical': url,
+                'og:image': image, 'og:image:secure_url': image, 'twitter:image': image}
     if work:
         expected.update({'og:title': work['title'], 'twitter:title': work['title'],
                          'og:image:width': '1200', 'og:image:height': '630'})
@@ -55,10 +57,11 @@ if __name__ == '__main__':
         assert len({w[field] for w in WORKS}) == len(WORKS), field
     for w in WORKS:
         assert Path(w['shareImage']).is_file(), w['slug']
-    cases = [('', None)] + [('art=' + w['slug'], w) for w in (WORKS[:1] if args.sample else WORKS)]
+    cases = [('', None), ('share=angelina', None)] + [('art=' + w['slug'], w) for w in (WORKS[:1] if args.sample else WORKS)]
     if not args.sample:
         cases.extend([('utm_source=ig&art=' + WORKS[-1]['slug'], WORKS[-1]),
-                      ('art=unknown-artwork', None), ('art%5B%5D=invalid', None)])
+                      ('share=angelina&art=' + WORKS[0]['slug'], WORKS[0]),
+                      ('share=other', None), ('art=unknown-artwork', None), ('art%5B%5D=invalid', None)])
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(lambda case: check(*case), cases))
     print(f'Checked {len(cases)} pages including the homepage portrait and artwork previews.')

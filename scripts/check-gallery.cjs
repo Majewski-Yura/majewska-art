@@ -50,7 +50,7 @@ const ios=process.env.WEBKIT==='1';
       await press('#try-expand');
       await p.waitForFunction(()=>{
         const v=document.querySelector('#try-player[open] video');
-        return v && v.controls && v.duration>26 && !v.paused;
+        return v && v.controls && Math.abs(v.duration-18)<0.1 && !v.paused;
       });
       assert((await q('#try-video').boundingBox()).width>phone.width);
       await press('#try-player button');

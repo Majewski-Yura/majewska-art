@@ -62,4 +62,13 @@ function sitePage($html, $slug) {
     return $html;
 }
 
-echo sitePage(file_get_contents(__DIR__ . '/index.html'), $_GET['art'] ?? '');
+$html = file_get_contents(__DIR__ . '/index.html');
+// Give the portrait link a separate social preview without changing the SEO canonical.
+if (!isset($_GET['art']) && ($_GET['share'] ?? '') === 'angelina') {
+    $html = str_replace(
+        '<meta property="og:url" content="https://majewska-art.by/">',
+        '<meta property="og:url" content="https://majewska-art.by/?share=angelina">',
+        $html
+    );
+}
+echo sitePage($html, $_GET['art'] ?? '');
