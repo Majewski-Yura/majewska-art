@@ -2,12 +2,14 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal, ROUND_HALF_UP
+from html import unescape
 from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
 import subprocess
 from urllib.parse import unquote
+from xml.etree import ElementTree as ET
 
 HOME = 'https://majewska-art.by/'
 PAGE = Path('index.html').read_text(encoding='utf-8')
@@ -52,6 +54,53 @@ def check_currency_order():
         check_fallback_prices(html, russian)
 
 
+def check_sitemap():
+    # A staged PHP entry is checked before the production sitemap is switched.
+    if args.url and args.url.endswith('/'):
+        raw = subprocess.check_output(['curl', '-fsSL', '--compressed', '--max-time', '25',
+                                       '--retry', '2', args.url + 'sitemap.xml'])
+    else:
+        raw = Path('sitemap.xml').read_bytes()
+    root = ET.fromstring(raw)
+    ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9',
+          'i': 'http://www.google.com/schemas/sitemap-image/1.1'}
+    expected = {HOME: None}
+    expected.update({HOME + '?art=' + w['slug']: HOME + w['img'] for w in WORKS})
+    pairs = [(node.findtext('s:loc', namespaces=ns), node.findtext('i:image/i:loc', namespaces=ns))
+             for node in root.findall('s:url', ns)]
+    assert len(pairs) == len(expected) and dict(pairs) == expected, 'Incorrect sitemap links'
+
+
+def check_search(page, work):
+    schema = json.loads(page.split('<script type="application/ld+json">', 1)[1].split('</script>', 1)[0])
+    if not work:
+        links = re.findall(r'<a class="art-title-link" href="[?]art=([a-z0-9-]+)">([^<]+)</a>', page)
+        assert sorted((slug, unescape(name)) for slug, name in links) == sorted(
+            (w['slug'], w['title']) for w in WORKS), 'Incorrect no-script links'
+        collection = next(item for item in schema['@graph'] if item['@type'] == 'CollectionPage')
+        entries = collection['mainEntity']['itemListElement']
+        assert len(entries) == len(WORKS)
+        by_url = {entry['url']: entry for entry in entries}
+    else:
+        by_url = {schema['url']: schema}
+        size = 'Ø ' + str(work['w']) if work['shape'] == 'round' else f"{work['w']} × {work['h']}"
+        title = unescape(page.split('<title>', 1)[1].split('</title>', 1)[0])
+        assert work['title'] in title and size + ' см' in title, title
+        assert size + ' см' in schema['description'], title
+    for w in ([work] if work else WORKS):
+        url = HOME + '?art=' + w['slug']
+        art = by_url[url]
+        assert art['@type'] == 'VisualArtwork' and art['name'] == w['title'], url
+        assert art['@id'] == url + '#artwork' and art['image'] == HOME + w['img'], url
+        assert (art['width']['value'], art['height']['value']) == (w['w'], w['h']), url
+        if w['status'] == 'in' and w['price']:
+            offer = art['offers']
+            assert offer['url'] == url and offer['availability'] == 'https://schema.org/InStock', url
+            assert offer['priceCurrency'] == 'BYN' and float(offer['price']) == float(w['price']), url
+        else:
+            assert 'offers' not in art, url
+
+
 def check(query, work):
     if args.url:
         cmd = ['curl', '-fsSL', '--compressed', '--max-time', '25', '--retry', '2',
@@ -64,6 +113,8 @@ def check(query, work):
         assert page == PAGE, query
     if not query:
         check_fallback_prices(page, '<html lang="ru" data-rub-first>' in page)
+    if not query or work:
+        check_search(page, work)
     head = Head(page).values
     url = HOME + ('?art=' + work['slug'] if work else '')
     image = HOME + (work['shareImage'] if work else 'angelina-majewska-40fdf445.jpg')
@@ -86,7 +137,8 @@ if __name__ == '__main__':
     for field in ('slug', 'shareImage'):
         assert len({w[field] for w in WORKS}) == len(WORKS), field
     for w in WORKS:
-        assert Path(w['shareImage']).is_file(), w['slug']
+        assert Path(w['shareImage']).is_file() and Path(w['img']).is_file(), w['slug']
+    check_sitemap()
     cases = [('', None), ('share=angelina', None)] + [('art=' + w['slug'], w) for w in (WORKS[:1] if args.sample else WORKS)]
     if not args.sample:
         cases.extend([('utm_source=ig&art=' + WORKS[-1]['slug'], WORKS[-1]),

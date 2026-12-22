@@ -65,9 +65,15 @@ function sitePage($html, $slug) {
         $image = $home . $path;
         $artist = $catalogue['brand'];
         $name = $work['title'];
-        $title = $name . ' — ' . $artist;
         $size = ($work['shape'] ?? '') === 'round' ? 'Ø ' . $work['w'] : $work['w'] . ' × ' . $work['h'];
-        $description = $artist . ' · ' . $size . ' см · ' . ($work['material'] ?? 'холст');
+        $title = $name . ' · ' . $size . ' см — ' . $artist;
+        $material = $work['material'] ?? 'холст';
+        $available = ($work['status'] ?? '') === 'in';
+        $hasPrice = $available && is_numeric($work['price'] ?? null) && $work['price'] > 0;
+        $description = '«' . $name . '», ' . $size . ' см, ' . $material . '. '
+            . ($available ? 'Картина в наличии' : 'Повтор на заказ')
+            . ($hasPrice ? ' за ' . $work['price'] . ' BYN' : '')
+            . '. Примерка в интерьере. Доставка по Беларуси и России.';
         $escape = function ($s) { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); };
         $meta = [
             'description' => $description,
@@ -96,9 +102,19 @@ function sitePage($html, $slug) {
         }
         $art = [
             '@context' => 'https://schema.org', '@type' => 'VisualArtwork',
-            'name' => $name, 'url' => $url, 'image' => $image, 'description' => $description,
-            'creator' => ['@type' => 'Person', 'name' => $artist, 'url' => $home]
+            '@id' => $url . '#artwork', 'mainEntityOfPage' => $url,
+            'name' => $name, 'url' => $url, 'image' => $home . $work['img'],
+            'description' => $description, 'artMedium' => $material,
+            'width' => ['@type' => 'QuantitativeValue', 'value' => (float)$work['w'], 'unitCode' => 'CMT'],
+            'height' => ['@type' => 'QuantitativeValue', 'value' => (float)$work['h'], 'unitCode' => 'CMT'],
+            'creator' => ['@type' => 'Person', '@id' => $home . '#artist', 'name' => $artist, 'url' => $home]
         ];
+        if ($hasPrice) {
+            $art['offers'] = [
+                '@type' => 'Offer', 'url' => $url, 'price' => (float)$work['price'],
+                'priceCurrency' => 'BYN', 'availability' => 'https://schema.org/InStock'
+            ];
+        }
         $head .= '<script type="application/ld+json">' . json_encode($art,
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . '</script>';
         $start = strpos($html, '<!-- social:start -->');

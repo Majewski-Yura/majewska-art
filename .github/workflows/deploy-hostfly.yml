@@ -3,7 +3,7 @@ name: Deploy site to Hostfly
 on:
   push:
     branches: [main]
-    paths: [index.html, index.php, 'media/**', 'angelina-majewska-40fdf445.jpg']
+    paths: [index.html, index.php, sitemap.xml, 'scripts/build-sitemap.py', 'media/**', 'angelina-majewska-40fdf445.jpg']
   workflow_dispatch:
     inputs:
       mode:
@@ -36,6 +36,7 @@ jobs:
       - name: Check metadata for every artwork
         run: |
           php -l index.php
+          python3 scripts/build-sitemap.py
           python3 scripts/check-cards.py
       - name: Check connection and safely publish media before switching the page
         shell: bash
@@ -68,7 +69,7 @@ jobs:
             # First installation. An empty or unfamiliar PHP file must not be replaced.
             rm -f "$target"
           }
-          for file in index.html index.php; do
+          for file in index.html index.php sitemap.xml; do
             current="$work/current-$file"
             read_remote "$file" "$current"
             if [[ ! -f "$current" ]]; then continue; fi
@@ -80,6 +81,11 @@ jobs:
                 break
               fi
             done < <(git log --format=%H -- "$file")
+            # The last build may have generated the sitemap from its versioned catalogue.
+            if [[ "$file" == sitemap.xml && "$known" != true ]]; then
+              python3 scripts/build-sitemap.py --page "$work/current-index.html" --out "$work/current-map.xml"
+              if cmp -s "$current" "$work/current-map.xml"; then known=true; fi
+            fi
             if [[ "$known" != true ]]; then
               echo "Import the current hosting version of $file before deploying."
               if [[ "$MODE" == check ]]; then exit 0; else exit 1; fi
@@ -112,7 +118,7 @@ jobs:
             fi
             exit 0
           fi
-          test -s index.html && test -s index.php || exit 1
+          test -s index.html && test -s index.php && test -s sitemap.xml || exit 1
           staged="$work/staged"
           # Publish the portrait before switching the metadata to its new URL.
           preview="angelina-majewska-40fdf445.jpg"
@@ -170,7 +176,7 @@ jobs:
             echo "Verified ${#media[@]} site media files."
           fi
           # Test the new PHP entry point with the just-published catalogue before activation.
-          for file in index.html index.php; do
+          for file in index.html index.php sitemap.xml; do
             current="$work/current-$file"
             if cmp -s "$current" "$file"; then continue; fi
             temp_name=".index-deploy-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tmp"

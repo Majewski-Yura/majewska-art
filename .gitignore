@@ -29,3 +29,6 @@
 
 !scripts/build-ru-prices.py
 !media/russia-*.bin
+!sitemap.xml
+!scripts/build-sitemap.py
+!scripts/check-navigation.cjs
