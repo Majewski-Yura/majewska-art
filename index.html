@@ -199,45 +199,62 @@ nav a:hover { color: var(--ink); }
 .try-phone video { display:block;width:100%;height:auto;border-radius:14% / 7%;background:#f5f2ee;object-fit:cover }
 .try-phone::before,.try-phone::after { content:"";position:absolute;left:50%;translate:-50%;width:26%;height:3.25%;top:2.4%;border-radius:30px;background:#111 }
 .try-phone::after { top:auto;bottom:2.55%;width:34%;height:3px }
-#try #try-play { position:absolute;right:0;bottom:0;width:44px;height:44px;display:grid;place-items:center;background:transparent;color:inherit;border:1px solid #291e1280 }
-#try #try-play:hover { background:#fff3 }
+.try-controls { position:absolute;right:0;bottom:0;display:flex;flex-direction:column;gap:8px }
+#try .try-controls button { width:44px;height:44px;padding:0;display:grid;place-items:center;background:transparent;color:inherit;border:1px solid #291e1280 }
+#try .try-controls button:hover { background:#fff3 }
+.try-phone video { cursor:zoom-in }
+#try-player { background:#181513;color:white;position:fixed;inset:0;border:0;border-radius:16px;padding:0;overflow:hidden;max-width:100vw;max-height:100vh;max-height:100dvh }
+#try-player::backdrop { background:#100c09ce }
+#try-player video { display:block;width:auto;max-width:100vw;height:92vh;height:92dvh;object-fit:contain }
+#try-player button { position:absolute;z-index:1;right:10px;top:10px;width:44px;height:44px;border:0;border-radius:50%;background:#181513b0;color:inherit;font:26px/1 var(--f-body);cursor:pointer }
+html:has(#try-player[open]) { overflow:hidden }
 #try-play::after { content:"";border:solid transparent;border-width:8px 0 8px 12px;border-left-color:currentColor;margin-left:3px }
 #try-play.playing::after { margin:0;width:6px;height:14px;border:solid currentColor;border-width:0 3px }
 #try + #works { padding-top:clamp(72px,9vw,134px) }
 @media(max-width:780px) {
   #try .wrap { grid-template-columns:1fr 1fr;gap:18px }
-  #try #try-play { right:-12px;bottom:-16px }
+  .try-controls { right:-12px;bottom:-16px }
   .try-phone { width:202px }
 }
 @media(max-width:620px) {
-  #try .wrap { grid-template-columns:minmax(0,1fr);text-align:center;gap:34px }
-  #try h2 { font-size:clamp(33px,10.6vw,48px) }
-  #try p { margin:16px auto 22px;font-size:15px;line-height:1.55;text-wrap:balance }
-  #try-start { padding:14px 22px;font-size:12px }
-  #try #try-play { right:0;bottom:-6px }
-  .try-demo::before { width:415px }
-  .try-demo::after { width:490px }
-  .try-phone { width:clamp(180px,53vw,216px);padding:6px }
-  #try { scroll-margin-top:76px;background:radial-gradient(ellipse 85% 47% at 50% 64%,#f1d899,transparent),linear-gradient(130deg,#c8a466,#dcbf82 48%,#b58747) }
+  #try { scroll-margin-top:76px }
+  #try .wrap { grid-template-columns:minmax(0,1fr) 42%;gap:4vw;padding-block:30px 18px }
+  .try-copy { padding-bottom:12px }
+  #try h2 { font-size:clamp(25px,7.7vw,36px);line-height:1.05 }
+  #try p { margin:14px 0 18px;font-size:clamp(13px,3.55vw,15px);line-height:1.46;text-wrap:pretty }
+  #try-start { min-height:44px;padding:10px clamp(12px,3.7vw,20px);gap:9px;font-size:clamp(10px,2.8vw,12px);letter-spacing:.08em }
+  #try-start::after { font-size:18px }
+  .try-demo { row-gap:16px }
+  .try-demo::before,.try-demo::after { width:min(161%,274px);margin-bottom:54px }
+  .try-demo::after { width:min(190%,321px) }
+  .try-phone { width:clamp(110px,34vw,147px);padding:4px }
+  .try-phone::after { height:2px }
+  .try-controls { position:static;flex-direction:row;gap:4px }
+  #try .try-controls button { border:4px solid transparent;box-shadow:inset 0 0 0 1px #291e1280;background-clip:padding-box }
+  #try-play::after { border-width:6px 0 6px 9px }
+  #try-play.playing::after { height:12px;width:5px;border-width:0 2px }
+  #try-expand svg { width:16px }
 }
 
 /* Questions from buyers */
 #faq .wrap { display:grid;grid-template-columns:2fr 3fr;gap:clamp(32px,5vw,80px) }
 #faq h2 { font-size:clamp(42px,5.8vw,80px) }
 #faq h2 i { color:var(--gold) }
+#faq-list { --icon:28px;--gap:18px }
 #faq details { border-bottom:1px solid var(--line) }
 #faq details:first-child { border-top:1px solid var(--line) }
 #faq summary {
-  cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;
-  padding:22px 0;gap:24px;font:400 clamp(22px,2vw,30px)/1.18 var(--f-display);
+  cursor:pointer;list-style:none;display:grid;align-items:center;grid-template-columns:var(--icon) minmax(0,1fr) 20px;
+  padding:22px 0;gap:var(--gap);font:400 clamp(22px,2vw,30px)/1.18 var(--f-display);
 }
+#faq summary svg { width:var(--icon);height:var(--icon);color:var(--gold) }
 #faq summary::-webkit-details-marker { display:none }
 #faq summary::after {
   content:"";flex:none;width:20px;height:20px;color:var(--gold);
   background:linear-gradient(currentColor,currentColor) center/100% 1.5px no-repeat,linear-gradient(currentColor,currentColor) center/1.5px 100% no-repeat;
 }
 #faq details[open] summary::after { background-size:100% 1.5px,1.5px 0 }
-#faq details p { font-size:16px;max-width:64ch;color:var(--ink);color:color-mix(in srgb,var(--ink) 75%,var(--muted));padding:0 28px 24px 0;text-wrap:pretty }
+#faq details p { font-size:16px;max-width:64ch;color:var(--ink);color:color-mix(in srgb,var(--ink) 75%,var(--muted));margin-left:calc(var(--icon) + var(--gap));padding:0 28px 24px 0;text-wrap:pretty }
 @media(prefers-reduced-motion:no-preference) {
   #faq summary::after { transition:background-size .23s }
   #faq details[open] p { animation:answerIn .3s ease-out }
@@ -245,7 +262,8 @@ nav a:hover { color: var(--ink); }
 }
 @media(max-width:880px) {
   #faq .wrap { grid-template-columns:minmax(0,1fr) }
-  #faq summary { padding:19px 0;gap:18px }
+  #faq-list { --icon:23px;--gap:12px }
+  #faq summary { padding:19px 0 }
   #faq details p { font-size:15px;padding-right:8px }
 }
 
@@ -1209,11 +1227,18 @@ html:has(#favorites[open]){overflow:hidden}
       </div>
       <div class="try-demo">
         <div class="try-phone">
-          <video width="624" height="1274" muted playsinline webkit-playsinline loop disablepictureinpicture preload="none"
-            id="try-video" aria-label="Примерка на телефоне. Выбор интерьера, смена картины и размещение на фото своей стены."
-            poster="media/preview-08584941839f0292f7f1.webp" data-video="media/preview-968958a5dcd1d7d43109.mp4"></video>
+          <video width="546" height="1114" muted playsinline webkit-playsinline loop disablepictureinpicture preload="none"
+            id="try-video" aria-label="Примерка картины в интерьере, настройка перспективы по четырём углам и демонстрация AR через камеру."
+            poster="media/preview-08584941839f0292f7f1.webp" data-video="media/preview-897ada7df84d93abb4c2.mp4"></video>
         </div>
-        <button type="button" id="try-play" aria-controls="try-video" aria-label="Воспроизвести видео примерки"></button>
+        <div class="try-controls">
+          <button type="button" id="try-play" aria-controls="try-video" aria-label="Воспроизвести видео примерки"></button>
+          <button type="button" id="try-expand" aria-haspopup="dialog" aria-controls="try-player" aria-label="Развернуть видео примерки">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 7V2h5m6 0h5v5m0 6v5h-5m-6 0H2v-5"/>
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
   </section>
@@ -1367,6 +1392,9 @@ html:has(#favorites[open]){overflow:hidden}
   </div>
 </main>
 
+<dialog id="try-player" aria-label="Видео примерки картины">
+  <button type="button" aria-label="Закрыть видео" autofocus>×</button>
+</dialog>
 <dialog id="favorites" aria-labelledby="fav-title">
   <div class="fav-inner">
     <div class="fav-head">
@@ -2239,7 +2267,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 }
 </style>
 
-<script type="application/json" id="site-data">{"siteTitle":"Ангелина Маевская | Картины в наличии и на заказ в Могилёве","brand":"Ангелина Маевская","telegram":"https://t.me/majewska_art","instagram":"https://www.instagram.com/majewska_art/","footerText":"© 2026 Ангелина Маевская","heroLabel":"Художник · Могилёв","heroTitle":"Картины, которые *звучат* в вашем доме","heroLead":"Вдохновляюсь природой, светом и тишиной. Пишу акрилом, добавляя фактуру и сияние золота, чтобы в доме было тепло и спокойно.","heroCta":"Смотреть картины","heroImage":"media/hero-3ef5f987b66c1cf0218f.jpg","heroCaption":"«Аисты» в интерьере","bigline1":"Птицы, природа","bigline2":"и золото на холсте","worksLabel":"Каталог","worksTitle":"Картины в наличии","worksSide":"Любую картину можно повторить под ваш размер. Каждая пишется заново, вручную.","archiveLabel":"Архив","archiveTitle":"Повторю под заказ","archiveText":"Эти картины уже нашли владельцев. Любую из них напишу для вас заново, под ваш размер, за 2–3 недели.","worksNote":"","works":[{"title":"Цветочная колыбель","w":50,"h":80,"shape":"arch","price":"900","material":"холст, акрил","status":"in","pos":"","slug":"tsvetochnaya-kolybel","shareImage":"media/share-327ac3d6a2afd423fce6.jpg","img":"media/work-11de44e2c63da673f4f5.webp","hd":true},{"title":"Золотой момент лебедя","w":70,"h":70,"shape":"rect","price":"850","material":"холст","status":"in","pos":"","slug":"zolotoy-moment-lebedya","shareImage":"media/share-8cdcb057f2737e07fd47.jpg","img":"media/work-e0446ebac2432c30857f.webp","hd":true},{"title":"Шёпот листьев","w":80,"h":60,"shape":"rect","price":"800","material":"холст, акрил","status":"in","pos":"","slug":"shepot-listev","shareImage":"media/share-6fc5023d0e52a8210c5e.jpg","img":"media/work-a96967cd3f648fd61e13.webp"},{"title":"Гармония","w":70,"h":70,"shape":"round","price":"1200","material":"холст","status":"archive","pos":"","slug":"garmoniya","shareImage":"media/share-12657bf81cc4525afc86.jpg","img":"media/work-88928dafaf1d44c3ea7c.webp","hd":true},{"title":"Танец журавлей","w":100,"h":70,"shape":"rect","price":"1200","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"tanets-zhuravley","shareImage":"media/share-41b807fa716173f52e86.jpg","img":"media/work-d9fcf388c5f47940c3c8.webp"},{"title":"Путь","w":70,"h":70,"shape":"round","price":"850","material":"холст, акрил","status":"archive","pos":"","slug":"put","shareImage":"media/share-99cafc8a69dd74540384.jpg","img":"media/work-518ee58620babee63894.webp"},{"title":"Хранители дома","w":50,"h":80,"shape":"arch","price":"850","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"hraniteli-doma","shareImage":"media/share-f15e4bbafd1fa36beec4.jpg","img":"media/work-d5aac471b8930e94bdc9.webp","hd":true},{"title":"Ласковое море","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"laskovoe-more","shareImage":"media/share-ffbe95f70e4c05ca39c9.jpg","img":"media/work-df118149bea297aebdb2.webp","wallImg":"media/wall-67aa24c4f97a6c519263.webp"},{"title":"Тишина над лесом","w":100,"h":50,"shape":"rect","price":"1100","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"tishina-nad-lesom","shareImage":"media/share-13cfa54d92fce5acfe5c.jpg","img":"media/work-b2667d0cfc7556e846f5.webp"},{"title":"Выше облаков","w":70,"h":90,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","photoFit":"clouds-vertical","slug":"vyshe-oblakov-70x90","shareImage":"media/share-b8b3087d858813dcc168.jpg","img":"media/work-e897341169fc2b52c6df.jpg"},{"title":"Безмятежность","w":60,"h":80,"shape":"rect","price":"970","material":"холст, акрил","status":"archive","pos":"","slug":"bezmyatezhnost","shareImage":"media/share-c18db2c96058bef0ebe0.jpg","img":"media/work-99ec09a1001b9ee0efd5.webp","hd":true},{"title":"Солнцем согретое","w":60,"h":80,"shape":"rect","price":"970","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"solntsem-sogretoe","shareImage":"media/share-a0fe1e3e1d2d3660e6e0.jpg","img":"media/work-d39251e23581294672a5.webp"},{"title":"Шторм","w":60,"h":80,"shape":"arch","price":"1000","material":"холст, акрил","status":"in","pos":"","slug":"shtorm","shareImage":"media/share-4782533a6822d333f1a3.jpg","img":"media/work-5ffb4b9b255896cd7f27.webp","hd":true},{"title":"Серебряный полдень","w":70,"h":70,"shape":"round","price":"800","material":"холст","status":"in","pos":"","slug":"serebryanyy-polden","shareImage":"media/share-b3920972a0c9bbaefcf6.jpg","img":"media/work-95b706cbf6addc5531d1.webp","wallImg":"media/wall-b2579b81092edae51a47.webp"},{"title":"Звуки моря","w":80,"h":100,"shape":"rect","price":"1200","material":"холст, акрил, текстура, розовое золото","status":"in","pos":"","slug":"zvuki-morya","shareImage":"media/share-0fc8c83e9452e5bf5139.jpg","img":"media/work-6886a7287606505e9efc.webp"},{"title":"Дыхание лета","w":100,"h":50,"shape":"rect","price":"1100","material":"натуральный холст, акрил","status":"archive","pos":"","slug":"dyhanie-leta","shareImage":"media/share-328b7580648e64c334e9.jpg","img":"media/work-5131c8da9e6d31e85d51.webp"},{"title":"Родные края","w":70,"h":50,"shape":"rect","price":"800","material":"холст","status":"archive","pos":"","slug":"rodnye-kraya","shareImage":"media/share-0e499e0e15da2fa860fd.jpg","img":"media/work-296d0da3a97161751dbc.webp","hd":true},{"title":"Теплое море","w":110,"h":40,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"teploe-more","shareImage":"media/share-115572720ccfc49fd9f8.jpg","img":"media/work-eaec08aefb0abd09b6a8.webp","hd":true},{"title":"Море","w":110,"h":40,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"more","shareImage":"media/share-3bd7a4225173a6eae541.jpg","img":"media/work-7dcbe1245ce92f2d3840.webp","hd":true},{"title":"Весна пришла","w":120,"h":50,"shape":"rect","price":"1200","material":"холст","status":"archive","pos":"","slug":"vesna-prishla","shareImage":"media/share-1118a0b93bb3c17aa10d.jpg","img":"media/work-01b8e3a0726253cc6462.webp","hd":true},{"title":"Сильнее всего на свете","w":70,"h":70,"shape":"rect","price":"1200","material":"холст","status":"archive","pos":"","photoFit":"love-square","slug":"silnee-vsego-na-svete","shareImage":"media/share-09bc58e1713321aa1a4e.jpg","img":"media/work-a5ebcb46c702888b86da.webp"},{"title":"Счастливый полёт","w":80,"h":60,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"schastlivyy-polet","shareImage":"media/share-9c2d7212a2c6818ceaaa.jpg","img":"media/work-bb78278807d6b0906589.webp","hd":true},{"title":"Голубки","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"golubki","shareImage":"media/share-d96edf10b13c554a20ce.jpg","img":"media/work-0b4758ea4e45f5d66370.webp","hd":true},{"title":"Лебеди","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"lebedi","shareImage":"media/share-6ddac159587d42d07035.jpg","img":"media/work-b6399ae9b8f63f74afa0.webp","hd":true},{"title":"Выше облаков","w":110,"h":90,"shape":"rect","price":"1500","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"vyshe-oblakov-110x90","shareImage":"media/share-60e9c1a8df4c5336f23e.jpg","img":"media/work-bdecbe4710d5ab597554.webp"}],"comLabel":"","comTitle":"Картина под ваш интерьер","comIntro":"Подберу сюжет, размер и оттенки под вашу комнату. Можно повторить картину из архива или придумать новую.","steps":[{"title":"Фото комнаты","text":"Стена и пара слов о том, что вам нравится"},{"title":"Эскиз и размер","text":"Покажу картину на вашей стене и назову цену"},{"title":"Предоплата 10%","text":"Через ЕРИП или на карту"},{"title":"2–3 недели работы","text":"Присылаю фото процесса"},{"title":"Доставка","text":"В деревянном кейсе, оплата остатка при получении"}],"comCta":"Обсудить заказ","comImage":"media/com-88dfdc464bea5499012c.jpg","aboutLabel":"Обо мне","aboutImage":"media/about-069bc247f8ffd1874fab.webp","aboutQuote":"Я пишу картины, которые затрагивают глубокие струны души","aboutBody":"Меня зовут Ангелина Маевская, я художница из Могилёва. Пишу картины акрилом, уделяя особое внимание золотым акцентам, мягким оттенкам и тёплому свету.\n\nМеня вдохновляют птицы, животные, море и красота природы. Через свои работы я передаю чувства, любовь, нежность и душевное тепло.\n\nМне хочется, чтобы они не просто украшали интерьер, а наполняли дом уютом, гармонией и ощущением спокойствия.\n\nСоздаю картины на заказ и отправляю по всей Беларуси.","aboutSign":"Ангелина Маевская","details":[{"title":"Доставка","items":"* Доставка оплачивается отдельно\nПо Беларуси: Европочта или курьерская служба\nПо Могилёву: лично — бесплатно\nОплата: ЕРИП, карта или при встрече"},{"title":"Упаковка","items":"* Упаковка входит в стоимость картины\nНадёжный деревянный кейс\nВнутри кейса — подарочная упаковка\nЗащита от ударов в дороге"},{"title":"Уход","items":"Не вешать над батареей\nПыль убирать сухой мягкой кистью\nКрепёж для подвеса уже установлен"}],"detailsImage":"media/details-6f042075ea049ef7f5d5.jpg","detailsCaption":"Подпись, дата и название на обороте","reviewsLabel":"Отзывы покупателей","reviews":[{"text":"«Спасибо Вам за эту прекрасную работу, просто не передать эмоциями то удивление, когда я увидела ее, какая же она красивая, спасибо Вам за Ваш талант🥰»","author":"","photo":""},{"text":"«Получила в подарок вашу картину)\nЯ в восторге от неё! На фото даже не передает всей красоты)) Она действительно будто бы залита солнечным светом))\nТеперь каждое утро просыпаясь, буду смотреть на море 😍»","author":"","photo":""},{"text":"«Картина очень понравилась!\nБоялась не подойдет, но нам нравится\nСпасибо огромное🫶»","author":"","photo":""},{"text":"«Заказ доставили, распаковала, все отлично 👍\nСпасибо Вам большое, картина волшебная)»","author":"","photo":""},{"text":"«Только сегодня получилось открыть, спасибо большое, всё доехало в целости) Очень красиво выглядит вживую, будет дожидаться переезда в новую квартиру и в новый интерьер)»","author":"","photo":""},{"text":"«Мы распаковали картину, она прекрасна 🥰\nВсе дошло целехонькое)»","author":"","photo":""},{"text":"«Спасибо огромное за картину, жена в восторге, очень понравилась)»","author":"","photo":""},{"text":"«Сегодня распаковали, все пришло в целости и сохранности, картина прекрасна, повесим на выходных - и пришлю фото в интерьере) отдельное спасибо за милую упаковку самой картины 😍»","author":"","photo":""}],"contactTitle":"Понравилась *картина?*","contactText":"Напишите название работы или пришлите фото вашей стены. Отвечу в течение дня.","legal":"Продавец: Маевская Ангелина Василиевна, плательщик налога на профессиональный доход\nКартины созданы и продаются самим автором\nг. Могилёв, Республика Беларусь\nТелефон: +375 (29) 722‑98‑30\nОплата: ЕРИП, банковская карта, наличными при получении в Могилёве\nДоставка: по Беларуси — Европочта или курьерская служба, по Могилёву — лично, бесплатно. Доставка оплачивается отдельно","heroVideo":"media/hero-ec8d936d7cb5cff971e7.mp4","heroVideoStart":"0","giftLabel":"Картина в подарок","giftTitle":"Картина, которая *хранит* память","giftIntro":"Напишу картину по вашему сюжету: место, где вы познакомились, кадр из любимого сериала или день, который хочется помнить. Это не фотореализм, а стилизованная картина: стиль, настроение и детали мы обсуждаем заранее, и я покажу эскиз до начала работы.","giftCta":"Обсудить подарок","gifts":[{"title":"Памятное место","text":"Дом детства, улица первого свидания, город, где вы встретились."},{"title":"Кадр из фильма или сериала","text":"Любимая сцена, которую вы пересматриваете вместе."},{"title":"Событие","text":"Свадьба, годовщина, рождение ребёнка, путешествие."},{"title":"По вашей фотографии","text":"Пейзаж с отпуска или вид из окна, который вы любите."}],"tryTitle":"Примерьте картину *у себя дома*","tryText":"Сравните картины в готовых интерьерах или загрузите фото своей стены.","faqTitle":"Вопросы *и ответы*","faq":[{"title":"Как купить готовую картину?","text":"Нажмите «Купить эту картину» под выбранной работой. В Telegram откроется сообщение с её названием, размером и ценой. Отправьте его мне, и мы договоримся об оплате и доставке. Можно также написать мне в Instagram."},{"title":"Как понять, какой размер подойдёт для моей стены?","text":"Сфотографируйте стену прямо перед собой, захватив в кадр диван или комод. Откройте картину, нажмите «Примерить на своей стене» и загрузите фото. В разделе «Масштаб по мебели» отметьте края предмета и укажите его ширину. Так вы увидите примерный размер картины в комнате."},{"title":"Можно сравнить несколько картин в одной комнате?","text":"Да. Нажмите на сердечко у каждой понравившейся работы, затем откройте избранное вверху страницы. Выберите «В интерьере» или «На своей стене» и переключайте картины. Комната останется той же."},{"title":"Можно заказать картину из архива в другом размере?","text":"Да, каждую картину я пишу заново вручную. Пришлите название работы и желаемый размер. Мы подберём оттенки под ваш интерьер, а я покажу, как картина будет выглядеть на стене, и назову стоимость."},{"title":"Можете написать картину по моей фотографии?","text":"Да. Пришлите фотографию и расскажите, что на ней для вас особенно важно. Я предложу, как передать сюжет в моей манере, и покажу эскиз до начала работы."},{"title":"Сколько времени займёт работа над заказом?","text":"Обычно я пишу картину за 2–3 недели. В процессе присылаю фотографии. Если готовите подарок к определённой дате, напишите об этом сразу, чтобы мы учли время на доставку."},{"title":"Какая нужна предоплата?","text":"Для картины на заказ предоплата составляет 10% от стоимости. Её можно внести через ЕРИП или переводом на карту. Остаток вы оплачиваете при получении."},{"title":"Как вы упаковываете и доставляете картины?","text":"Картину в подарочной упаковке я помещаю в деревянный кейс. Упаковка входит в стоимость. По Могилёву доставлю картину лично и бесплатно. По Беларуси отправлю Европочтой или курьерской службой, доставка оплачивается отдельно."},{"title":"Как повесить картину и ухаживать за ней?","text":"Крепление для подвеса уже установлено на картине. Выберите место вдали от батареи. Пыль с поверхности аккуратно смахивайте сухой мягкой кистью."}]}</script>
+<script type="application/json" id="site-data">{"siteTitle":"Ангелина Маевская | Картины в наличии и на заказ в Могилёве","brand":"Ангелина Маевская","telegram":"https://t.me/majewska_art","instagram":"https://www.instagram.com/majewska_art/","footerText":"© 2026 Ангелина Маевская","heroLabel":"Художник · Могилёв","heroTitle":"Картины, которые *звучат* в вашем доме","heroLead":"Вдохновляюсь природой, светом и тишиной. Пишу акрилом, добавляя фактуру и сияние золота, чтобы в доме было тепло и спокойно.","heroCta":"Смотреть картины","heroImage":"media/hero-3ef5f987b66c1cf0218f.jpg","heroCaption":"«Аисты» в интерьере","bigline1":"Птицы, природа","bigline2":"и золото на холсте","worksLabel":"Каталог","worksTitle":"Картины в наличии","worksSide":"Любую картину можно повторить под ваш размер. Каждая пишется заново, вручную.","archiveLabel":"Архив","archiveTitle":"Повторю под заказ","archiveText":"Эти картины уже нашли владельцев. Любую из них напишу для вас заново, под ваш размер, за 2–3 недели.","worksNote":"","works":[{"title":"Цветочная колыбель","w":50,"h":80,"shape":"arch","price":"900","material":"холст, акрил","status":"in","pos":"","slug":"tsvetochnaya-kolybel","shareImage":"media/share-327ac3d6a2afd423fce6.jpg","img":"media/work-11de44e2c63da673f4f5.webp","hd":true},{"title":"Золотой момент лебедя","w":70,"h":70,"shape":"rect","price":"850","material":"холст","status":"in","pos":"","slug":"zolotoy-moment-lebedya","shareImage":"media/share-8cdcb057f2737e07fd47.jpg","img":"media/work-e0446ebac2432c30857f.webp","hd":true},{"title":"Шёпот листьев","w":80,"h":60,"shape":"rect","price":"800","material":"холст, акрил","status":"in","pos":"","slug":"shepot-listev","shareImage":"media/share-6fc5023d0e52a8210c5e.jpg","img":"media/work-a96967cd3f648fd61e13.webp"},{"title":"Гармония","w":70,"h":70,"shape":"round","price":"1200","material":"холст","status":"archive","pos":"","slug":"garmoniya","shareImage":"media/share-12657bf81cc4525afc86.jpg","img":"media/work-88928dafaf1d44c3ea7c.webp","hd":true},{"title":"Танец журавлей","w":100,"h":70,"shape":"rect","price":"1200","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"tanets-zhuravley","shareImage":"media/share-41b807fa716173f52e86.jpg","img":"media/work-d9fcf388c5f47940c3c8.webp"},{"title":"Путь","w":70,"h":70,"shape":"round","price":"850","material":"холст, акрил","status":"archive","pos":"","slug":"put","shareImage":"media/share-99cafc8a69dd74540384.jpg","img":"media/work-518ee58620babee63894.webp"},{"title":"Хранители дома","w":50,"h":80,"shape":"arch","price":"850","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"hraniteli-doma","shareImage":"media/share-f15e4bbafd1fa36beec4.jpg","img":"media/work-d5aac471b8930e94bdc9.webp","hd":true},{"title":"Ласковое море","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"laskovoe-more","shareImage":"media/share-ffbe95f70e4c05ca39c9.jpg","img":"media/work-df118149bea297aebdb2.webp","wallImg":"media/wall-67aa24c4f97a6c519263.webp"},{"title":"Тишина над лесом","w":100,"h":50,"shape":"rect","price":"1100","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"tishina-nad-lesom","shareImage":"media/share-13cfa54d92fce5acfe5c.jpg","img":"media/work-b2667d0cfc7556e846f5.webp"},{"title":"Выше облаков","w":70,"h":90,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","photoFit":"clouds-vertical","slug":"vyshe-oblakov-70x90","shareImage":"media/share-b8b3087d858813dcc168.jpg","img":"media/work-e897341169fc2b52c6df.jpg"},{"title":"Безмятежность","w":60,"h":80,"shape":"rect","price":"970","material":"холст, акрил","status":"archive","pos":"","slug":"bezmyatezhnost","shareImage":"media/share-c18db2c96058bef0ebe0.jpg","img":"media/work-99ec09a1001b9ee0efd5.webp","hd":true},{"title":"Солнцем согретое","w":60,"h":80,"shape":"rect","price":"970","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"solntsem-sogretoe","shareImage":"media/share-a0fe1e3e1d2d3660e6e0.jpg","img":"media/work-d39251e23581294672a5.webp"},{"title":"Шторм","w":60,"h":80,"shape":"arch","price":"1000","material":"холст, акрил","status":"in","pos":"","slug":"shtorm","shareImage":"media/share-4782533a6822d333f1a3.jpg","img":"media/work-5ffb4b9b255896cd7f27.webp","hd":true},{"title":"Серебряный полдень","w":70,"h":70,"shape":"round","price":"800","material":"холст","status":"in","pos":"","slug":"serebryanyy-polden","shareImage":"media/share-b3920972a0c9bbaefcf6.jpg","img":"media/work-95b706cbf6addc5531d1.webp","wallImg":"media/wall-b2579b81092edae51a47.webp"},{"title":"Звуки моря","w":80,"h":100,"shape":"rect","price":"1200","material":"холст, акрил, текстура, розовое золото","status":"in","pos":"","slug":"zvuki-morya","shareImage":"media/share-0fc8c83e9452e5bf5139.jpg","img":"media/work-6886a7287606505e9efc.webp"},{"title":"Дыхание лета","w":100,"h":50,"shape":"rect","price":"1100","material":"натуральный холст, акрил","status":"archive","pos":"","slug":"dyhanie-leta","shareImage":"media/share-328b7580648e64c334e9.jpg","img":"media/work-5131c8da9e6d31e85d51.webp"},{"title":"Родные края","w":70,"h":50,"shape":"rect","price":"800","material":"холст","status":"archive","pos":"","slug":"rodnye-kraya","shareImage":"media/share-0e499e0e15da2fa860fd.jpg","img":"media/work-296d0da3a97161751dbc.webp","hd":true},{"title":"Теплое море","w":110,"h":40,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"teploe-more","shareImage":"media/share-115572720ccfc49fd9f8.jpg","img":"media/work-eaec08aefb0abd09b6a8.webp","hd":true},{"title":"Море","w":110,"h":40,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"more","shareImage":"media/share-3bd7a4225173a6eae541.jpg","img":"media/work-7dcbe1245ce92f2d3840.webp","hd":true},{"title":"Весна пришла","w":120,"h":50,"shape":"rect","price":"1200","material":"холст","status":"archive","pos":"","slug":"vesna-prishla","shareImage":"media/share-1118a0b93bb3c17aa10d.jpg","img":"media/work-01b8e3a0726253cc6462.webp","hd":true},{"title":"Сильнее всего на свете","w":70,"h":70,"shape":"rect","price":"1200","material":"холст","status":"archive","pos":"","photoFit":"love-square","slug":"silnee-vsego-na-svete","shareImage":"media/share-09bc58e1713321aa1a4e.jpg","img":"media/work-a5ebcb46c702888b86da.webp"},{"title":"Счастливый полёт","w":80,"h":60,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"schastlivyy-polet","shareImage":"media/share-9c2d7212a2c6818ceaaa.jpg","img":"media/work-bb78278807d6b0906589.webp","hd":true},{"title":"Голубки","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"golubki","shareImage":"media/share-d96edf10b13c554a20ce.jpg","img":"media/work-0b4758ea4e45f5d66370.webp","hd":true},{"title":"Лебеди","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"lebedi","shareImage":"media/share-6ddac159587d42d07035.jpg","img":"media/work-b6399ae9b8f63f74afa0.webp","hd":true},{"title":"Выше облаков","w":110,"h":90,"shape":"rect","price":"1500","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"vyshe-oblakov-110x90","shareImage":"media/share-60e9c1a8df4c5336f23e.jpg","img":"media/work-bdecbe4710d5ab597554.webp"}],"comLabel":"","comTitle":"Картина под ваш интерьер","comIntro":"Подберу сюжет, размер и оттенки под вашу комнату. Можно повторить картину из архива или придумать новую.","steps":[{"title":"Фото комнаты","text":"Стена и пара слов о том, что вам нравится"},{"title":"Эскиз и размер","text":"Покажу картину на вашей стене и назову цену"},{"title":"Предоплата 10%","text":"Через ЕРИП или на карту"},{"title":"2–3 недели работы","text":"Присылаю фото процесса"},{"title":"Доставка","text":"В деревянном кейсе, оплата остатка при получении"}],"comCta":"Обсудить заказ","comImage":"media/com-88dfdc464bea5499012c.jpg","aboutLabel":"Обо мне","aboutImage":"media/about-069bc247f8ffd1874fab.webp","aboutQuote":"Я пишу картины, которые затрагивают глубокие струны души","aboutBody":"Меня зовут Ангелина Маевская, я художница из Могилёва. Пишу картины акрилом, уделяя особое внимание золотым акцентам, мягким оттенкам и тёплому свету.\n\nМеня вдохновляют птицы, животные, море и красота природы. Через свои работы я передаю чувства, любовь, нежность и душевное тепло.\n\nМне хочется, чтобы они не просто украшали интерьер, а наполняли дом уютом, гармонией и ощущением спокойствия.\n\nСоздаю картины на заказ и отправляю по всей Беларуси.","aboutSign":"Ангелина Маевская","details":[{"title":"Доставка","items":"* Доставка оплачивается отдельно\nПо Беларуси: Европочта или курьерская служба\nПо Могилёву: лично — бесплатно\nОплата: ЕРИП, карта или при встрече"},{"title":"Упаковка","items":"* Упаковка входит в стоимость картины\nНадёжный деревянный кейс\nВнутри кейса — подарочная упаковка\nЗащита от ударов в дороге"},{"title":"Уход","items":"Не вешать над батареей\nПыль убирать сухой мягкой кистью\nКрепёж для подвеса уже установлен"}],"detailsImage":"media/details-6f042075ea049ef7f5d5.jpg","detailsCaption":"Подпись, дата и название на обороте","reviewsLabel":"Отзывы покупателей","reviews":[{"text":"«Спасибо Вам за эту прекрасную работу, просто не передать эмоциями то удивление, когда я увидела ее, какая же она красивая, спасибо Вам за Ваш талант🥰»","author":"","photo":""},{"text":"«Получила в подарок вашу картину)\nЯ в восторге от неё! На фото даже не передает всей красоты)) Она действительно будто бы залита солнечным светом))\nТеперь каждое утро просыпаясь, буду смотреть на море 😍»","author":"","photo":""},{"text":"«Картина очень понравилась!\nБоялась не подойдет, но нам нравится\nСпасибо огромное🫶»","author":"","photo":""},{"text":"«Заказ доставили, распаковала, все отлично 👍\nСпасибо Вам большое, картина волшебная)»","author":"","photo":""},{"text":"«Только сегодня получилось открыть, спасибо большое, всё доехало в целости) Очень красиво выглядит вживую, будет дожидаться переезда в новую квартиру и в новый интерьер)»","author":"","photo":""},{"text":"«Мы распаковали картину, она прекрасна 🥰\nВсе дошло целехонькое)»","author":"","photo":""},{"text":"«Спасибо огромное за картину, жена в восторге, очень понравилась)»","author":"","photo":""},{"text":"«Сегодня распаковали, все пришло в целости и сохранности, картина прекрасна, повесим на выходных - и пришлю фото в интерьере) отдельное спасибо за милую упаковку самой картины 😍»","author":"","photo":""}],"contactTitle":"Понравилась *картина?*","contactText":"Напишите название работы или пришлите фото вашей стены. Отвечу в течение дня.","legal":"Продавец: Маевская Ангелина Василиевна, плательщик налога на профессиональный доход\nКартины созданы и продаются самим автором\nг. Могилёв, Республика Беларусь\nТелефон: +375 (29) 722‑98‑30\nОплата: ЕРИП, банковская карта, наличными при получении в Могилёве\nДоставка: по Беларуси — Европочта или курьерская служба, по Могилёву — лично, бесплатно. Доставка оплачивается отдельно","heroVideo":"media/hero-ec8d936d7cb5cff971e7.mp4","heroVideoStart":"0","giftLabel":"Картина в подарок","giftTitle":"Картина, которая *хранит* память","giftIntro":"Напишу картину по вашему сюжету: место, где вы познакомились, кадр из любимого сериала или день, который хочется помнить. Это не фотореализм, а стилизованная картина: стиль, настроение и детали мы обсуждаем заранее, и я покажу эскиз до начала работы.","giftCta":"Обсудить подарок","gifts":[{"title":"Памятное место","text":"Дом детства, улица первого свидания, город, где вы встретились."},{"title":"Кадр из фильма или сериала","text":"Любимая сцена, которую вы пересматриваете вместе."},{"title":"Событие","text":"Свадьба, годовщина, рождение ребёнка, путешествие."},{"title":"По вашей фотографии","text":"Пейзаж с отпуска или вид из окна, который вы любите."}],"tryTitle":"Примерьте картину *у себя дома*","tryText":"Сравните картины в готовых интерьерах или загрузите фото своей стены.","faqTitle":"Вопросы *и ответы*","faq":[{"title":"Как купить готовую картину?","text":"Нажмите «Купить эту картину» под выбранной работой. В Telegram откроется сообщение с её названием, размером и ценой. Отправьте его мне, и мы договоримся об оплате и доставке. Можно также написать мне в Instagram.","icon":"bag"},{"title":"Как понять, какой размер подойдёт для моей стены?","text":"Сфотографируйте стену прямо перед собой, захватив в кадр диван или комод. Откройте картину, нажмите «Примерить на своей стене» и загрузите фото. В разделе «Масштаб по мебели» отметьте края предмета и укажите его ширину. Так вы увидите примерный размер картины в комнате.","icon":"ruler"},{"title":"Можно сравнить несколько картин в одной комнате?","text":"Да. Нажмите на сердечко у каждой понравившейся работы, затем откройте избранное вверху страницы. Выберите «В интерьере» или «На своей стене» и переключайте картины. Комната останется той же.","icon":"compare"},{"title":"Можно заказать картину из архива в другом размере?","text":"Да, каждую картину я пишу заново вручную. Пришлите название работы и желаемый размер. Мы подберём оттенки под ваш интерьер, а я покажу, как картина будет выглядеть на стене, и назову стоимость.","icon":"archive"},{"title":"Можете написать картину по моей фотографии?","text":"Да. Пришлите фотографию и расскажите, что на ней для вас особенно важно. Я предложу, как передать сюжет в моей манере, и покажу эскиз до начала работы.","icon":"photo"},{"title":"Сколько времени займёт работа над заказом?","text":"Обычно я пишу картину за 2–3 недели. В процессе присылаю фотографии. Если готовите подарок к определённой дате, напишите об этом сразу, чтобы мы учли время на доставку.","icon":"clock"},{"title":"Какая нужна предоплата?","text":"Для картины на заказ предоплата составляет 10% от стоимости. Её можно внести через ЕРИП или переводом на карту. Остаток вы оплачиваете при получении.","icon":"card"},{"title":"Как вы упаковываете и доставляете картины?","text":"Картину в подарочной упаковке я помещаю в деревянный кейс. Упаковка входит в стоимость. По Могилёву доставлю картину лично и бесплатно. По Беларуси отправлю Европочтой или курьерской службой, доставка оплачивается отдельно.","icon":"box"},{"title":"Как повесить картину и ухаживать за ней?","text":"Крепление для подвеса уже установлено на картине. Выберите место вдали от батареи. Пыль с поверхности аккуратно смахивайте сухой мягкой кистью.","icon":"hanging"}]}</script>
 <script id="app">(function () {
   // The page renders entirely from the JSON in #site-data. The editor changes that
   // data and publishes a new version of this same page with the data embedded.
@@ -3017,10 +3045,13 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     card: '<rect x="2.5" y="5.5" width="19" height="13" rx="1.5"/><path d="M2.5 9.5h19M6 15h4"/>',
     dot: '<circle cx="12" cy="12" r="3"/>'
   };
+  function lineIcon(markup) {
+    return '<svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">' + markup + '</svg>';
+  }
   function iconFor(title) {
     var t = String(title || "").toLowerCase();
     var k = /достав/.test(t) ? "truck" : /упаков/.test(t) ? "box" : /уход|хран/.test(t) ? "brush" : /оплат/.test(t) ? "card" : "dot";
-    return '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[k] + '</svg>';
+    return lineIcon(ICONS[k]);
   }
 
   function bindArtwork(ph, pic, i) {
@@ -3037,6 +3068,18 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     film: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 9h18M3 15h18M7 5v4M12 5v4M17 5v4M7 15v4M12 15v4M17 15v4"/>',
     event: '<circle cx="9" cy="13" r="5"/><circle cx="15" cy="13" r="5"/><path d="M10.5 5.5 12 3l1.5 2.5"/>',
     photo: '<path d="M3 8h4l1.5-2.5h7L17 8h4v11H3z"/><circle cx="12" cy="13.5" r="3.5"/>'
+  };
+  var FAQ_ICONS = {
+    bag: '<path d="M4.5 7.5h15l1.2 13h-17.4zM8 9V6a4 4 0 0 1 8 0v3"/>',
+    ruler: '<g transform="rotate(-45 12 12)"><rect x="1.5" y="8" width="21" height="8" rx="1.3"/><path d="M6 8v3.5M9 8v2M12 8v3.5M15 8v2M18 8v3.5"/></g>',
+    compare: '<rect x="2" y="5" width="8" height="14" rx="1.5"/><rect x="14" y="5" width="8" height="14" rx="1.5"/><path d="m2 16 3-4 5 5m4-2 3-4 5 6"/>',
+    archive: '<rect x="2" y="3.5" width="20" height="5" rx="1"/><path d="M4 8.5v11h16v-11M9 12h6"/>',
+    photo: GIFT_ICONS.photo,
+    clock: '<circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l4 2.5"/>',
+    card: ICONS.card,
+    box: ICONS.box,
+    hanging: '<rect x="3" y="8" width="18" height="13" rx="1"/><path d="m5 8 7-5.5L19 8M3 18l5.5-5 4 4 2.5-2.5 6 5"/>',
+    question: '<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.6 2.6Q12 12.5 12 14v.3M12 17v.3"/>'
   };
   function giftIcon(title, i) {
     var t = String(title || "").toLowerCase();
@@ -3159,6 +3202,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 
   function setupTry() {
     var video = $("#try-video"), control = $("#try-play"), dialog = $("#scale");
+    var phone = video.parentElement, player = $("#try-player");
     var visible = false, paused = reduce || editing, observer;
     function update() {
       var playing = !video.paused;
@@ -3166,6 +3210,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       control.setAttribute("aria-label", playing ? "Приостановить видео примерки" : "Воспроизвести видео примерки");
     }
     function sync() {
+      if (player.open) return;
       if (!visible || paused || document.hidden || dialog.open) { video.pause(); return; }
       if (!video.src) video.src = video.dataset.video;
       video.muted = true;
@@ -3175,6 +3220,23 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     video.onplay = video.onpause = update;
     video.onerror = function () { control.hidden = true; };
     control.onclick = function () { paused = !video.paused; visible = true; sync(); };
+    // Reuse the same video and playhead for the larger, seekable view.
+    $("#try-expand").onclick = video.onclick = function () {
+      if (player.open) return;
+      if (!video.src) video.src = video.dataset.video;
+      phone.style.height = phone.offsetHeight + "px";
+      player.appendChild(video);
+      video.controls = true;
+      player.showModal();
+      video.play().catch(update);
+    };
+    player.onclick = function (e) { if (e.target === player || e.target.closest("button")) player.close(); };
+    player.onclose = function () {
+      video.controls = false;
+      phone.appendChild(video);
+      phone.style.height = "";
+      sync();
+    };
     $("#try-start").onclick = function () {
       var i = S.works.findIndex(function (w) { return w.slug === "tsvetochnaya-kolybel"; });
       if (i < 0) i = S.works.findIndex(function (w) { return dims(w).W && dims(w).H; });
@@ -3186,7 +3248,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       observer = new IntersectionObserver(function (entries) {
         visible = entries[entries.length-1].isIntersecting; sync();
       });
-      observer.observe(video);
+      observer.observe(phone);
     }
     dialog.addEventListener("close", sync);
     document.addEventListener("visibilitychange", sync);
@@ -3552,8 +3614,10 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var questions = $("#faq-list", root);
     (S.faq || []).forEach(function (item) {
       if (!item.title || !item.text) return;
-      var row = h("details");
-      row.append(h("summary", "", typo(item.title)), h("p", "", typo(item.text)));
+      var row = h("details"), summary = h("summary");
+      summary.innerHTML = lineIcon(FAQ_ICONS[item.icon] || FAQ_ICONS.question);
+      summary.appendChild(h("span", "", typo(item.title)));
+      row.append(summary, h("p", "", typo(item.text)));
       questions.appendChild(row);
     });
     $("#faq", root).hidden = !questions.childElementCount;
