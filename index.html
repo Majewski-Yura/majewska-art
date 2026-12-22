@@ -1922,7 +1922,7 @@ html:has(#favorites[open]){overflow:hidden}
 #reviews .reviews figure[data-avatar="1"] .rv-avatar::before {background:radial-gradient(ellipse at 43% 34%,#c5aa95 0 24%,transparent 31%),radial-gradient(ellipse at 60% 90%,#777f80 0 40%,transparent 51%),#c9c9be}
 #reviews .reviews figure[data-avatar="2"] .rv-avatar::before {background:radial-gradient(ellipse at 53% 30%,#d4b5a5 0 23%,transparent 32%),radial-gradient(ellipse at 45% 90%,#968f9d 0 40%,transparent 53%),#d6cebf}
 #reviews .rv-anon {font:500 13px/1.4 var(--f-body);color:var(--review-label,#777573)}
-#reviews .reviews blockquote {font-family:var(--f-body);font-size:clamp(16px,1.2vw,19px);line-height:1.63;font-weight:400;letter-spacing:0;white-space:pre-line;overflow-wrap:anywhere;color:var(--review-text,#272727);background:var(--surface,#fff);border-radius:5px 18px 18px 18px;margin:0;padding:17px 20px;width:fit-content;max-width:100%;box-sizing:border-box}
+#reviews .reviews blockquote {font-family:var(--f-body);font-size:clamp(16px,1.2vw,19px);line-height:1.63;font-weight:400;letter-spacing:0;white-space:pre-line;overflow-wrap:anywhere;color:var(--review-text,#272727);background:var(--surface,#fff);border-radius:5px 18px 18px 18px;margin:0;padding:17px 20px;width:100%;box-sizing:border-box}
 #reviews .reviews:focus-visible,#reviews .rv-controls button:focus-visible {outline:2px solid #a58b59;outline-offset:3px}
 @media(max-width:720px){
   #reviews .reviews{grid-auto-columns:100%;gap:12px}
@@ -1987,7 +1987,7 @@ html:has(#favorites[open]){overflow:hidden}
 .process-strip figure {width:calc(var(--process-h)*.75)}
 .process-strip.process-enter {transform:translateX(var(--enter-x,0px));opacity:var(--enter-opacity,1);transition:none}
 #reviews {overflow:hidden}
-#reviews .reviews {position:relative;grid-auto-columns:clamp(320px,38vw,560px);margin-inline:calc((100% - 100vw)/2);padding-inline:clamp(16px,3vw,64px);scrollbar-width:none;scroll-snap-type:none;cursor:grab;transform:translateX(var(--enter-x,0px));opacity:var(--enter-opacity,1)}
+#reviews .reviews {position:relative;grid-auto-columns:clamp(320px,34vw,480px);margin-inline:calc((100% - 100vw)/2);padding-inline:clamp(16px,3vw,64px);scrollbar-width:none;scroll-snap-type:none;cursor:grab;transform:translateX(var(--enter-x,0px));opacity:var(--enter-opacity,1)}
 #reviews .reviews::-webkit-scrollbar {display:none}
 #reviews .reviews.is-dragging {cursor:grabbing;user-select:none}
 #reviews .rv-pause[hidden]{display:none}
