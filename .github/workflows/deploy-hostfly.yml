@@ -3,13 +3,13 @@ name: Deploy site to Hostfly
 on:
   push:
     branches: [main]
-    paths: [index.html, 'media/**', 'angelina-majewska-40fdf445.jpg']
+    paths: [index.html, index.php, 'media/**', 'angelina-majewska-40fdf445.jpg']
   workflow_dispatch:
     inputs:
       mode:
         description: Check connection or deploy
         type: choice
-        options: [check, routing, deploy]
+        options: [check, deploy]
         default: check
 
 permissions:
@@ -29,6 +29,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Check metadata for every artwork
+        run: |
+          php -l index.php
+          python3 scripts/check-cards.py
       - name: Check connection and safely publish media before switching the page
         shell: bash
         env:
@@ -49,65 +53,37 @@ jobs:
           fi
           url="ftp://$FTP_HOST:21/"
           ftp=(curl --fail --silent --show-error --ssl-reqd --connect-timeout 20 --max-time 100 --user "$FTP_USER:$FTP_PASSWORD")
-          current="$(mktemp)"
-          staged="$(mktemp)"
-          trap 'rm -f "$current" "$staged"' EXIT
-          "${ftp[@]}" --output "$current" "${url}index.html"
-          echo "TLS connection and index.html read succeeded."
-          echo "Production SHA256: $(sha256sum "$current" | cut -d ' ' -f1)"
-          current_blob="$(git hash-object "$current")"
-          known=false
-          while IFS= read -r commit; do
-            if [[ "$(git rev-parse "$commit:index.html" 2>/dev/null || true)" == "$current_blob" ]]; then
-              known=true
-              break
-            fi
-          done < <(git log --format=%H -- index.html)
-          if [[ "$known" != true ]]; then
-            echo "Production differs from repository history. Import the current hosting index.html before deploying."
-            if [[ "$MODE" == check ]]; then exit 0; else exit 1; fi
-          fi
-          echo "Production version is preserved in Git history."
-          if [[ "$MODE" == routing ]]; then
-            # Verify the hosting's directory index and query routing in an isolated folder.
-            for file in .htaccess index.php; do
-              if "${ftp[@]}" --no-show-error --output /dev/null "${url}$file"; then
-                echo "$file already exists; keep it intact."
-              else
-                status=$?
-                if [[ "$status" != 78 ]]; then exit "$status"; fi
-                echo "$file absent."
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          # Only update files whose production versions are preserved in Git.
+          read_remote() {
+            local file=$1 target=$2 status
+            if "${ftp[@]}" --output "$target" "${url}$file"; then return 0; else status=$?; fi
+            if [[ "$file" != index.php || "$status" != 78 ]]; then exit "$status"; fi
+            # First installation. An empty or unfamiliar PHP file must not be replaced.
+            rm -f "$target"
+          }
+          for file in index.html index.php; do
+            current="$work/current-$file"
+            read_remote "$file" "$current"
+            if [[ ! -f "$current" ]]; then continue; fi
+            current_blob="$(git hash-object "$current")"
+            known=false
+            while IFS= read -r commit; do
+              if [[ "$(git rev-parse "$commit:$file" 2>/dev/null || true)" == "$current_blob" ]]; then
+                known=true
+                break
               fi
-            done
-            folder="preview-check-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-            base="https://majewska-art.by/$folder/"
-            printf 'gallery-home' > home
-            printf 'gallery-art' > art
-            printf '%s' '<?php echo "gallery-dynamic";' > dynamic
-            printf '%s\n' 'RewriteEngine On' 'RewriteCond %{QUERY_STRING} (^|&)art=lebedi(&|$)' 'RewriteRule ^(index\.html)?$ work.html [L]' > rule
-            cleanup_check() {
-              "${ftp[@]}" --quote "*DELE $folder/.htaccess" --quote "*DELE $folder/index.php" --quote "*DELE $folder/work.html" --quote "*DELE $folder/index.html" --quote "*RMD $folder" --list-only --output /dev/null "$url"
-            }
-            trap cleanup_check EXIT
-            "${ftp[@]}" --fail-early --ftp-create-dirs --upload-file home "${url}$folder/index.html" --upload-file art "${url}$folder/work.html" --upload-file dynamic "${url}$folder/index.php"
-            test_page() {
-              local result
-              result=$(curl -sSL --max-time 25 "$base$1")
-              case "$result" in
-                gallery-home|gallery-art|gallery-dynamic) echo "Route $1 returns $result" ;;
-                *) echo "Route $1 did not return a match" ;;
-              esac
-            }
-            test_page '?test=default'
-            test_page 'index.php'
-            "${ftp[@]}" --upload-file rule "${url}$folder/.htaccess"
-            test_page '?test=home'
-            test_page '?art=lebedi'
-            test_page 'index.html?utm_source=ig&art=lebedi'
-            exit 0
-          fi
+            done < <(git log --format=%H -- "$file")
+            if [[ "$known" != true ]]; then
+              echo "Import the current hosting version of $file before deploying."
+              if [[ "$MODE" == check ]]; then exit 0; else exit 1; fi
+            fi
+            echo "Production $file is preserved in Git history."
+          done
           if [[ "$MODE" == check ]]; then exit 0; fi
-          test -s index.html
+          test -s index.html && test -s index.php || exit 1
+          staged="$work/staged"
           # Publish the portrait before switching the metadata to its new URL.
           preview="angelina-majewska-40fdf445.jpg"
           test -s "$preview"
@@ -129,7 +105,6 @@ jobs:
           # Multiple transfers per curl reuse a single authenticated FTPS connection.
           mapfile -t media < <(grep -oE 'media/[a-z]+-[a-f0-9]{20}\.(jpg|webp|png|mp4)' index.html | sort -u)
           if (( ${#media[@]} )); then
-            work=$(mktemp -d)
             "${ftp[@]}" --retry 3 --retry-all-errors --ftp-create-dirs --list-only "${url}media/" | tr -d '\r' | sed 's|.*/||' > "$work/list"
             uploads=() checks=() renames=() published=()
             for file in "${media[@]}"; do
@@ -164,20 +139,28 @@ jobs:
             for file in "${media[@]}"; do cmp "$file" "$work/live-${file#media/}"; done
             echo "Verified ${#media[@]} site media files."
           fi
-          if cmp -s "$current" index.html; then
-            echo "Already up to date."
-            exit 0
-          fi
-          temp_name=".index-deploy-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tmp"
-          "${ftp[@]}" --upload-file index.html "${url}$temp_name"
-          "${ftp[@]}" --output "$staged" "${url}$temp_name"
-          cmp index.html "$staged"
-          "${ftp[@]}" --output "$staged" "${url}index.html"
-          if ! cmp -s "$current" "$staged"; then
-            echo "Production changed during deployment. Aborting without replacing index.html."
-            exit 1
-          fi
-          "${ftp[@]}" --quote "RNFR $temp_name" --quote "RNTO index.html" --list-only --output /dev/null "$url"
-          "${ftp[@]}" --output "$staged" "${url}index.html"
-          cmp index.html "$staged"
-          echo "Production file successfully published and verified."
+          # Test the new PHP entry point with the just-published catalogue before activation.
+          for file in index.html index.php; do
+            current="$work/current-$file"
+            if cmp -s "$current" "$file"; then continue; fi
+            temp_name=".index-deploy-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tmp"
+            if [[ "$file" == index.php ]]; then
+              temp_name="art-preview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.php"
+            fi
+            "${ftp[@]}" --upload-file "$file" "${url}$temp_name"
+            "${ftp[@]}" --output "$staged" "${url}$temp_name"
+            cmp "$file" "$staged"
+            if [[ "$file" == index.php ]]; then
+              python3 scripts/check-cards.py --url "https://majewska-art.by/$temp_name" --sample
+            fi
+            read_remote "$file" "$staged"
+            if [[ -f "$current" || -f "$staged" ]] && ! cmp -s "$current" "$staged"; then
+              echo "Production changed during deployment. Aborting without replacing $file."
+              exit 1
+            fi
+            "${ftp[@]}" --quote "RNFR $temp_name" --quote "RNTO $file" --list-only --output /dev/null "$url"
+            "${ftp[@]}" --output "$staged" "${url}$file"
+            cmp "$file" "$staged"
+            echo "Verified $file."
+          done
+          python3 scripts/check-cards.py --url "https://majewska-art.by/" --sample

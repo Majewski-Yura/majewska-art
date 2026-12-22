@@ -11,3 +11,7 @@
 !media/*.webp
 !media/*.mp4
 !angelina-majewska-40fdf445.jpg
+!index.php
+!scripts/
+!scripts/social-images.cjs
+!scripts/check-cards.py

@@ -1,0 +1,64 @@
+"""Check public metadata without running JavaScript, locally or via the live site."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from html.parser import HTMLParser
+import json
+from pathlib import Path
+import subprocess
+
+HOME = 'https://majewska-art.by/'
+PAGE = Path('index.html').read_text(encoding='utf-8')
+WORKS = json.loads(PAGE.split('id="site-data">')[1].split('</script>')[0])['works']
+
+
+class Head(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self.values = {}
+        self.feed(html.split('</head>')[0])
+
+    def handle_starttag(self, tag, attrs):
+        attr = dict(attrs)
+        if tag == 'meta':
+            key = attr.get('property', attr.get('name'))
+            self.values.setdefault(key, []).append(attr.get('content'))
+        if tag == 'link' and attr.get('rel') == 'canonical':
+            self.values.setdefault('canonical', []).append(attr['href'])
+
+
+def check(query, work):
+    if args.url:
+        cmd = ['curl', '-fsSL', '--compressed', '--max-time', '25', '--retry', '2',
+               '-A', 'facebookexternalhit/1.1', args.url + ('?' + query if query else '')]
+    else:
+        cmd = ['php', '-n', '-r', 'parse_str($argv[1], $_GET); include "index.php";', query]
+    page = subprocess.check_output(cmd).decode('utf-8')
+    if not args.url and not work:
+        assert page == PAGE, query
+    head = Head(page).values
+    url = HOME + ('?art=' + work['slug'] if work else '')
+    image = HOME + (work['shareImage'] if work else 'angelina-majewska-40fdf445.jpg')
+    expected = {'og:url': url, 'canonical': url, 'og:image': image, 'twitter:image': image}
+    if work:
+        expected.update({'og:title': work['title'], 'twitter:title': work['title'],
+                         'og:image:width': '1200', 'og:image:height': '630'})
+    for key, value in expected.items():
+        assert head.get(key) == [value], (query, key, head.get(key), value)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--url')
+    parser.add_argument('--sample', action='store_true')
+    args = parser.parse_args()
+    for field in ('slug', 'shareImage'):
+        assert len({w[field] for w in WORKS}) == len(WORKS), field
+    for w in WORKS:
+        assert Path(w['shareImage']).is_file(), w['slug']
+    cases = [('', None)] + [('art=' + w['slug'], w) for w in (WORKS[:1] if args.sample else WORKS)]
+    if not args.sample:
+        cases.extend([('utm_source=ig&art=' + WORKS[-1]['slug'], WORKS[-1]),
+                      ('art=unknown-artwork', None), ('art%5B%5D=invalid', None)])
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(lambda case: check(*case), cases))
+    print(f'Checked {len(cases)} pages including the homepage portrait and artwork previews.')
