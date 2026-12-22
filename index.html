@@ -1210,9 +1210,11 @@ dialog.art-viewer.desktop{
       <p id="sc-fit-note" role="status" hidden>Картина больше участка. Показана в уменьшенном масштабе.</p>
       </div>
       <label class="sizer" id="sc-sizer"><span>Размер картины на фото</span><input type="range" id="sc-size" min="4" max="90" step="0.1"></label>
-      <button type="button" class="mode sc-mobile-settings" id="sc-mobile-settings" aria-expanded="false" aria-controls="sc-persp sc-shadow">Настройки картины</button>
+      <button type="button" class="mode" id="sc-light" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+        Подстроить под освещение
+      </button>
       <div class="persp" id="sc-persp">
-        <button type="button" class="mode" id="sc-light" aria-pressed="false">Подстроить под освещение</button>
         <label class="sizer"><span>Перспектива: стена слева или справа</span><input type="range" id="sc-ry" min="-60" max="60" step="1"></label>
         <label class="sizer"><span>Перспектива: снимали сверху или снизу</span><input type="range" id="sc-rx" min="-35" max="35" step="1"></label>
         <label class="sizer"><span>Наклон картины</span><input type="range" id="sc-rz" min="-15" max="15" step="0.5"></label>
@@ -1232,12 +1234,17 @@ dialog.art-viewer.desktop{
 </dialog>
 <dialog id="camera-preview" aria-label="Примерка через камеру">
   <div id="cam-stage" class="room own" tabindex="0" aria-label="Положение картины. Перетащите её или двигайте стрелками.">
-    <video muted autoplay playsinline disablepictureinpicture aria-hidden="true"></video>
+    <video muted autoplay playsinline webkit-playsinline disablepictureinpicture aria-hidden="true"></video>
+    <canvas id="cam-feed" aria-hidden="true" width="1" height="1"></canvas>
   </div>
   <div id="cam-head">
     <button type="button" id="cam-pin" aria-pressed="false" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="3.5"/></svg>
       <span>Закрепить</span>
+    </button>
+    <button type="button" id="cam-actual" aria-label="В натуральную величину" hidden>1:1</button>
+    <button type="button" id="cam-flip" aria-label="Сменить камеру" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l2-2h6l2 2h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z M8 13a4 4 0 0 1 7-2l1 1m0-3v3h-3m3 1a4 4 0 0 1-7 2l-1-1m0 3v-3h3"/></svg>
     </button>
     <button type="button" id="cam-close" aria-label="Закрыть камеру" autofocus>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
@@ -1260,7 +1267,31 @@ dialog.art-viewer.desktop{
     <h3>Примерка через камеру</h3>
     <p role="status"></p>
     <button type="button" id="cam-retry">Попробовать ещё раз</button>
+    <button type="button" id="cam-copy" hidden>Скопировать ссылку на картину</button>
+    <input readonly id="cam-url" hidden aria-label="Ссылка на картину">
     <button type="button" id="cam-file">Загрузить фото стены</button>
+  </div>
+</dialog>
+<dialog id="life-size" aria-labelledby="life-title">
+  <button type="button" class="share-close" aria-label="Закрыть">×</button>
+  <div class="life-content">
+    <p class="label">В натуральную величину</p>
+    <h3 id="life-title"></h3>
+    <div id="life-picture" class="room own"></div>
+    <p id="life-instructions" role="status"></p>
+    <a id="life-apple" rel="ar" hidden aria-label="Открыть в AR"><img alt="" width="22" height="22"></a>
+    <button id="life-xr" type="button" hidden>Открыть в AR</button>
+    <button id="life-copy" type="button" hidden>Скопировать ссылку на картину</button>
+    <input id="life-url" readonly hidden aria-label="Ссылка на картину">
+    <button id="life-back" type="button">Вернуться к примерке</button>
+  </div>
+  <div id="xr-ui" hidden>
+    <button type="button" id="xr-close" aria-label="Закрыть AR">×</button>
+    <div>
+      <p id="xr-title"></p>
+      <p id="xr-hint" role="status"></p>
+      <button type="button" id="xr-lock" disabled>Закрепить</button>
+    </div>
   </div>
 </dialog>
 <dialog id="wall-measure" aria-labelledby="measure-title" aria-describedby="measure-tip">
@@ -1535,7 +1566,10 @@ dialog.art-viewer.desktop{
 .scale .sc-panel #sc-cta{align-self:flex-start;margin-top:auto;}
 .scale.only-upload .sc-panel{display:none;}
 @media(max-width:760px){.scale .sc-panel #sc-cta{margin-top:16px;}}
-.sc-mobile-settings,#sc-mobile-hint{display:none;}
+#sc-mobile-hint{display:none;}
+#sc-light{display:flex;align-items:center;justify-content:center;gap:6px;letter-spacing:0;}
+#sc-light svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;}
+#sc-light[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--on-gold,var(--ink));}
 @media(max-width:760px){
   dialog.scale.wall-ready{
     --dlg-pad:10px;
@@ -1557,7 +1591,7 @@ dialog.art-viewer.desktop{
   .scale.wall-ready .sc-panel{display:contents;}
   .scale.wall-ready .info{
     display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-    grid-template-areas:"title state" "spec spec" "hint hint" "modes modes" "size size" "settings swap" "persp persp" "shadow shadow";
+    grid-template-areas:"title state" "spec spec" "hint hint" "modes modes" "size size" "light swap" "shadow shadow";
     gap:5px 8px;padding:0 2px;min-height:0;max-height:min(62dvh,490px);overflow:auto;overscroll-behavior:contain;align-items:center;align-content:start;line-height:1.25;scrollbar-width:thin;
   }
   .scale.wall-ready #sc-title{grid-area:title;font-size:clamp(22px,6vw,30px);text-wrap:initial;grid-column:1/3;padding-right:76px;}
@@ -1570,15 +1604,13 @@ dialog.art-viewer.desktop{
   .scale.wall-ready #sc-sizer{grid-area:size;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;min-height:34px;}
   .scale.wall-ready .sizer{font-size:11px;gap:2px;line-height:1.2;}
   .scale.wall-ready .sizer input{display:block;min-width:0;margin:0;height:25px;}
-  .scale.wall-ready #sc-mobile-settings{display:block;grid-area:settings;min-height:36px;border-radius:6px;background:var(--soft);}
-  .scale.wall-ready #sc-mobile-settings[aria-expanded=true]{border-color:var(--gold);}
+  .scale.wall-ready #sc-light{grid-area:light;align-self:stretch;min-height:42px;border-radius:6px;}
+  .scale.wall-ready #sc-light[aria-pressed=false]{background:var(--soft);}
   .scale.wall-ready #sc-swap{grid-area:swap;min-height:36px;display:flex;align-items:center;justify-content:center;justify-self:stretch;align-self:stretch;margin:0;padding:5px 6px;font-size:10px;letter-spacing:.02em;line-height:1.2;border:1px solid var(--line);border-radius:6px;text-align:center;background:transparent;}
   .scale.wall-ready #sc-swap::after{content:none;}
   .scale.wall-ready #sc-persp,.scale.wall-ready #sc-shadow{display:none;}
-  .scale.wall-ready.settings-open #sc-persp{grid-area:persp;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;align-items:center;}
-  .scale.wall-ready.settings-open #sc-persp .mode{justify-self:stretch;min-height:32px;}
-  .scale.wall-ready.settings-open #sc-shadow{display:grid;grid-area:shadow;grid-template-columns:1fr;}
-  .scale.wall-ready.settings-open #sc-shadow .sizer{grid-template-columns:1fr 1fr;align-items:center;gap:8px;}
+  .scale.wall-ready #sc-light[aria-pressed=true]~#sc-shadow{display:grid;grid-area:shadow;grid-template-columns:1fr;}
+  .scale.wall-ready #sc-shadow .sizer{grid-template-columns:1fr 1fr;align-items:center;gap:8px;}
   .scale.wall-ready .sc-panel #sc-cta{grid-area:auto;display:flex;width:100%;min-height:43px;align-items:center;justify-content:center;align-self:stretch;margin:0;padding:8px 12px;background:var(--gold);color:var(--on-gold,var(--ink));border:0;border-radius:7px;font-weight:500;font-size:12px;letter-spacing:.04em;text-align:center;}
   .scale.wall-ready #sc-cta:hover{color:var(--on-gold,var(--ink));background:#c3a779;}
   .scale.wall-ready #sc-cta:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
@@ -1627,7 +1659,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 <style id="wall-measure-css">
 #sc-calibrate { grid-area:measure; display:grid; gap:7px; }
 #sc-fit-note { color:var(--err); font-size:12px; grid-column:1/-1; }
-.scale.wall-ready.on-plane #sc-persp label { display:none; }
+.scale.wall-ready.on-plane #sc-persp { display:none; }
 #sc-calibrate button {
   display:flex; align-items:center; gap:9px; min-height:40px;
   border:1px solid var(--line); border-radius:7px; background:var(--soft); color:var(--ink);
@@ -1739,12 +1771,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     --wall-photo-budget:min(52vh,max(100px,calc(100vh - 220px)));
     --wall-photo-budget:min(52dvh,max(100px,calc(var(--wall-dialog-h) - 190px)));
     position:fixed;inset:max(16px,env(safe-area-inset-top)) 0 max(16px,env(safe-area-inset-bottom));margin:auto;
-    width:calc(100% - 32px);max-width:1120px;height:auto;max-height:var(--wall-dialog-h);
+    width:calc(100% - 32px);max-width:1120px;height:fit-content;max-height:var(--wall-dialog-h);
     border:0;padding:0;overflow:hidden;overscroll-behavior:contain;background:var(--bg);
-  }
-  dialog.scale.wall-ready.settings-open{
-    --wall-photo-budget:min(42vh,max(100px,calc(100vh - 340px)));
-    --wall-photo-budget:min(42dvh,max(100px,calc(var(--wall-dialog-h) - 310px)));
   }
   .scale.wall-ready .inner{
     height:auto;max-height:var(--wall-dialog-h);min-height:0;display:flex;flex-direction:column;gap:9px;padding:0 0 12px;
@@ -1766,9 +1794,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   .scale.wall-ready #sc-spec{font-size:11px}
   .scale.wall-ready #sc-hint{font-size:11px;margin:0}
   .scale.wall-ready #sc-hint{display:none}
-  .scale.wall-ready .info{grid-template-areas:"title state" "spec spec" "hint hint" "measure measure" "size size" "settings swap" "persp persp" "shadow shadow";gap:5px 8px}
-  .scale.wall-ready.settings-open #sc-persp label:nth-of-type(3){grid-column:1/-1}
-  .scale.wall-ready.settings-open #sc-persp #sc-light,.scale.wall-ready.settings-open #sc-persp #sc-reset{order:2}
+  .scale.wall-ready .info{grid-template-areas:"title state" "spec spec" "hint hint" "measure measure" "size size" "light swap" "shadow shadow";gap:5px 8px}
   .scale:not(.only-upload) .sc-actions{display:flex;min-width:0;gap:7px;margin:0;flex-wrap:nowrap}
   .scale.wall-ready .sc-actions{flex:0 0 auto;padding:0 12px}
   .scale:not(.only-upload) .sc-actions #sc-cta{flex:1;min-width:0;display:flex;justify-content:center;align-items:center;min-height:43px;width:auto;margin:0;padding:6px;border-radius:7px;border:0;background:var(--gold);color:var(--on-gold,var(--ink));font-size:12px;text-align:center}
@@ -1840,14 +1866,49 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 }
 #camera-preview::backdrop{background:#1b1917}
 #camera-preview[open]{display:grid;grid-template-rows:minmax(0,1fr) auto;isolation:isolate}
-#cam-stage{grid-area:1/1;position:relative;width:100%;height:100%;margin:0;aspect-ratio:auto;border-radius:0;background:#141312;user-select:none;-webkit-user-select:none;touch-action:none;cursor:crosshair}
-#cam-stage video{inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
-#cam-stage .wall-art{box-shadow:1px 4px 10px -2px #0008,0 1px 2px #0004;cursor:grab}
+#cam-stage{grid-area:1/1;isolation:isolate;position:relative;width:100%;height:100%;margin:0;aspect-ratio:auto;border-radius:0;background:#141312;user-select:none;-webkit-user-select:none;touch-action:none;cursor:crosshair}
+#cam-stage video,#cam-feed{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#cam-stage video{width:2px;height:2px}
+#cam-feed{z-index:1}
+#cam-stage .wall-art{z-index:2;box-shadow:1px 4px 10px -2px #0008,0 1px 2px #0004;cursor:grab}
 #cam-stage .wall-art:active{cursor:grabbing}
-#cam-head{grid-area:1/1;align-content:space-between;display:grid;grid-template-columns:1fr auto;pointer-events:none;position:relative;z-index:2;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
-#camera-preview :is(#cam-close,#cam-pin,.cam-catalog button){border-radius:30px;background:rgb(20 18 16 / 66%);border:1px solid #ffffff47;color:white;pointer-events:auto}
-#camera-preview :is(#cam-close,.cam-catalog button){width:44px;height:44px;padding:0;font-size:23px}
-#camera-preview #cam-close{grid-column:2}
+#cam-head{grid-area:1/1;align-content:space-between;display:grid;grid-template-columns:1fr auto auto auto;column-gap:7px;pointer-events:none;position:relative;z-index:2;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
+#camera-preview :is(#cam-close,#cam-pin,#cam-flip,#cam-actual,.cam-catalog button){border-radius:30px;background:rgb(20 18 16 / 66%);border:1px solid #ffffff47;color:white;pointer-events:auto}
+#camera-preview :is(#cam-close,#cam-flip,.cam-catalog button){width:44px;height:44px;padding:0;font-size:23px}
+#camera-preview #cam-actual{grid-column:2;padding:0 12px;font-size:14px;font-variant-numeric:tabular-nums}
+#room .upload .life-open{appearance:none;width:100%;min-height:48px;cursor:pointer;font:500 14px/1.3 var(--f-body);border-radius:7px;background:transparent;color:var(--ink);margin:0;border:1px solid var(--gold)}
+#room .upload .life-open:hover{background:var(--soft)}
+#life-size{padding:0;border:none;color:var(--ink);background:var(--bg);border-radius:14px;width:min(390px,calc(100% - 28px));max-height:92vh;max-height:92dvh;overscroll-behavior:contain}
+#life-size::backdrop{background:#14100e99;backdrop-filter:blur(5px)}
+.life-content{display:grid;gap:12px;padding:25px 20px 20px;text-align:center;font:400 14px/1.45 var(--f-body)}
+.life-content .label{padding:0 24px;font-size:10px}
+#life-title{font-size:27px;line-height:1.1}
+#life-picture{position:relative;width:100%;height:clamp(86px,23vh,190px);aspect-ratio:auto;background:transparent;pointer-events:none}
+#life-picture .art{box-shadow:0 3px 8px #2b1a143b}
+#life-instructions{margin:0 auto 3px;max-width:36ch}
+.life-content :is(button,a,input),#xr-ui button{
+  display:flex;align-items:center;justify-content:center;gap:8px;background:none;border:1px solid var(--line);
+  color:inherit;width:100%;min-width:0;border-radius:8px;min-height:45px;font:500 14px/1.25 var(--f-body);padding:8px;cursor:pointer;text-decoration:none
+}
+#life-apple,#life-xr,#xr-lock{background:var(--gold);color:var(--on-gold,var(--ink));border:0}
+#life-apple::after{content:"Открыть в AR"}
+#life-apple img{width:22px;height:22px;border-radius:3px;object-fit:cover}
+#life-copy{font-size:13px}
+#life-url{user-select:all}
+#xr-ui{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:none;color:white;text-align:center;padding:max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));font:400 14px/1.45 var(--f-body);background:transparent}
+#xr-ui #xr-close{align-self:flex-end;border-radius:50%;width:46px;height:46px;font-size:26px;background:#14110fbb}
+#xr-ui>div{width:min(100%,380px);background:#14110fcc;padding:13px;border-radius:16px}
+#xr-ui button{pointer-events:auto}
+#xr-hint{margin:6px 0 12px}
+#xr-lock:disabled{opacity:.5}
+@media(max-height:430px) and (orientation:landscape){
+  .scale.only-upload .room.own .upload:has(.life-open){grid-template-columns:1fr 1fr;max-width:100%;gap:8px;padding:34px 14px 14px}
+  #room .upload:has(.life-open)>:not(button),#room .upload:has(.life-open) .link{grid-column:1/-1}
+  .scale.only-upload #room .upload:has(.life-open) button{font-size:12px;line-height:1.2;margin:0;padding:5px 7px;min-height:43px}
+  .scale.only-upload #room .upload:has(.life-open) h4{font-size:21px}
+}
+#camera-preview #cam-close{grid-column:4}
+#camera-preview #cam-flip{grid-column:3}
 #camera-preview #cam-pin{justify-self:start;font-size:13px}
 #camera-preview #cam-pin[aria-pressed=true]{color:#1a1610;background:var(--cam-gold)}
 #cam-tip{grid-column:1/-1;justify-self:center;margin:0 0 14px;background:rgb(20 18 16 / 66%);padding:6px 12px;border-radius:18px;max-width:40ch;font-size:12px}
@@ -2519,7 +2580,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     }
     function canStart() {
       if (linkedVisit && (viewingArt || landingArt >= 0 || box.getBoundingClientRect().bottom <= 0)) return false;
-      return !started && video.isConnected && !document.hidden && !document.prerendering &&
+      return !started && !$("#camera-preview[open]") && video.isConnected && !document.hidden && !document.prerendering &&
         !document.documentElement.classList.contains("site-loading");
     }
     function play() {
@@ -3045,7 +3106,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var img = $("img", art), tint = $(".tint", art), shade = $(".shade", art), glare = $(".glare", art), lamp = $("#room .lamp");
     var s = WALL.light && sampleWall();
     if (s && !WALL.lamp) WALL.lamp = findLamp();
-    if (lamp) { lamp.hidden = !s; if (WALL.lamp) { lamp.style.left = WALL.lamp.x + "%"; lamp.style.top = WALL.lamp.y + "%"; } }
+    if (lamp) { lamp.hidden = !s; if (WALL.lamp) { lamp.style.left = "clamp(23px, "+WALL.lamp.x+"%, 100% - 23px)"; lamp.style.top = "clamp(23px, "+WALL.lamp.y+"%, 100% - 23px)"; } }
     if (!s) {
       img.style.filter = ""; applyShadow(art);
       [tint, shade, glare].forEach(function (e) { if (e) e.style.opacity = 0; });
@@ -3554,7 +3615,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     $("#sc-reset").onclick = function () { changePlane(null); };
     var lt = $("#sc-light");
     lt.onclick = function () {
-      WALL.light = !WALL.light; lt.classList.toggle("on", WALL.light); lt.setAttribute("aria-pressed", WALL.light);
+      WALL.light = !WALL.light; if (!WALL.light) WALL.sa=100; lt.classList.toggle("on", WALL.light); lt.setAttribute("aria-pressed", WALL.light);
       wallHint();
       applyLight();
     };
@@ -3847,6 +3908,383 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     };
   }
 
+  // Generate a USDZ locally for AR Quick Look. ZIP entries in a USDZ must
+  // be stored without compression and the start of each file aligned to 64 bytes.
+  function packUSDZ(model,texture) {
+    var files=[],directory=[],offset=0,encode=new TextEncoder();
+    var crcTable=new Uint32Array(256);
+    for (var j=0;j<256;j++) {
+      var n=j;
+      for (var bit=0;bit<8;bit++) n=(n>>>1)^((n&1) ? 0xedb88320 : 0);
+      crcTable[j]=n;
+    }
+    function add(name,bytes) {
+      var id=encode.encode(name),sum=0xffffffff;
+      for (var i=0;i<bytes.length;i++) sum=crcTable[(sum^bytes[i])&255]^(sum>>>8);
+      var pad=4+(64-(offset+34+id.length)%64)%64;
+      var local=new DataView(new ArrayBuffer(30+id.length+pad));
+      var central=new DataView(new ArrayBuffer(46+id.length));
+      local.setUint32(0,0x04034b50,true);
+      central.setUint32(0,0x02014b50,true);
+      central.setUint16(4,20,true);
+      central.setUint32(42,offset,true);
+      function header(view,start) {
+        view.setUint16(start,20,true);
+        view.setUint16(start+8,33,true); // Jan 1, 1980
+        view.setUint32(start+10,~sum,true);
+        view.setUint32(start+14,bytes.length,true);
+        view.setUint32(start+18,bytes.length,true);
+        view.setUint16(start+22,id.length,true);
+      }
+      header(local,4);header(central,6);
+      new Uint8Array(local.buffer,30).set(id);
+      new Uint8Array(central.buffer,46).set(id);
+      local.setUint16(28,pad,true);
+      local.setUint16(30+id.length,0x1986,true);
+      local.setUint16(32+id.length,pad-4,true);
+      files.push(local.buffer,bytes);directory.push(central.buffer);
+      offset+=local.byteLength+bytes.length;
+    }
+    add("art.usda",encode.encode(model));
+    add("canvas.jpg",texture);
+    var end=new DataView(new ArrayBuffer(22));
+    end.setUint32(0,0x06054b50,true);
+    end.setUint16(8,directory.length,true);end.setUint16(10,directory.length,true);
+    end.setUint32(12,directory.reduce(function(v,b){return v+b.byteLength;},0),true);
+    end.setUint32(16,offset,true);
+    return new Blob(files.concat(directory,end.buffer),{type:"model/vnd.usdz+zip"});
+  }
+
+  // Model in metres, positive Y up, back flush with the detected wall. Use
+  // real outlines so a round or arched canvas doesn't cast a rectangular shadow.
+  function wallModel(d) {
+    var x=d.W/200,y=d.H/200,rim=[],points=[],uv=[],counts=[],indices=[];
+    function pt(a,b) {rim.push([a,b]);}
+    if (d.shape!=="round") {pt(-x,-y);pt(x,-y);}
+    if (d.shape==="round" || d.shape==="arch") {
+      var top=d.shape==="arch" ? y-x : 0;
+      for (var i=0;i<(d.shape==="arch" ? 49 : 96);i++) {
+        var angle=i*Math.PI/48;
+        pt(x*Math.cos(angle),top+x*Math.sin(angle));
+      }
+    } else {pt(x,y);pt(-x,y);}
+    function vector(v) {return "("+v.map(function(c){return +c.toFixed(7);}).join(", ")+")";}
+    var n=rim.length;
+    [0.016,0].forEach(function(z){
+      rim.forEach(function(p){
+        points.push(vector([p[0],p[1],z]));
+        uv.push(vector([.5+p[0]/(2*x),.5+p[1]/(2*y)]));
+      });
+    });
+    function face() {counts.push(arguments.length);indices.push.apply(indices,arguments);}
+    for (var j=0;j<n;j++) {
+      var next=(j+1)%n;
+      face(j,j+n,next+n,next);
+      if (j>0 && j<n-1) {face(0,j,j+1);face(n,n+j+1,n+j);}
+    }
+    return `#usda 1.0
+(
+    defaultPrim = "Root"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+def Xform "Root" (
+    kind = "component"
+)
+{
+    def Scope "Scenes" (
+        kind = "sceneLibrary"
+    )
+    {
+        def Xform "Painting" (
+            customData = {
+                bool preliminary_collidesWithEnvironment = 0
+                string sceneName = "Painting"
+            }
+        )
+        {
+            token preliminary:anchoring:type = "plane"
+            token preliminary:planeAnchoring:alignment = "vertical"
+            def Mesh "Canvas" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                uniform token subdivisionScheme = "none"
+                int[] faceVertexCounts = [${counts}]
+                int[] faceVertexIndices = [${indices}]
+                point3f[] points = [${points}]
+                texCoord2f[] primvars:st = [${uv}] (
+                    interpolation = "vertex"
+                )
+                rel material:binding = </Root/Paint>
+            }
+        }
+    }
+    def Material "Paint"
+    {
+        token outputs:surface.connect = </Root/Paint/Surface.outputs:surface>
+        def Shader "Surface"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor.connect = </Root/Paint/Texture.outputs:rgb>
+            float inputs:roughness = 0.95
+            token outputs:surface
+        }
+        def Shader "Texture"
+        {
+            uniform token info:id = "UsdUVTexture"
+            asset inputs:file = @canvas.jpg@
+            token inputs:sourceColorSpace = "sRGB"
+            float2 inputs:st.connect = </Root/Paint/UV.outputs:result>
+            float3 outputs:rgb
+        }
+        def Shader "UV"
+        {
+            uniform token info:id = "UsdPrimvarReader_float2"
+            string inputs:varname = "st"
+            float2 outputs:result
+        }
+    }
+}
+`;
+  }
+
+  function connectCopy(copy,link,work) {
+    copy.textContent="Скопировать ссылку на картину";
+    copy.onclick=async function(){
+      try {
+        await navigator.clipboard.writeText(artUrl(work));
+        copy.textContent="Ссылка скопирована";
+      } catch(err) {
+        link.value=artUrl(work);link.hidden=false;link.focus();link.select();
+      }
+    };
+  }
+
+  function appleMobile() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+  }
+  function canOfferScale() {
+    return appleMobile() || /Android/.test(navigator.userAgent) ||
+      (navigator.xr && matchMedia("(pointer:coarse)").matches);
+  }
+  function trueScaleButton() {
+    var button=h("button","life-open","В натуральную величину · 1:1");
+    button.type="button";button.setAttribute("aria-haspopup","dialog");
+    button.onclick=function(){openTrueScale(cur);};
+    return button;
+  }
+
+  // Use the very same rectified, colour-corrected face as photo export.
+  // Only the selected artwork ever goes into the system viewer.
+  async function openTrueScale(i) {
+    var dlg=$("#life-size"),view=$("#life-picture"),work=S.works[i],d=dims(work);
+    var native=$("#life-apple"),launch=$("#life-xr"),note=$("#life-instructions");
+    var copy=$("#life-copy"),link=$("#life-url"),url=null,closed=false,session=null;
+    var apple=appleMobile(), browser=apple ? "Safari" : "Chrome";
+    var art=artBox(work,d,"left:50%;top:50%;aspect-ratio:"+d.W+"/"+d.H+";",true);
+    var img=$("img",art);
+    view.replaceChildren(art);
+    function current() {return !closed && dlg.open && art.isConnected;}
+    function dispose() {
+      if (closed) return;
+      closed=true;
+      if (session) session.end().catch(function(){});
+      if (url) URL.revokeObjectURL(url);
+      native.removeAttribute("href");
+      launch.onclick=null;
+      view.textContent="";
+    }
+    function close() {dispose();dlg.close();}
+    dlg.oncancel=function(e){e.preventDefault();close();};
+    dlg.onclose=function(){if (!dlg.open) dispose();};
+    dlg.onkeydown=function(e){e.stopPropagation();};
+    dlg.onclick=function(e){if (e.target===dlg) close();};
+    $(".share-close",dlg).onclick=$("#life-back").onclick=close;
+    $("#life-title").textContent=work.title+" · "+sizeText(work);
+    launch.hidden=native.hidden=copy.hidden=link.hidden=true;
+    launch.disabled=false;
+    note.textContent="Готовим картину…";
+    connectCopy(copy,link,work);
+    function fallback(text) {
+      if (!current()) return;
+      note.textContent=text || "Для масштаба 1:1 откройте эту картину в "+browser+" на устройстве с поддержкой AR. На фото можно задать масштаб по ширине мебели.";
+      copy.hidden=false;
+    }
+    dlg.showModal();
+    art.style.width=Math.min(.92*view.clientWidth,.9*view.clientHeight*d.W/d.H)+"px";
+    try {
+      if (apple) {
+        if (!native.relList.supports || !native.relList.supports("ar")) return fallback();
+      } else if (!navigator.xr || !await navigator.xr.isSessionSupported("immersive-ar")) return fallback();
+      await img.decode();
+      await new Promise(function(done){requestAnimationFrame(function(){requestAnimationFrame(done);});});
+      if (!current()) return;
+      var factor=1536/Math.max(d.W,d.H);
+      var face=wallPaintFace(img,art,d.W*factor,d.H*factor,d.shape,false);
+      if (apple) {
+        var jpeg=await new Promise(function(done){face.toBlob(done,"image/jpeg",.94);});
+        var model=packUSDZ(wallModel(d),new Uint8Array(await jpeg.arrayBuffer()));
+        if (!current()) return;
+        url=URL.createObjectURL(model);
+        native.download=work.slug+".usdz";
+        native.href=url+"#allowsContentScaling=0";
+        $("img",native).src=img.src;
+        native.hidden=false;
+        note.textContent="Выберите AR и плавно наведите iPhone на стену. Держите в кадре угол или край мебели, пока телефон определяет расстояние.";
+        if (!/Version\/[^ ]+.*Safari\//.test(navigator.userAgent) || /YaBrowser|CriOS|Instagram|Telegram/.test(navigator.userAgent)) {
+          note.textContent+=" Если AR не открылся, скопируйте ссылку и откройте её в Safari.";
+          copy.hidden=false;
+        }
+      } else {
+        launch.hidden=false;
+        note.textContent="Наведите камеру на стену и немного сместите телефон в сторону. Когда стена определится, появится картина в масштабе 1:1.";
+        launch.onclick=async function(){
+          launch.disabled=true;
+          try {
+            var xr=await navigator.xr.requestSession("immersive-ar",{
+              requiredFeatures:["hit-test","dom-overlay"],domOverlay:{root:$("#xr-ui")}
+            });
+            if (!current()) { await xr.end();return; }
+            session=xr;
+            await projectOnWall(xr,face,d,work);
+          } catch (err) {
+            if (session) await session.end().catch(function(){});
+            fallback("Не удалось запустить AR. Проверьте доступ к камере и поддержку AR в Chrome. Для фото доступен масштаб по мебели.");
+          } finally {session=null;if (current()) launch.disabled=false;}
+        };
+      }
+    } catch(err) {fallback();}
+  }
+
+
+  // WebXR supplies a metric pose at the viewer's centre ray. The Y basis
+  // of a plane hit is its normal. Only upright surfaces can carry a canvas.
+  function metricWall(matrix,eye,d) {
+    var nx=matrix[4],ny=matrix[5],nz=matrix[6],len=Math.hypot(nx,nz);
+    if (Math.abs(ny)>.18 || len<.95) return null;
+    nx/=len;nz/=len;
+    var x=matrix[12],y=matrix[13],z=matrix[14];
+    var range=(eye.x-x)*nx+(eye.z-z)*nz;
+    if (range<0) {range=-range;nx=-nx;nz=-nz;}
+    if (!(range>.16 && range<12)) return null;
+    var w=d.W/100,h=d.H/100;
+    return {distance:range,model:new Float32Array([
+      nz*w,0,-nx*w,0,  0,h,0,0,  nx,0,nz,0, x+.016*nx,y,z+.016*nz,1
+    ])};
+  }
+
+  function wallRenderer(gl,face) {
+    var program=gl.createProgram();
+    function shader(type,source) {
+      var part=gl.createShader(type);
+      gl.shaderSource(part,source);gl.compileShader(part);
+      if (!gl.getShaderParameter(part,gl.COMPILE_STATUS)) throw Error("AR shader unavailable");
+      gl.attachShader(program,part);gl.deleteShader(part);
+    }
+    shader(gl.VERTEX_SHADER,
+      "attribute vec2 corner; varying vec2 uv; uniform mat4 projection,view,model;"+
+      "void main(){uv=corner+vec2(0.5);gl_Position=projection*view*model*vec4(corner,0.,1.);}");
+    shader(gl.FRAGMENT_SHADER,
+      "precision mediump float; varying vec2 uv; uniform sampler2D painting;"+
+      "void main(){gl_FragColor=texture2D(painting,uv);}");
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error("Cannot draw AR");
+    gl.useProgram(program);
+    var buffer=gl.createBuffer(),a=gl.getAttribLocation(program,"corner");
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-.5,-.5,.5,-.5,-.5,.5,.5,.5]),gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+    var texture=gl.createTexture(),target=gl.TEXTURE_2D;
+    gl.bindTexture(target,texture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+    gl.texParameteri(target,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(target,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texImage2D(target,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,face);
+    gl.uniform1i(gl.getUniformLocation(program,"painting"),0);
+    var model=gl.getUniformLocation(program,"model"),view=gl.getUniformLocation(program,"view");
+    var projection=gl.getUniformLocation(program,"projection");
+    return {
+      draw:function(layer,pose,placement) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);
+        gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+        if (!pose || !placement) return;
+        gl.uniformMatrix4fv(model,false,placement.model);
+        pose.views.forEach(function(v){
+          var port=layer.getViewport(v);
+          gl.viewport(port.x,port.y,port.width,port.height);
+          gl.uniformMatrix4fv(projection,false,v.projectionMatrix);
+          gl.uniformMatrix4fv(view,false,v.transform.inverse.matrix);
+          gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+        });
+      },
+      dispose:function(){gl.deleteTexture(texture);gl.deleteBuffer(buffer);gl.deleteProgram(program);}
+    };
+  }
+
+  async function projectOnWall(session,face,d,work) {
+    var ui=$("#xr-ui"),hint=$("#xr-hint"),pin=$("#xr-lock"),close=$("#xr-close");
+    var renderer,source,finished=false,locked=null,candidate=null,failed=false;
+    var ended=new Promise(function(resolve){
+      session.addEventListener("end",function(){
+        finished=true;ui.hidden=true;
+        pin.onclick=close.onclick=null;
+        if (source) { try { source.cancel(); } catch (err) { /* Already ended. */ } }
+        if (renderer) renderer.dispose();
+        resolve();
+      },{once:true});
+    });
+    var gl=document.createElement("canvas").getContext("webgl",{alpha:true,antialias:true,xrCompatible:true});
+    if (!gl || !session.domOverlayState) throw Error("AR overlay unavailable");
+    await gl.makeXRCompatible();
+    if (finished) return;
+    var layer=new XRWebGLLayer(session,gl,{alpha:true,depth:false});
+    session.updateRenderState({baseLayer:layer});
+    renderer=wallRenderer(gl,face);
+    var space=await session.requestReferenceSpace("local");
+    var viewer=await session.requestReferenceSpace("viewer");
+    source=await session.requestHitTestSource({space:viewer,entityTypes:["plane"]});
+    if (finished) {source.cancel();return;}
+    ui.hidden=false;pin.disabled=true;pin.textContent="Закрепить";
+    $("#xr-title").textContent=work.title+" · "+sizeText(work);
+    var scan="Наведите камеру на стену и плавно перемещайте телефон.";
+    hint.textContent=scan;
+    close.onclick=function(){session.end();};
+    pin.onclick=function(){
+      locked=locked ? null : candidate && candidate.hit;
+      pin.textContent=locked ? "Переместить" : "Закрепить";
+    };
+    function render(time,frame) {
+      if (finished) return;
+      try {
+        var pose=frame.getViewerPose(space);
+        candidate=null;
+        if (pose && !pose.emulatedPosition) {
+          var eye=pose.transform.position;
+          if (locked) candidate=metricWall(locked,eye,d);
+          else {
+            var first=frame.getHitTestResults(source)[0];
+            var hit=first && first.getPose(space);
+            if (hit && !hit.emulatedPosition) candidate=metricWall(hit.transform.matrix,eye,d);
+            if (candidate) candidate.hit=hit.transform.matrix.slice();
+          }
+        }
+        var text=candidate ? "До стены ≈ "+candidate.distance.toFixed(1).replace(".",",")+" м" : scan;
+        if (hint.textContent!==text) hint.textContent=text;
+        pin.disabled=!locked && !candidate;
+        renderer.draw(layer,pose,candidate);
+        session.requestAnimationFrame(render);
+      } catch(err) {failed=true;session.end();}
+    }
+    session.requestAnimationFrame(render);
+    await ended;
+    if (failed) throw Error("AR session interrupted");
+  }
+
+
   function cameraButton(compact) {
     var b=h("button",compact ? "cam-open share-button" : "cam-open");
     b.type="button";
@@ -3864,6 +4302,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var panel=$("#cam-panel"), message=$("#cam-message"), tip=$("#cam-tip"), pin=$("#cam-pin");
     var slider=$("#cam-size"), shoot=$("#cam-shoot"), retry=$("#cam-retry");
     var stream=null, request=0, stopped=false, active=false, loadingTimer, hintTimer;
+    var actual=$("#cam-actual");
+    actual.onclick=function(){finish();openTrueScale(index);};
     var index=cur, art, d, pos={x:50,y:40,size:44,rz:0}, pixelsPerCm;
     var fingers=new Map(), gesture, tracking=false, raf=0, tracker, anchor;
     if (dlg.open) return;
@@ -4002,6 +4442,9 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     function release() {
       request++;active=false;fingers.clear();setPin(false);clearTimeout(loadingTimer);
       if (stream) stream.getTracks().forEach(function(t){t.stop();});
+      cancelAnimationFrame(cameraLoop);
+      feed.width=feed.height=1;
+      actual.hidden=flip.hidden=true;
       stream=null;video.pause();video.srcObject=null;
       if (art) art.remove();
       tracker=anchor=null;
@@ -4015,26 +4458,88 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       scale.removeEventListener("close",finish);
       dlg.onclose=null;
       if (dlg.open) dlg.close();
+      if (hero && hero.isConnected && hero.getBoundingClientRect().bottom>0 && !document.hidden && !reduce)
+        document.dispatchEvent(new Event("majewska:reveal"));
     }
     function visibility() { if (document.hidden) finish(); }
     function status(text,again) {
       message.hidden=false;
       $("p",message).textContent=text;
       retry.hidden=!again;
+      $("#cam-url").hidden=$("#cam-copy").hidden=true;
+      if (again) offerSafari();
+    }
+    function offerSafari() {
+      if (!appleMobile()) return;
+      $("#cam-copy").hidden=false;
+      connectCopy($("#cam-copy"),$("#cam-url"),S.works[index]);
     }
     function fail(text) { release();status(text,true); }
-    async function start() {
+    // A WebKit video can report playing before it has usable pixels. Draw
+    // decoded frames into a normal composited layer below the painting.
+    var feed=$("#cam-feed"), context=feed.getContext("2d",{alpha:false});
+    var probe=wallCanvas(12,12).getContext("2d",{willReadFrequently:true});
+    var cameraLoop=0, side="environment", flip=$("#cam-flip");
+    function pump(id,second) {
+      var lastTime=-1,lastDraw=-Infinity,nextCheck=0,lastGood=performance.now(),lost=false;
+      function unavailable() {
+        if (id!==request) return;
+        if (!second) start(true);
+        else fail("Камера не передаёт изображение. Проверьте доступ к камере и освещение. На iPhone попробуйте открыть эту картину в Safari.");
+      }
+      function render(now) {
+        if (id!==request) return;
+        if (now-lastGood>3500) return unavailable();
+        cameraLoop=requestAnimationFrame(render);
+        if (video.readyState<2 || !video.videoWidth || !video.videoHeight ||
+            !stage.clientWidth || !stage.clientHeight || video.paused ||
+            now-lastDraw<30 || (active && lastTime===video.currentTime && now-lastDraw<200)) return;
+        lastDraw=now;lastTime=video.currentTime;
+        try {
+          var frame=crop();
+          if (!active || now>=nextCheck || lost) {
+            nextCheck=now+500;
+            frame.draw(probe);
+            var px=probe.getImageData(0,0,12,12).data,lit=0;
+            for (var k=0;k<px.length;k+=4) if (px[k]+px[k+1]+px[k+2]>21) lit++;
+            // A plain white wall is fine. Only reject near-black frames.
+            lost=lit<4;
+            if (lost) return;
+          }
+          var factor=Math.min(1,1600/Math.max(frame.width,frame.height));
+          var w=Math.round(frame.width*factor),h=Math.round(frame.height*factor);
+          if (feed.width!==w || feed.height!==h) { feed.width=w;feed.height=h; }
+          frame.draw(context);
+        } catch (err) { return; }
+        lastGood=now;
+        if (!active) {
+          clearTimeout(loadingTimer);
+          message.hidden=true;pin.hidden=panel.hidden=false;
+          flip.hidden=!matchMedia("(pointer:coarse)").matches;
+          actual.hidden=!canOfferScale();
+          active=true;showWork(index);
+          hint(matchMedia("(pointer:coarse)").matches ?
+            "Коснитесь стены, чтобы разместить картину. Размер можно менять двумя пальцами." :
+            "Перетащите картину на стену и подберите размер ползунком.",5200);
+        }
+      }
+      cameraLoop=requestAnimationFrame(render);
+    }
+    async function start(second) {
       release();
       var id=request;
-      status("Разрешите доступ к камере. Видео остаётся на вашем устройстве.",false);
+      status(second ? "Проверяем изображение. Запускаем камеру ещё раз…" :
+        "Разрешите доступ к камере. Видео остаётся на вашем устройстве.",false);
       if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         status("Камера недоступна в этом браузере. Откройте сайт в Safari или Chrome по HTTPS либо загрузите фото.",false);
+        offerSafari();
         return;
       }
       try {
-        var media=await navigator.mediaDevices.getUserMedia({
-          audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}
-        });
+        var options={facingMode:{ideal:side}};
+        if (second) { options.width={ideal:1280};options.height={ideal:720}; }
+        else { options.width={ideal:1920};options.height={ideal:1080}; }
+        var media=await navigator.mediaDevices.getUserMedia({audio:false,video:options});
         if (request!==id || document.hidden || !dlg.open) {
           media.getTracks().forEach(function(t){t.stop();});
           return;
@@ -4043,23 +4548,28 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         function interrupted() {
           if (request===id) fail("Камера отключилась. Попробуйте открыть её ещё раз.");
         }
-        stream.getVideoTracks()[0].onended=interrupted;
-        loadingTimer=setTimeout(interrupted,9000);
-        video.muted=true;
+        var track=media.getVideoTracks()[0];
+        track.onended=interrupted;
+        var facing=track.getSettings && track.getSettings().facingMode;
+        if (facing==="user" || facing==="environment") side=facing;
+        loadingTimer=setTimeout(function(){
+          if (id===request && !second) start(true);
+          else interrupted();
+        },6000);
+        // Recreate the playback element too. A stopped iOS stream can
+        // otherwise leave the next open bound to a blank video layer.
+        var fresh=video.cloneNode(false);
+        video.replaceWith(fresh);video=fresh;
+        video.onresize=reframe;
+        video.muted=video.defaultMuted=video.playsInline=true;
         video.srcObject=stream;
-        await video.play();
-        if (id!==request) return;
-        clearTimeout(loadingTimer);
-        if (!video.videoWidth || !video.videoHeight) return interrupted();
-        message.hidden=true;pin.hidden=panel.hidden=false;
-        active=true;showWork(index);
-        hint(matchMedia("(pointer:coarse)").matches ?
-          "Коснитесь стены, чтобы разместить картину. Размер можно менять двумя пальцами." :
-          "Перетащите картину на стену и подберите размер ползунком.",5200);
+        var playing=video.play();
+        pump(id,second);
+        await playing;
       } catch (err) {
         if (id!==request) return;
         fail(err.name==="NotAllowedError" || err.name==="SecurityError" ?
-          "Нет доступа к камере. Разрешите его в настройках сайта. Из Instagram или Telegram откройте ссылку в Safari или Chrome." :
+          "Нет доступа к камере. Разрешите его в настройках сайта. На iPhone можно открыть ссылку в Safari." :
           err.name==="NotFoundError" ? "Камера не найдена. Загрузите фотографию комнаты." :
           "Не удалось включить камеру. Закройте другие приложения с камерой и попробуйте снова.");
       }
@@ -4092,7 +4602,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var resize=new ResizeObserver(reframe);
     video.onresize=reframe;
     resize.observe(stage);
-    retry.onclick=start;
+    retry.onclick=function(){start(false);};
+    flip.onclick=function(){side=side==="environment" ? "user" : "environment";start(false);};
     $("#cam-file").onclick=function(){finish();($("#room .upload input") || $("#sc-swap input")).click();};
     $("#cam-close").onclick=finish;
     dlg.onkeydown=function(e){e.stopPropagation();};
@@ -4107,7 +4618,9 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var upload=$("#room .upload .link");
     if (upload) upload.textContent="Загрузить фото стены";
     dlg.showModal();
-    start();
+    var hero=$(".hero-video");
+    if (hero && !hero.paused) hero.pause();
+    start(false);
   }
 
   var wallRequest=0;
@@ -4144,7 +4657,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       WALL.detection=candidate ? (result.confident && !photo ? "applied" : "review") : "manual";
       if (photo) {
         WALL.x=photo.x; WALL.y=photo.y; WALL.size=photo.size; WALL.rz=photo.rz;
-        WALL.light=false;
+        WALL.light=false; WALL.sa=100;
       }
       if (WALL.detection==="applied") {
         WALL.plane=candidate;
@@ -4205,10 +4718,9 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       warmPainting(S.works[(cur + 1) % count], wallReady);
       warmPainting(S.works[(cur + count - 1) % count], wallReady);
     }
-    var scaleDialog = $("#scale"), mobileSettings = $("#sc-mobile-settings");
+    var scaleDialog = $("#scale");
     if (scaleDialog.classList.contains("interior") !== (MODE === "room")) scaleDialog.scrollTop = 0;
     scaleDialog.classList.toggle("interior", MODE === "room");
-    var wasWallReady = scaleDialog.classList.contains("wall-ready");
     scaleDialog.classList.toggle("wall-ready", wallReady);
     $("#sc-calibrate").hidden = !wallReady;
     scaleDialog.classList.toggle("on-plane",wallReady && !!WALL.plane);
@@ -4221,17 +4733,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       room.appendChild(share);
     }
     if (wallReady) room.appendChild(cameraButton(true));
-    if (wallReady && !wasWallReady) {
-      scaleDialog.classList.toggle("settings-open", window.matchMedia("(min-height: 740px) and (max-width: 760px)").matches);
-    }
-    if (!wallReady) scaleDialog.classList.remove("settings-open");
-    function updateMobileSettings() {
-      var open = scaleDialog.classList.contains("settings-open");
-      mobileSettings.setAttribute("aria-expanded", String(open));
-      mobileSettings.textContent = open ? "Скрыть настройки" : "Настройки картины";
-    }
-    mobileSettings.onclick = function() { scaleDialog.classList.toggle("settings-open"); updateMobileSettings(); };
-    updateMobileSettings();
+    $("#sc-light").hidden = !wallReady;
     $("#sc-sizer").hidden = !wallReady; $("#sc-swap").hidden = !wallReady; $("#sc-persp").hidden = !wallReady; $("#sc-tones").hidden = MODE !== "room"; $("#sc-ints").hidden = MODE !== "room"; $("#sc-shadow").hidden = !wallReady;
     if (MODE === "wall") return drawWall(w, d, room);
     var ALL = allInteriors(); if (INTI >= ALL.length) INTI = 0;
@@ -4549,6 +5051,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       up.appendChild(h("h4", "", "Примерьте картину на своей стене"));
       up.appendChild(h("p", "", "Наведите камеру на стену или выберите фото комнаты. Всё обрабатывается на вашем устройстве."));
       up.appendChild(cameraButton(false));
+      if (canOfferScale()) up.appendChild(trueScaleButton());
       var lb = h("button", "link", "Загрузить фото стены"), fi = h("input"); lb.type = "button"; fi.type = "file"; fi.accept = "image/*"; fi.hidden = true;
       lb.onclick = function () { fi.click(); }; up.appendChild(fi);
       fi.onchange = function () { pickWall(fi); };

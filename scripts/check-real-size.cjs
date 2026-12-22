@@ -1,0 +1,128 @@
+// Run with a local server. Simulate platform capabilities and XR poses, while
+// exercising the actual USDZ generator, camera UI, WebGL renderer and controls.
+const {chromium} = require('playwright');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const url = new URL(process.argv[2] || 'http://localhost:8000/');
+url.searchParams.set('art','zolotoy-moment-lebedya');
+
+(async () => {
+  const browser = await chromium.launch({
+    executablePath:process.env.CHROME_PATH || undefined, args:['--enable-unsafe-swiftshader']
+  });
+  try {
+    const p = await browser.newPage({
+      viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'
+    });
+    const errors = [];
+    p.on('pageerror',e => errors.push(e.message));
+    p.setDefaultTimeout(8500);
+    await p.addInitScript(() => {
+      Object.defineProperty(navigator,'userAgent',{get:()=>window.android ? 'Android' : 'iPhone YaBrowser'});
+      const original = DOMTokenList.prototype.supports;
+      DOMTokenList.prototype.supports = function(name) {
+        return name==='ar' ? !!window.hasAR : original.call(this,name);
+      };
+    });
+    await p.goto(url.href,{waitUntil:'domcontentloaded'});
+    const l = selector => p.locator(selector);
+    const tap = selector => l(selector).tap();
+    await tap('#av-wall');
+    await tap('.life-open');
+    await l('#life-copy').waitFor();
+    assert.match(await l('#life-instructions').textContent(),/Safari/);
+    await tap('#life-back');
+    await p.evaluate(()=>window.hasAR=true);
+    await tap('.life-open');
+    await l('#life-apple').waitFor();
+    const model = await l('#life-apple').evaluate(async a => {
+      const blob = await (await fetch(a.href)).blob();
+      const raw = await blob.arrayBuffer();
+      const zip = new DataView(raw);
+      const start = 30+zip.getUint16(26,true)+zip.getUint16(28,true);
+      const length = zip.getUint32(18,true);
+      const layer = new TextDecoder().decode(raw.slice(start,start+length));
+      return {start,layer,href:a.href,type:blob.type,rel:a.rel,child:a.firstElementChild.tagName};
+    });
+    assert.equal(model.child,'IMG');
+    assert.equal(model.rel,'ar');
+    assert.equal(model.type,'model/vnd.usdz+zip');
+    assert.equal(model.start%64,0);
+    assert(model.href.endsWith('#allowsContentScaling=0'));
+    assert.match(model.layer,/metersPerUnit = 1/);
+    assert.match(model.layer,/planeAnchoring:alignment = "vertical"/);
+    assert(model.layer.includes('(-0.35, -0.35, 0.016)'));
+    assert(model.layer.includes('(0.35, 0.35, 0.016)'));
+    await tap('#life-back');
+
+    await p.evaluate(() => {
+      window.android=true;
+      const identity = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+      window.wall = false;
+      window.eyeZ = 0;
+      const mockFrame = {
+        getViewerPose:()=>({
+          transform:{position:{x:0,y:0,z:window.eyeZ}},
+          views:[{projectionMatrix:identity,transform:{inverse:{matrix:identity}}}]
+        }),
+        getHitTestResults:()=>[{getPose:()=>{
+          const m = identity.slice();
+          if (window.wall) {m[5]=0;m[6]=1;m[9]=-1;m[10]=0;}
+          m[14]=-2;
+          return {transform:{matrix:m}};
+        }}]
+      };
+      class Session extends EventTarget {
+        domOverlayState = {type:'screen'};
+        updateRenderState() {}
+        async requestReferenceSpace() {return {};}
+        async requestHitTestSource() {return {cancel:()=>window.cancelled=true};}
+        requestAnimationFrame(fn) {return requestAnimationFrame(t=>fn(t,mockFrame));}
+        async end() {this.dispatchEvent(new Event('end'));}
+      }
+      Object.defineProperty(navigator,'xr',{value:{
+        isSessionSupported:async ()=>true, requestSession:async ()=>new Session()
+      }});
+      window.XRWebGLLayer = class {
+        framebuffer = null;
+        getViewport() {return {x:0,y:0,width:300,height:150};}
+      };
+      const gl = WebGLRenderingContext.prototype;
+      gl.makeXRCompatible = async ()=>{};
+      const uniform = gl.uniformMatrix4fv;
+      gl.uniformMatrix4fv = function(loc,transpose,m) {
+        if (m[14]<-1.9) window.model = Array.from(m);
+        return uniform.call(this,loc,transpose,m);
+      };
+    });
+    await tap('.life-open');
+    await tap('#life-xr');
+    await l('#xr-lock').waitFor();
+    assert(await l('#xr-lock').isDisabled(),'floor is rejected');
+    await p.evaluate(()=>window.wall=true);
+    await p.waitForFunction(()=>window.model && !document.querySelector('#xr-lock').disabled);
+    const m = await p.evaluate(()=>window.model);
+    assert(Math.abs(m[0]-.7)<1e-6 && Math.abs(m[5]-.7)<1e-6);
+    assert.match(await l('#xr-hint').textContent(),/2,0 м/);
+    await l('#xr-lock').evaluate(b=>b.click());
+    await p.evaluate(()=>{window.wall=false;window.eyeZ=.5;});
+    await p.waitForFunction(()=>document.querySelector('#xr-hint').textContent.includes('2,5 м'));
+    await l('#xr-close').evaluate(b=>b.click());
+    assert(await p.evaluate(()=>window.cancelled));
+    await tap('#life-back');
+
+    await l('.upload input').setInputFiles(path.join(__dirname,'../interiors/bed-wall.jpg'));
+    await l('#sc-light').waitFor();
+    assert(await l('#sc-persp').isHidden());
+    const position = await l('#room .art').evaluate(a=>a.style.transform);
+    await tap('#sc-light');
+    assert(await l('#room .lamp').isVisible());
+    assert(await l('#sc-shadow').isVisible());
+    assert.equal(await l('#room .art').evaluate(a=>a.style.transform),position);
+    await tap('#sc-light');
+    assert(await l('#room .lamp').isHidden());
+    assert(await l('#sc-shadow').isHidden());
+    assert.deepEqual(errors,[]);
+    console.log('Quick Look file, unsupported browser, simulated WebXR wall, metric size and lighting passed.');
+  } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

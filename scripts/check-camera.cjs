@@ -57,15 +57,19 @@ const assert = require('node:assert/strict');
       let args;
       window.paint = (x, y, zoom) => {
         args = [x,y,zoom];
-        ctx.fillStyle = '#efe5de';
+        ctx.fillStyle = window.blank ? '#000' : '#efe5de';
         ctx.fillRect(0,0,900,758);
-        if (zoom) ctx.drawImage(img,450-604*zoom+x,379-406*zoom+y,1208*zoom,812*zoom);
+        if (!window.blank && zoom) ctx.drawImage(img,450-604*zoom+x,379-406*zoom+y,1208*zoom,812*zoom);
       };
       window.paint(0,0,1);
       navigator.mediaDevices.getUserMedia = async () => {
         if (window.deny) throw new DOMException('Denied','NotAllowedError');
         const stream = canvas.captureStream(24);
         const track = window.originalTrack = stream.getVideoTracks()[0];
+        if (window.blankTracks) {
+          window.blankTracks.push(track);
+          window.blank = window.blankTracks.length===1;
+        }
         const timer = setInterval(() => {
           if (track.readyState === 'ended') clearInterval(timer);
           else window.paint(...args);
@@ -132,6 +136,19 @@ const assert = require('node:assert/strict');
     await ended();
     assert(await page.locator('#camera-preview').isHidden());
     assert.equal(await photo.getAttribute('src'),src);
+
+    // A blank first stream must never show floating controls on black.
+    await page.evaluate(() => { window.blankTracks=[]; });
+    await open();
+    await page.waitForFunction(() => window.blankTracks.length===1);
+    await page.waitForTimeout(450);
+    assert(await page.locator('#cam-panel').isHidden());
+    await ready();
+    assert.deepEqual(await page.evaluate(() => blankTracks.map(t=>t.readyState)),['ended','live']);
+    assert(await page.locator('#cam-feed').evaluate(c=>c.getContext('2d').getImageData(2,2,1,1).data[0]>100));
+    await tap('#cam-close');
+    await ended();
+    await page.evaluate(() => { delete window.blankTracks; });
 
     // A permission prompt can outlive the dialog. Stop that late stream too.
     await page.evaluate(() => window.delay=true);
