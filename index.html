@@ -428,7 +428,7 @@ dialog.scale.only-upload { width: min(760px, calc(100% - 32px)); }
 
 /* big motion: parallax, masked headlines, curtain reveals (driven by script, off for reduced motion) */
 .bigline { overflow: hidden; padding-block: clamp(72px, 10vw, 140px) 0; }
-.bigline .track { display: flex; width: max-content; gap: .5em; white-space: nowrap; font-family: var(--f-display); font-weight: 300; font-size: min(12vw, 210px); line-height: 1; will-change: transform; }
+.bigline .track { display: flex; width: max-content; gap: .5em; white-space: nowrap; font-family: var(--f-display); font-weight: 300; font-size: clamp(72px, 13vw, 210px); line-height: 1; will-change: transform; }
 .bigline.still .track { display: block; width: auto; margin-inline: 5%; text-align: center; white-space: normal; font-size: min(5.65vw, 76px); line-height: 1.2; }
 .bigline.still .track.two { color: var(--muted); -webkit-text-stroke: 0; }
 .signature-toggle { background: none; border: none; padding: 10px 0; font: 400 13px/1.4 var(--f-body); color: var(--ink); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 5px; cursor: pointer; }
@@ -5474,9 +5474,7 @@ def Xform "Root" (
     var sy = window.scrollY, VH = window.innerHeight || 800;
     M.drifts.forEach(function (d) {
       var r = d.parentNode.getBoundingClientRect(), t = (VH - r.top) / (VH + r.height);
-      // Centre the middle repetition of each line as the block crosses the viewport.
-      var offset = -50 + Number(d.dataset.drift) * (t - .5) * 30;
-      d.style.transform = "translateX(calc(50vw + " + offset + "%))";
+      d.style.transform = "translateX(" + (+d.dataset.drift * (t * 30 - 20)) + "%)";
     });
     if (!M.on) return;
     if (M.heroText) M.heroText.style.transform = "translateY(" + (sy * -.18) + "px)";
