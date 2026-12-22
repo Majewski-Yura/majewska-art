@@ -23,6 +23,7 @@ url.searchParams.set('art','zolotoy-moment-lebedya');
         const link=e.target.closest('a');
         if (link && link.rel==='ar') {
           // Intercept at the native viewer boundary, without downloading a file.
+          window.launchCount=(window.launchCount||0)+1;
           window.quickLook={href:link.href, name:link.download, trusted:e.isTrusted};
           e.preventDefault();
         }
@@ -43,12 +44,14 @@ url.searchParams.set('art','zolotoy-moment-lebedya');
     await tap('#room .cam-open');
     await l('#life-copy').waitFor();
     assert(await l('#camera-preview').isHidden());
-    assert.equal(await p.evaluate(()=>window.requested),'x-safari-https://majewska-art.by/?art=zolotoy-moment-lebedya&ar=1');
+    const requested=await p.evaluate(()=>window.requested);
+    assert.equal(requested,'x-safari-https://majewska-art.by/?art=zolotoy-moment-lebedya&ar=1&quicklook=1');
     assert.match(await l('#life-instructions').textContent(),/Safari/);
     await tap('#life-back');
     await p.evaluate(()=>window.hasAR=true);
     await tap('.life-open');
     await l('#life-apple').waitFor();
+    assert.equal(await p.evaluate(()=>window.quickLook),undefined);
     const model = await l('#life-apple').evaluate(async a => {
       const blob = await (await fetch(a.href)).blob();
       const raw = await blob.arrayBuffer();
@@ -183,7 +186,36 @@ url.searchParams.set('art','zolotoy-moment-lebedya');
     await checkAppleTap('#sc-ar','zolotoy-moment-lebedya');
     await tap('#room .sw-next');
     await checkAppleTap('#sc-ar','shepot-listev');
+    // Follow the actual app link in a fresh simulated Safari page. Intercept
+    // the Quick Look request, just as if the native sheet had been dismissed.
+    await p.addInitScript(()=>{
+      window.iosUA='iPhone Version/18.0 Mobile Safari/605.1';
+      window.hasAR=true;
+    });
+    const handoff=new URL(url);
+    handoff.search=new URL(requested.slice('x-safari-'.length)).search;
+    handoff.searchParams.set('utm_source','test');
+    await p.goto(handoff.href,{waitUntil:'domcontentloaded'});
+    await l('#life-apple').waitFor();
+    const href=await l('#life-apple').getAttribute('href');
+    assert(href.endsWith('#allowsContentScaling=0'));
+    assert.deepEqual(await p.evaluate(()=>window.quickLook),{href,name:'zolotoy-moment-lebedya.usdz',trusted:false});
+    assert.equal(new URL(p.url()).search,'?art=zolotoy-moment-lebedya&utm_source=test');
+    await p.evaluate(()=>{
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('pageshow'));
+    });
+    assert.equal(await p.evaluate(()=>window.launchCount),1);
+    await tap('#life-apple');
+    assert.equal(await p.evaluate(()=>window.quickLook.trusted),true);
+    await p.reload({waitUntil:'domcontentloaded'});
+    await l('#art-viewer').waitFor();
+    assert(await l('#life-size').isHidden());
+    assert.equal(await p.evaluate(()=>window.quickLook),undefined);
+    await p.goto(url.href,{waitUntil:'domcontentloaded'});
+    await l('#life-apple').waitFor();
+    assert.equal(await p.evaluate(()=>window.quickLook),undefined,'copied links stay manual');
     assert.deepEqual(errors,[]);
-    console.log('Quick Look file, unsupported browser, simulated WebXR wall, metric size and lighting passed.');
+    console.log('Quick Look file, one-shot Safari handoff, manual fallback, unsupported browser, simulated WebXR wall, metric size and lighting passed.');
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

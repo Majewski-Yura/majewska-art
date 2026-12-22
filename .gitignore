@@ -20,3 +20,4 @@
 !scripts/check-wall-plane.cjs
 !scripts/check-camera.cjs
 !scripts/check-real-size.cjs
+!scripts/check-scroll-lines.cjs

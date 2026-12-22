@@ -2215,7 +2215,10 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var url = new URL(location.href);
     if (work && work.slug) url.searchParams.set("art", work.slug);
     else url.searchParams.delete("art");
-    if (url.searchParams.get("ar")==="1") url.searchParams.delete("ar");
+    if (url.searchParams.get("ar")==="1") {
+      url.searchParams.delete("ar");
+      url.searchParams.delete("quicklook");
+    }
     if (url.href !== location.href) {
       try { history.replaceState(history.state, "", url); } catch (e) { /* Some webviews restrict history. */ }
     }
@@ -2777,6 +2780,9 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
           el.appendChild(document.createTextNode(p));
         });
       });
+      if (M.driftFrame) cancelAnimationFrame(M.driftFrame);
+      M.driftFrame = 0;
+      M.drift = null;
       M.drifts = moving && !editing ? $$("[data-drift]", root) : [];
       $$(".signature-toggle", root).forEach(function (button) {
         button.hidden = !reduce || !intro;
@@ -4285,7 +4291,8 @@ def Xform "Root" (
     // A real link keeps the user's tap. Never try to switch apps on page load
     // or return from Safari. Both the app scheme and the handoff are optional.
     var safari=needsSafari(), href=scaleUrl(S.works[i]);
-    link.href=safari ? "x-safari-"+href : href;
+    // Only the AR button passes the launch request. Copied HTTPS links stay manual.
+    link.href=safari ? "x-safari-"+href+"&quicklook=1" : href;
     if (safari) { link.target="_blank"; link.rel="noopener noreferrer"; }
     link.setAttribute("aria-haspopup","dialog");
     link.onclick=function(e){
@@ -4366,7 +4373,7 @@ def Xform "Root" (
     link.setAttribute("aria-busy","true");
     link.onclick=function(e) {
       e.preventDefault();
-      openTrueScale(i,ready);
+      openTrueScale(i,{pendingModel:ready});
     };
     ready.then(function(blob) {
       if (state!==wallAR || !blob) return;
@@ -4382,7 +4389,7 @@ def Xform "Root" (
     return link;
   }
 
-  async function openTrueScale(i,pendingModel) {
+  async function openTrueScale(i,{pendingModel,autoQuickLook}={}) {
     var dlg=$("#life-size"),view=$("#life-picture"),work=S.works[i],d=dims(work);
     var native=$("#life-apple"),launch=$("#life-xr"),note=$("#life-instructions");
     var copy=$("#life-copy"),link=$("#life-url"),url=null,closed=false,session=null;
@@ -4444,9 +4451,11 @@ def Xform "Root" (
           note.textContent+=" Если AR не открылся, скопируйте ссылку и откройте её в Safari.";
           copy.hidden=false;
         }
-        // An early tap may still carry activation once the model is ready.
-        // Keep the explicit link if iOS needs another tap. Never auto-run on load.
-        if (pendingModel && !document.hidden && navigator.userActivation && navigator.userActivation.isActive) native.click();
+        // Safari may still require a native confirmation. Keep the real link
+        // available if the request is declined or blocked, without retrying.
+        if (autoQuickLook) note.textContent="Если iPhone попросит, подтвердите просмотр в AR. Если примерка не открылась, нажмите «Открыть в AR».";
+        var earlyTap=pendingModel && navigator.userActivation && navigator.userActivation.isActive;
+        if (!document.hidden && (autoQuickLook || earlyTap)) native.click();
       } else {
         var face=scaleFace(img,art,d);
         launch.hidden=false;
@@ -5569,14 +5578,42 @@ def Xform "Root" (
     } else targets.forEach(function (el) { el.classList.remove("pre"); });
     frame();
   }
+  // Both lines follow one scroll position. Ease between sparse scroll events
+  // without running the rest of the page's parallax work on each extra frame.
+  function placeLines(offset) {
+    M.drift = offset;
+    M.drifts.forEach(function (d) {
+      d.style.transform = "translate3d(" + (d.dataset.drift * offset) + "%,0,0)";
+    });
+  }
+  function easeLines(now) {
+    M.driftFrame = 0;
+    var gap = M.driftTarget - M.drift;
+    if (Math.abs(gap) < .002) return placeLines(M.driftTarget);
+    var dt = Math.min(32, now - M.driftTime);
+    M.driftTime = now;
+    placeLines(M.drift + gap * (1 - Math.exp(-dt / 85)));
+    M.driftFrame = requestAnimationFrame(easeLines);
+  }
+  function updateLineScroll(height, now) {
+    if (!M.drifts.length) return;
+    var r = M.drifts[0].parentNode.getBoundingClientRect();
+    var progress = (height - r.top) / (height + r.height);
+    M.driftTarget = Math.min(1, Math.max(0, progress)) * 30 - 20;
+    if (now == null || M.drift === null || progress <= 0 || progress >= 1) {
+      if (M.driftFrame) cancelAnimationFrame(M.driftFrame);
+      M.driftFrame = 0;
+      if (M.drift !== M.driftTarget) placeLines(M.driftTarget);
+    } else if (!M.driftFrame && M.drift !== M.driftTarget) {
+      M.driftTime = now;
+      M.driftFrame = requestAnimationFrame(easeLines);
+    }
+  }
   var ticking = false;
-  function frame() {
+  function frame(now) {
     ticking = false;
     var sy = window.scrollY, VH = window.innerHeight || 800;
-    M.drifts.forEach(function (d) {
-      var r = d.parentNode.getBoundingClientRect(), t = (VH - r.top) / (VH + r.height);
-      d.style.transform = "translateX(" + (+d.dataset.drift * (t * 30 - 20)) + "%)";
-    });
+    updateLineScroll(VH, now);
     if (!M.on) return;
     if (M.heroText) M.heroText.style.transform = "translateY(" + (sy * -.18) + "px)";
     if (M.heroFig) M.heroFig.style.transform = "translateY(" + (sy * .08) + "px)";
@@ -5636,7 +5673,12 @@ def Xform "Root" (
   if (window.majewskaIntro) window.majewskaIntro.contentReady(landingArt >= 0);
   if (landingArt >= 0) {
     openArtwork(landingArt, null, true);
-    if (landingParams.get("ar")==="1" && canOfferScale()) openTrueScale(landingArt);
+    if (landingParams.get("ar")==="1" && canOfferScale()) {
+      var nav = performance.getEntriesByType("navigation")[0];
+      var handoff = landingParams.get("quicklook")==="1" && isIPhone() && !needsSafari()
+        && window.top===window && (!nav || nav.type==="navigate");
+      openTrueScale(landingArt,{autoQuickLook:handoff});
+    }
   }
 
   // ---------- editor
