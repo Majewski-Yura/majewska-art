@@ -10,6 +10,8 @@ const ios=process.env.WEBKIT==='1';
     for(const width of ios?[390]:[1366,320,390]){
       const mobile=width<=760;
       const p=await browser.newPage({viewport:{width,height:width===320?568:844},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce'});
+      // Use a fixed official quote so these assertions do not depend on the calendar.
+      await p.addInitScript(()=>{Date.now=()=>Date.parse('2026-12-22T09:00:00Z');});
       const errors=[];
       p.on('pageerror',e=>errors.push(e.message));
       p.setDefaultTimeout(12000);
@@ -62,10 +64,13 @@ const ios=process.env.WEBKIT==='1';
         for(const work of [...works.filter(w=>w.status!=='archive'),...works.filter(w=>w.status==='archive')]){
           const link=new URL(q('#av-buy').href);
           const size=work.shape==='round'?'Ø '+work.w+' см':work.w+' × '+work.h+' см';
-          const cost=work.price+' BYN';
+          const rub=Math.round(Number(work.price)/3.6565)*100;
+          const cost=work.price+' BYN ≈ '+rub.toLocaleString('ru-RU')+' ₽';
           const text=link.searchParams.get('text');
           const row={slug:work.slug,title:q('#av-title').textContent===work.title,
             size:q('#av-size').textContent===size,price:q('#av-price').textContent===cost,
+            priceFits:rect('#av-price').right<rect(q('#art-viewer').classList.contains('desktop')?'#av-room':'#av-fav').left &&
+              q('#av-price').scrollWidth<=q('#av-price').clientWidth+1,
             buy:q('#av-buy').textContent===(work.status==='archive'?'Заказать':'Купить'),
             message:link.hostname==='t.me' && [work.title,size,cost].every(part=>text.includes(part)),
             whole:!previews || q('#av-media button').getAttribute('aria-pressed')==='true',
