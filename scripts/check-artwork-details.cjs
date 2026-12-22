@@ -38,7 +38,18 @@ const ios=process.env.WEBKIT==='1';
       const result=await p.evaluate(()=>{
         const q=s=>document.querySelector(s), rect=s=>q(s).getBoundingClientRect();
         const works=JSON.parse(q('#site-data').textContent).works;
+        const controls=()=>['#av-fav','#av-share','#av-close'].map(s=>[rect(s).x,rect(s).y]);
         const rows=[];
+        const placement=()=>{
+          const art=rect('#av-move'), rail=rect('#av-media'), next=rect('#av-next');
+          const icons=Array.from(document.querySelectorAll('#av-media button'),b=>b.getBoundingClientRect());
+          if(!q('#art-viewer').classList.contains('desktop')) return rail.top>=art.bottom &&
+            icons.every(r=>r.width===46 && r.top===icons[0].top);
+          return rail.left>art.right && rail.right<next.left && rail.top>=0 &&
+            rail.bottom<rect('#av-buy').top && Math.abs(rail.top+rail.height/2-art.top-art.height/2)<1 &&
+            icons.every((r,i)=>r.width>46 && Math.abs(r.width-r.height)<1 &&
+              r.left===icons[0].left && (!i || r.top>icons[i-1].bottom));
+        };
         for(const work of [...works.filter(w=>w.status!=='archive'),...works.filter(w=>w.status==='archive')]){
           const link=new URL(q('#av-buy').href);
           const size=work.shape==='round'?'Ø '+work.w+' см':work.w+' × '+work.h+' см';
@@ -49,22 +60,26 @@ const ios=process.env.WEBKIT==='1';
             buy:q('#av-buy').textContent===(work.status==='archive'?'Заказать':'Купить'),
             message:link.hostname==='t.me' && [work.title,size,cost].every(part=>text.includes(part)),
             whole:q('#av-media button').getAttribute('aria-pressed')==='true',
+            gallery:placement(),
             inside:rect('#av-buy').right<=innerWidth && rect('#av-buy').bottom<=innerHeight &&
               rect('#av-room').right<=rect('#av-wall').left && rect('#av-wall').right<=rect('#av-buy').left,
-            controls:['#av-fav','#av-share','#av-close'].map(s=>[rect(s).x,rect(s).y])};
+            controls:controls()};
           rows.push(row);
           q('#av-media button:nth-child(3)').click();
           row.detail=!!q('#av-move>.av-fragment');
+          row.detailGallery=placement();
+          row.detailControls=controls();
           q('#av-next').click();
         }
         return rows;
       });
-      for(const {controls,slug,...flags} of result){
+      for(const {controls,detailControls,slug,...flags} of result){
         for(const [key,value] of Object.entries(flags))assert(value,slug+' '+key+' '+width);
+        assert.deepEqual(controls,result[0].controls);
+        assert.deepEqual(detailControls,controls);
         if(!mobile){
-          assert.deepEqual(controls,result[0].controls);
           assert(controls[0][0]<controls[1][0] && controls[1][0]<width/2 && controls[2][0]>width/2);
-        }
+        } else assert(controls[0][0]<controls[1][0] && controls[1][0]<controls[2][0]);
       }
       assert.deepEqual(errors,[]);
       console.log(width,result.length,'artworks, purchase links, video, closeups and placement passed');

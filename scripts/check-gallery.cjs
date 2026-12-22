@@ -100,6 +100,23 @@ const ios=process.env.WEBKIT==='1';
         await q('#art-viewer.av-enter').waitFor({state:'detached'});
         assert.equal(await viewer.evaluate(el=>el.maxShift),0,selector+' moved during opening');
         assert.equal(await q('#av-title').textContent(),await q(selector+' img').getAttribute('alt'));
+        if(mobile && selector==='.work .ph'){
+          const title=await q('#av-title').textContent();
+          for(const dir of [1,-1]){
+            await press(dir>0?'#av-next':'#av-prev');
+            const state=await p.evaluate(()=>{
+              const picture=document.querySelector('#av-move').firstElementChild;
+              const motion=picture.getAnimations()[0].effect;
+              return {start:new DOMMatrix(motion.getKeyframes()[0].transform).m41,
+                width:document.querySelector('#av-stage').clientWidth,
+                caption:document.querySelector('.av-caption').getAnimations().length};
+            });
+            assert.equal(state.start,dir*state.width);
+            assert(state.caption>0);
+            await q('#av-stage .av-side').waitFor({state:'detached'});
+          }
+          assert.equal(await q('#av-title').textContent(),title);
+        }
         if(selector==='.work .ph') await press('#av-close');
         else await p.keyboard.press('Escape');
         assert(await viewer.evaluate(el=>el.classList.contains('av-exit')));
@@ -109,7 +126,9 @@ const ios=process.env.WEBKIT==='1';
       }
       if (!mobile) {
         const art=q('.work .ph > .pic');
+        await p.mouse.move(1,1);
         await center('.work .ph > .pic');
+        await p.waitForTimeout(650);
         await art.hover();
         const detail=q('.work-previews button');
         await detail.waitFor();
@@ -139,8 +158,9 @@ const ios=process.env.WEBKIT==='1';
       await q('#archive-list:not(.is-grid)').waitFor();
       assert(await p.evaluate(()=>document.querySelector('.about .par').getBoundingClientRect().top >=
         document.querySelector('#archive-list').getBoundingClientRect().bottom));
-      assert.equal(await p.locator('#faq summary').count(),9);
-      assert.equal(await p.locator('#faq summary svg[aria-hidden=true]').count(),9);
+      assert.equal(await p.locator('#faq summary').count(),8);
+      assert.equal(await p.locator('#faq summary svg[aria-hidden=true]').count(),8);
+      assert.doesNotMatch(await q('#faq-list').innerText(),/по моей фотографии/i);
       if (mobile) {
         assert(await p.locator('#faq summary, #faq summary svg').evaluateAll(nodes =>
           nodes.every(el => getComputedStyle(el).webkitTapHighlightColor === 'rgba(0, 0, 0, 0)')));
