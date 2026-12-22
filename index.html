@@ -769,7 +769,9 @@ dialog.art-viewer.desktop{
   .art-viewer .av-zoom { --from:0 54px }
   .art-viewer #av-room { --from:-32px 76px }
   .art-viewer #av-wall { --from:32px 76px }
-  dialog.art-viewer:is(.av-enter,.av-exit) { background:transparent }
+  /* The autofocus button enters from offscreen. WebKit otherwise scrolls the
+     whole dialog to reveal it, then snaps the picture back to the centre. */
+  dialog.art-viewer:is(.av-enter,.av-exit) { background:transparent;overflow:clip }
   dialog.art-viewer:is(.av-enter,.av-exit) .av-stage { overflow:visible }
   .av-enter::backdrop { animation:avFade .4s ease-out both }
   .av-exit::backdrop { animation:avOut .32s .06s ease-in both }

@@ -63,11 +63,24 @@ const ios=process.env.WEBKIT==='1';
         await q(selector).locator('img').evaluate(n=>n.decode());
         await p.waitForTimeout(550);
         await checkHover(selector);
+        // Focus follows the close button. It must not pull the dialog sideways
+        // while the button slides into view, even on the very first frame.
+        await viewer.evaluate(el=>{
+          el.addEventListener('focusin',()=>{
+            el.maxShift=0;
+            function sample() {
+              el.maxShift=Math.max(el.maxShift,Math.abs(el.scrollLeft),Math.abs(el.scrollTop));
+              if(el.classList.contains('av-enter')) requestAnimationFrame(sample);
+            }
+            requestAnimationFrame(sample);
+          },{once:true});
+        });
         await press(selector);
         await viewer.waitFor();
         assert(await viewer.evaluate(el=>el.classList.contains('av-enter')));
         assert(await q('#av-prev').evaluate(el=>getComputedStyle(el).animationName==='avControls'));
         await q('#art-viewer.av-enter').waitFor({state:'detached'});
+        assert.equal(await viewer.evaluate(el=>el.maxShift),0,selector+' moved during opening');
         assert.equal(await q('#av-title').textContent(),await q(selector+' img').getAttribute('alt'));
         if(selector==='.work .ph') await press('#av-close');
         else await p.keyboard.press('Escape');
