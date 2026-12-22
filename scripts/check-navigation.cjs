@@ -33,6 +33,14 @@ const scene = path.resolve(__dirname,'../interiors/bed-wall.jpg');
         assert.equal(jpeg.readUInt16BE(),0xffd8);
         assert(jpeg.length>10000);
       };
+      const checkNote=async prefix=>{
+        const note=q('#'+prefix+'-order-note');
+        assert.equal(await note.textContent(),'Откроется Telegram с готовым сообщением');
+        const rect=await note.boundingBox();
+        const buy=await q(prefix==='av'?'#av-buy':'#sc-cta').boundingBox();
+        assert(rect && rect.y>=buy.y+buy.height-1 && rect.y+rect.height<=height+1 && rect.x>=0 && rect.x+rect.width<=width+1,
+          JSON.stringify({prefix,width,height,rect,buy}));
+      };
       const checkControls=async name=>{
         await p.evaluate(()=>document.fonts.ready);
         const read=()=>p.evaluate(()=>{
@@ -45,6 +53,13 @@ const scene = path.resolve(__dirname,'../interiors/bed-wall.jpg');
               r.left>=dlg.left-1 && r.right<=Math.min(dlg.right,innerWidth)+1 && r.height>=40,y:r.y};
           });
         });
+        await checkNote('sc');
+        if(name==='wall'){
+          assert(await q('#sc-title').evaluate(el=>{
+            const bounds=el.parentElement.getBoundingClientRect(), r=el.getBoundingClientRect();
+            return r.top>=bounds.top-1 && r.bottom<=bounds.bottom+1;
+          }), 'title clipped after loading a wall photo');
+        }
         const before=await read();
         await snap(name);
         assert(before.every(v=>v.active&&v.inside),JSON.stringify({width,height,name,before}));
@@ -58,11 +73,23 @@ const scene = path.resolve(__dirname,'../interiors/bed-wall.jpg');
         await p.goto(start,{waitUntil:'domcontentloaded'});
         await q('#site-preloader').waitFor({state:'detached'});
         assert.equal(await p.locator('figure[data-art-index] a.art-title-link').count(),25);
+        const contrast=await q('.work .try').evaluate(el=>{
+          const luminance=value=>{
+            const [r,g,b]=value.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>x/255)
+              .map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+            return .2126*r+.7152*g+.0722*b+.05;
+          };
+          const a=luminance(getComputedStyle(el).color);
+          const b=luminance(getComputedStyle(document.body).backgroundColor);
+          return Math.max(a,b)/Math.min(a,b);
+        });
+        assert(contrast>=4.5,'catalogue contrast '+contrast);
         const first='.work .art-title-link';
         await q(first).evaluate(el=>el.scrollIntoView({block:'center'}));
         const top=await p.evaluate(()=>scrollY);
         await press(first);
         await wait('#art-viewer[open]');
+        assert(await q('#av-all').isHidden());
         await press('#av-next');
         await p.waitForURL(/art=zolotoy-moment-lebedya/);
         await p.goBack();
@@ -97,14 +124,38 @@ const scene = path.resolve(__dirname,'../interiors/bed-wall.jpg');
         await p.goBack();
         await hidden();
         assert.equal(p.url(),start);
+        await p.goto(new URL('?utm_source=gallery-test&art=lebedi',base).href,{waitUntil:'domcontentloaded'});
+        await wait('#av-all');
+        await press('#av-next');
+        await press('#av-all');
+        await hidden();
+        await p.waitForURL(start+'#works');
+        assert(await q('#works .head h2').evaluate(el=>el.getBoundingClientRect().top>=0 &&
+          el.getBoundingClientRect().bottom<innerHeight && document.activeElement===el));
+        await press('.work .art-title-link');
+        await wait('#art-viewer[open]');
+        assert(await q('#av-all').isHidden());
+        await p.goBack();
+        await hidden();
+        assert.equal(p.url(),start+'#works');
         // An incoming artwork URL must not insert a synthetic catalogue visit.
         await p.goto(new URL('?art=lebedi',base).href,{waitUntil:'domcontentloaded'});
         await wait('#art-viewer[open]');
         await p.goBack({waitUntil:'domcontentloaded'});
-        assert.equal(p.url(),start);
+        assert.equal(p.url(),start+'#works');
       }
       const direct=new URL('?art=tsvetochnaya-kolybel',base);
       await p.goto(direct.href,{waitUntil:'domcontentloaded'});
+      await wait('#av-all');
+      await q('#av-move img').evaluate(img=>img.decode());
+      await p.evaluate(()=>document.fonts.ready);
+      await q('#art-viewer.av-enter').waitFor({state:'detached'});
+      await checkNote('av');
+      assert(await q('#av-all').evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('a')===el;
+      }));
+      await snap('viewer');
       await press('#av-room');
       await q('#room .photo').evaluate(img=>img.decode());
       assert.equal(await q('#sc-cta').textContent(),'Купить');
@@ -115,10 +166,18 @@ const scene = path.resolve(__dirname,'../interiors/bed-wall.jpg');
       await q('.upload input').setInputFiles(scene);
       await wait('#room .wallimg');
       await q('#room .wallimg').evaluate(img=>img.decode());
+      assert(await q('#sc-scale-hint').isVisible());
       await checkControls('wall');
       if(width===1168 || width===390)await downloadPreview();
       if(!touch){
+        assert(await q('#sc-ry').isHidden());
+        await press('#sc-persp summary');
+        await checkControls('expanded');
         await q('#sc-ry').press('ArrowRight');
+        assert.equal(await q('#sc-ry').inputValue(),'1');
+        await press('#sc-persp summary');
+        assert(await q('#sc-ry').isHidden());
+        await press('#sc-persp summary');
         assert.equal(await q('#sc-ry').inputValue(),'1');
         await press('#sc-reset');
         assert.equal(await q('#sc-ry').inputValue(),'0');

@@ -33,6 +33,7 @@ const path = require('node:path');
     assert(await p.locator('#measure-apply').isDisabled(), 'incomplete dimensions');
     await p.locator('#plane-height').fill('210');
     await tap('#measure-apply');
+    assert(await p.locator('#sc-scale-hint').isHidden());
     const scene = await p.locator('.wall-scene').boundingBox();
     // Independently invert the test trapezoid. Check actual CSS, including
     // perspective division, against all four catalog corners in centimetres.
@@ -72,6 +73,7 @@ const path = require('node:path');
     await tap('#sc-plane');
     await tap('#plane-off');
     assert(await p.locator('#sc-measure').isVisible());
+    assert(await p.locator('#sc-scale-hint').isVisible());
     assert.equal(await p.locator('#scale.on-plane').count(), 0);
     console.log('Wall projection, physical dimensions, drag, painting change, cancel and reset passed.');
 

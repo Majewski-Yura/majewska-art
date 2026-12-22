@@ -55,17 +55,17 @@ try {
 @property --bg { syntax: "<color>"; inherits: true; initial-value: #F5F2EE; }
 @property --soft { syntax: "<color>"; inherits: true; initial-value: #ECE6DF; }
 @property --ink { syntax: "<color>"; inherits: true; initial-value: #2B2622; }
-@property --muted { syntax: "<color>"; inherits: true; initial-value: #8C827A; }
+@property --muted { syntax: "<color>"; inherits: true; initial-value: #70665F; }
 @property --gold { syntax: "<color>"; inherits: true; initial-value: #B0915E; }
 @property --line { syntax: "<color>"; inherits: true; initial-value: rgba(43,38,34,.12); }
 @property --surface { syntax: "<color>"; inherits: true; initial-value: #fff; }
 @property --review-text { syntax: "<color>"; inherits: true; initial-value: #272727; }
-@property --review-label { syntax: "<color>"; inherits: true; initial-value: #777573; }
+@property --review-label { syntax: "<color>"; inherits: true; initial-value: #70665F; }
 :root {
   --bg: #F5F2EE;        /* pearl, soft warm white */
   --soft: #ECE6DF;      /* quiet panels */
   --ink: #2B2622;
-  --muted: #8C827A;
+  --muted: #70665F;
   --gold: #B0915E;      /* the gold of her backgrounds */
   --line: rgba(43,38,34,.12);
   --f-display: "Cormorant Garamond", Georgia, serif;
@@ -349,7 +349,7 @@ html:has(#try-player[open]) { overflow:hidden }
 .arc .link { font-size: 11px; gap: 6px; }
 .arc .try { font-size: 11px; }
 .work .try, .arc .try { background: none; border: 0; padding: 0 0 4px; font: 400 12px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); cursor: pointer; border-bottom: 1px dashed var(--line); transition: color .3s, border-color .3s; }
-.work .try:hover, .arc .try:hover { color: var(--gold); border-color: var(--gold); }
+.work .try:is(:hover,:focus-visible), .arc .try:is(:hover,:focus-visible) { color: var(--ink); border-color: var(--gold); }
 .note:empty { display: none; }
 .note:empty { display: none; }
 .note { margin-top: 72px; font-size: 12px; color: var(--muted); }
@@ -774,6 +774,7 @@ dialog.art-viewer::backdrop{background:var(--bg)}
 .av-zoom button{background:var(--control,#eae4dd);font-size:24px}
 .av-zoom #av-reset{font-size:13px;border-radius:8px;min-width:68px}
 .av-zoom button:disabled{opacity:.38;cursor:default}
+.av-footer{min-width:0;display:grid;gap:6px}
 .av-actions{display:grid;grid-template-columns:1fr 1.4fr .88fr;gap:6px}
 .av-actions>:is(button,a){display:flex;align-items:center;justify-content:center;font:500 13px/1.2 var(--f-body);text-align:center;text-wrap:balance;min-height:48px;border:1px solid var(--muted);background:transparent;color:var(--ink);border-radius:24px;padding:6px;cursor:pointer}
 #av-buy{background:var(--gold);border-color:transparent;color:var(--on-gold,#201a11);text-decoration:none;white-space:nowrap}
@@ -803,7 +804,7 @@ dialog.art-viewer::backdrop{background:var(--bg)}
 dialog.art-viewer.desktop{
   --edge:clamp(16px,3vw,56px);
   grid-template-rows:minmax(0,1fr) auto;gap:8px;
-  padding:14px calc(var(--edge) + 52px) 20px;background:transparent;
+  padding:14px calc(var(--edge) + 52px) 12px;background:transparent;
 }
 .art-viewer.desktop::backdrop{
   background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
@@ -812,6 +813,27 @@ dialog.art-viewer.desktop{
 .desktop .av-head{position:absolute;top:20px;inset-inline:var(--edge);z-index:2;pointer-events:none}
 .desktop .av-head button{pointer-events:auto}
 .desktop #av-close{margin-left:auto}
+#av-all {
+  display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;
+  border-radius:22px;color:var(--ink);background:var(--control,#eae4dd);pointer-events:auto;
+  font:500 12px/1.2 var(--f-body);white-space:nowrap;text-decoration:none;
+}
+#av-all:is(:hover,:focus-visible){color:var(--bg);background:var(--ink)}
+.desktop #av-all {position:absolute;top:53px;left:0;width:112px}
+.art-viewer:not(.desktop) .av-head:has(#av-all:not([hidden])) {
+  grid-template-rows:44px auto;row-gap:5px;
+}
+.art-viewer:not(.desktop) .av-head:has(#av-all:not([hidden])) .av-caption {grid-area:1/1/3/2}
+.art-viewer:not(.desktop) .av-head:has(#av-all:not([hidden])) button {margin-top:0}
+.art-viewer:not(.desktop) #av-all {grid-column:2/-1;grid-row:2;align-self:start}
+@media(min-width:600px) and (max-height:500px){
+  .art-viewer:not(.desktop) .av-head:has(#av-all:not([hidden])) {
+    grid-template-columns:minmax(0,1fr) 110px repeat(3,44px);grid-template-rows:auto;
+  }
+  .art-viewer:not(.desktop) .av-head:has(#av-all:not([hidden])) .av-caption {grid-area:1/1}
+  .art-viewer:not(.desktop) .av-head:has(#av-all:not([hidden])) button {grid-column:auto;align-self:center}
+  .art-viewer:not(.desktop) #av-all {grid-column:2;grid-row:1;align-self:center}
+}
 .desktop .av-stage{
   --thumb-size:clamp(56px,min(7.6vw,14vh),116px);
   --thumb-gap:clamp(14px,1.8vw,36px);
@@ -876,7 +898,9 @@ dialog.art-viewer.desktop{
 .desktop .av-step{position:absolute;top:50%;transform:translateY(-50%);z-index:2}
 .desktop #av-prev{left:var(--edge)}
 .desktop #av-next{right:var(--edge)}
-.desktop .av-actions{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1vw,12px);margin-inline:-52px}
+.desktop .av-footer{justify-self:center;margin-inline:-52px}
+.desktop .av-actions{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1vw,12px)}
+.desktop #av-order-note{text-align:right}
 .desktop #av-media{
   position:absolute;z-index:1;top:50%;transform:translateY(-50%);
   left:calc(50% + var(--art-half,0px) + var(--thumb-gap));
@@ -918,12 +942,13 @@ dialog.art-viewer.desktop{
   /* Translate independently of the transforms used for centring the arrows. */
   .art-viewer #av-prev { --from:-76px 0 }
   .art-viewer #av-next { --from:76px 0 }
-  .art-viewer #av-fav { --from:-32px -56px }
+  .art-viewer :is(#av-fav,#av-all) { --from:-32px -56px }
   .art-viewer :is(#av-share,#av-close) { --from:32px -56px }
   .desktop #av-share { --from:-32px -56px }
   .art-viewer .av-caption { --from:0 -56px }
   .art-viewer.desktop .av-caption { --from:-32px 76px }
   .art-viewer #av-buy { --from:44px 76px }
+  .art-viewer #av-order-note { --from:0 76px }
   .art-viewer .av-zoom { --from:0 54px }
   .art-viewer #av-room { --from:-32px 76px }
   .art-viewer #av-wall { --from:32px 76px }
@@ -933,12 +958,12 @@ dialog.art-viewer.desktop{
   dialog.art-viewer:is(.av-enter,.av-exit) .av-stage { overflow:visible }
   .av-enter::backdrop { animation:avFade .4s ease-out both }
   .av-exit::backdrop { animation:avOut .32s .06s ease-in both }
-  .av-enter :is(.av-head>*,.av-step,.av-zoom,.av-actions>*,#av-media) {
+  .av-enter :is(.av-head>*,.av-step,.av-zoom,.av-actions>*,#av-order-note,#av-media) {
     animation:avControls .36s .09s cubic-bezier(.18,.78,.26,1) both;
   }
   .av-enter :is(.av-step,.av-zoom) { animation-delay:.14s }
   .av-enter .av-actions>* { animation-delay:.18s }
-  .av-exit :is(.av-head>*,.av-step,.av-zoom,.av-actions>*,#av-media) {
+  .av-exit :is(.av-head>*,.av-step,.av-zoom,.av-actions>*,#av-order-note,#av-media) {
     animation:avControlsOut .23s ease-in both;
   }
   .av-exit { pointer-events:none }
@@ -1100,7 +1125,7 @@ html:has(#favorites[open]){overflow:hidden}
   .scale.wall-ready.comparing #sc-title{min-height:2.1em}
 }
 @media (max-width:567px) {
-  dialog.scale.wall-ready.comparing{--wall-photo-budget:min(52dvh,max(140px,calc(var(--wall-dialog-h) - 370px)))}
+  dialog.scale.wall-ready.comparing{--wall-photo-budget:min(52dvh,max(140px,calc(var(--wall-dialog-h) - 416px)))}
 }
 @media (min-width:761px) and (min-height:541px), (min-width:761px) and (pointer:fine) {
   .scale.comparing .sc-preview{align-self:center}
@@ -1411,7 +1436,7 @@ html:has(#favorites[open]){overflow:hidden}
       <div class="head">
         <div>
           <p class="label" data-t="worksLabel"></p>
-          <h2 style="margin-top: 18px" data-rich="worksTitle" data-split></h2>
+          <h2 tabindex="-1" style="margin-top: 18px" data-rich="worksTitle" data-split></h2>
         </div>
         <p data-t="worksSide"></p>
       </div>
@@ -1584,6 +1609,13 @@ html:has(#favorites[open]){overflow:hidden}
       <h2 id="av-title"></h2>
       <div class="av-meta"><span id="av-size"></span><strong id="av-price"></strong></div>
     </div>
+    <a id="av-all" href="./#works" hidden>
+      <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4">
+        <rect x="1" y="1" width="5.3" height="5.3" rx="1"/><rect x="9.7" y="1" width="5.3" height="5.3" rx="1"/>
+        <rect x="1" y="9.7" width="5.3" height="5.3" rx="1"/><rect x="9.7" y="9.7" width="5.3" height="5.3" rx="1"/>
+      </svg>
+      Все картины
+    </a>
     <button type="button" id="av-close" autofocus aria-label="Закрыть просмотр">×</button>
   </header>
   <div id="av-stage" class="av-stage" aria-label="Картина. Листайте влево и вправо одним пальцем. Увеличьте двумя пальцами или кнопками.">
@@ -1603,10 +1635,13 @@ html:has(#favorites[open]){overflow:hidden}
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
     </button>
   </div>
-  <div class="av-actions">
-    <button type="button" id="av-room">В интерьере</button>
-    <button type="button" id="av-wall">Примерить на своей стене</button>
-    <a id="av-buy" target="_blank" rel="noopener"></a>
+  <div class="av-footer">
+    <div class="av-actions">
+      <button type="button" id="av-room">В интерьере</button>
+      <button type="button" id="av-wall">Примерить на своей стене</button>
+      <a id="av-buy" target="_blank" rel="noopener" aria-describedby="av-order-note"></a>
+    </div>
+    <p class="order-note" id="av-order-note">Откроется Telegram с готовым сообщением</p>
   </div>
 </dialog>
 <dialog class="scale" id="scale" aria-labelledby="sc-title">
@@ -1633,6 +1668,7 @@ html:has(#favorites[open]){overflow:hidden}
       <p class="hint" id="sc-hint"></p>
       <p id="sc-mobile-hint" role="status">Перетащите картину пальцем.</p>
       <div id="sc-calibrate" hidden>
+      <p id="sc-scale-hint" role="status" hidden></p>
       <button type="button" id="sc-plane" aria-haspopup="dialog" aria-controls="wall-measure">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l14 2v12L5 20z M12 5v14M5 12h14"/><g fill="currentColor" stroke="none"><circle cx="5" cy="4" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><circle cx="5" cy="20" r="2"/></g></svg>
         <span>Перспектива</span>
@@ -1648,14 +1684,22 @@ html:has(#favorites[open]){overflow:hidden}
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
         Подстроить под освещение
       </button>
-      <div class="persp" id="sc-persp">
-        <label class="sizer"><span>Перспектива: стена слева или справа</span><input type="range" id="sc-ry" min="-60" max="60" step="1"></label>
-        <label class="sizer"><span>Перспектива: снимали сверху или снизу</span><input type="range" id="sc-rx" min="-35" max="35" step="1"></label>
-        <label class="sizer"><span>Наклон картины</span><input type="range" id="sc-rz" min="-15" max="15" step="0.5"></label>
-        <button type="button" class="mode" id="sc-reset">
-          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6"/><path d="M3.5 10a8.6 8.6 0 1 1 .9 7"/></svg>
-          Сбросить перспективу</button>
-      </div>
+      <details id="sc-persp">
+        <summary>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>
+          </svg>
+          Перспектива вручную
+        </summary>
+        <div class="persp">
+          <label class="sizer"><span>Перспектива: стена слева или справа</span><input type="range" id="sc-ry" min="-60" max="60" step="1"></label>
+          <label class="sizer"><span>Перспектива: снимали сверху или снизу</span><input type="range" id="sc-rx" min="-35" max="35" step="1"></label>
+          <label class="sizer"><span>Наклон картины</span><input type="range" id="sc-rz" min="-15" max="15" step="0.5"></label>
+          <button type="button" class="mode" id="sc-reset">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6"/><path d="M3.5 10a8.6 8.6 0 1 1 .9 7"/></svg>
+            Сбросить перспективу</button>
+        </div>
+      </details>
       <div id="sc-swap" role="group" aria-label="Способ примерки" hidden>
         <button type="button" id="sc-camera" class="cam-open" aria-controls="camera-preview" aria-haspopup="dialog" aria-label="Примерить через камеру" title="Примерить через камеру">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 5.2-3.2a.5.5 0 0 1 .8.4v9.6a.5.5 0 0 1-.8.4L16 14"/></svg>
@@ -1668,7 +1712,8 @@ html:has(#favorites[open]){overflow:hidden}
       </div>
       <div class="sc-actions">
         <button type="button" class="mode" id="sc-download" hidden>Скачать фото</button>
-        <a class="link" id="sc-cta" target="_blank" rel="noopener"></a>
+        <a class="link" id="sc-cta" target="_blank" rel="noopener" aria-describedby="sc-order-note"></a>
+        <p class="order-note" id="sc-order-note">Откроется Telegram с готовым сообщением</p>
       </div>
     </div>
   </div>
@@ -1923,7 +1968,7 @@ html:has(#favorites[open]){overflow:hidden}
 #reviews .rv-avatar::before {content:"";position:absolute;inset:-6px;background:radial-gradient(ellipse at 47% 34%,#d7ad90 0 22%,transparent 29%),radial-gradient(ellipse at 50% 90%,#89776e 0 42%,transparent 52%),linear-gradient(120deg,#bab7a7,#d5c6be);filter:blur(6px);transform:scale(1.1)}
 #reviews .reviews figure[data-avatar="1"] .rv-avatar::before {background:radial-gradient(ellipse at 43% 34%,#c5aa95 0 24%,transparent 31%),radial-gradient(ellipse at 60% 90%,#777f80 0 40%,transparent 51%),#c9c9be}
 #reviews .reviews figure[data-avatar="2"] .rv-avatar::before {background:radial-gradient(ellipse at 53% 30%,#d4b5a5 0 23%,transparent 32%),radial-gradient(ellipse at 45% 90%,#968f9d 0 40%,transparent 53%),#d6cebf}
-#reviews .rv-anon {font:500 13px/1.4 var(--f-body);color:var(--review-label,#777573)}
+#reviews .rv-anon {font:500 13px/1.4 var(--f-body);color:var(--review-label,#70665F)}
 #reviews .reviews blockquote {font-family:var(--f-body);font-size:clamp(16px,1.2vw,19px);line-height:1.63;font-weight:400;letter-spacing:0;white-space:pre-line;overflow-wrap:anywhere;color:var(--review-text,#272727);background:var(--surface,#fff);border-radius:5px 18px 18px 18px;margin:0;padding:17px 20px;width:100%;box-sizing:border-box}
 #reviews .reviews:focus-visible,#reviews .rv-controls button:focus-visible {outline:2px solid #a58b59;outline-offset:3px}
 @media(max-width:720px){
@@ -2095,7 +2140,23 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 <style id="wall-measure-css">
 #sc-calibrate { grid-area:measure; display:grid; gap:7px; }
 #sc-fit-note { color:var(--err); font-size:12px; grid-column:1/-1; }
-.scale.wall-ready.on-plane #sc-persp { display:none; }
+#sc-scale-hint {
+  grid-column:1/-1;margin:0;color:var(--ink);padding-left:10px;border-left:2px solid var(--gold);
+  font:400 12px/1.45 var(--f-body);
+}
+#sc-persp summary {
+  display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 12px;
+  border:1px solid var(--line);border-radius:7px;cursor:pointer;list-style:none;
+  font:500 13px/1.3 var(--f-body);color:var(--ink);
+}
+#sc-persp summary::-webkit-details-marker {display:none}
+#sc-persp summary::after {
+  content:"";width:7px;height:7px;margin-left:auto;border:solid currentColor;
+  border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg);
+}
+#sc-persp[open] summary::after {transform:translateY(2px) rotate(225deg)}
+#sc-persp[open] summary,#sc-persp summary:hover {border-color:var(--gold)}
+#sc-persp .persp {padding-top:10px}
 #sc-calibrate button {
   display:flex; align-items:center; gap:9px; min-height:40px;
   border:1px solid var(--line); border-radius:7px; background:var(--soft); color:var(--ink);
@@ -2207,8 +2268,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     --wall-dialog-h:calc(100vh - 32px);
     --wall-dialog-h:calc(100dvh - max(16px,env(safe-area-inset-top)) - max(16px,env(safe-area-inset-bottom)));
     /* Reserve space for the tools, even when the title wraps on a narrow phone. */
-    --wall-photo-budget:min(52vh,max(140px,calc(var(--wall-dialog-h) - 316px)));
-    --wall-photo-budget:min(52dvh,max(140px,calc(var(--wall-dialog-h) - 316px)));
+    --wall-photo-budget:min(52vh,max(140px,calc(var(--wall-dialog-h) - 362px)));
+    --wall-photo-budget:min(52dvh,max(140px,calc(var(--wall-dialog-h) - 362px)));
     position:fixed;inset:max(16px,env(safe-area-inset-top)) 0 max(16px,env(safe-area-inset-bottom));margin:auto;
     width:calc(100% - 32px);max-width:1120px;height:fit-content;max-height:var(--wall-dialog-h);
     border:0;padding:0;overflow:hidden;overscroll-behavior:contain;background:var(--bg);
@@ -2231,7 +2292,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   .scale.wall-ready .info{flex:1 1 auto;min-height:0;max-height:min(55dvh,440px);overflow:auto;overscroll-behavior:contain;padding:0 12px;gap:7px;line-height:1.25}
   .scale.wall-ready #sc-title{font-size:clamp(22px,6vw,30px)}
   .scale.wall-ready #sc-spec{font-size:11px}
-  .scale.wall-ready #sc-hint{font-size:11px;margin:0}
+  .scale.wall-ready #sc-scale-hint{line-height:1.35}
   .scale.wall-ready #sc-hint{display:none}
   .scale.wall-ready .info{grid-template-areas:"title state" "spec spec" "hint hint" "measure measure" "size size" "light swap";gap:5px 8px}
   .scale:not(.only-upload) .sc-actions{display:flex;min-width:0;gap:7px;margin:0;flex-wrap:nowrap}
@@ -2255,7 +2316,13 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   .scale.wall-ready .info{max-height:none;padding-top:10px}
   .scale.wall-ready #sc-title{font-size:clamp(20px,3.5vw,26px);line-height:1.05;padding-right:66px}
   .scale.wall-ready #sc-calibrate button{gap:5px;padding-inline:6px}
-  @media(max-height:345px){.scale.wall-ready .info{row-gap:3px}}
+  @media(max-height:360px){
+    .scale.wall-ready .info{row-gap:2px;padding-top:6px}
+    .scale.wall-ready #sc-calibrate{gap:4px}
+    .scale.wall-ready #sc-sizer{min-height:27px}
+    .scale.wall-ready #sc-scale-hint{font-size:11px;line-height:1.25}
+    .scale.wall-ready .info:has(#sc-scale-hint:not([hidden])):has(#sc-light[aria-pressed=false]) #sc-mobile-hint{display:none}
+  }
   .scale.wall-ready .sc-actions{padding-bottom:10px}
 }
 /* Identical switching controls attached to the bottom of each actual photo. */
@@ -2385,7 +2452,13 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   --fit-h:calc(100dvh - max(16px,env(safe-area-inset-top)) - max(16px,env(safe-area-inset-bottom)));
   overscroll-behavior:contain;
 }
-#scale .sc-actions {flex:none;align-items:stretch;flex-wrap:nowrap}
+.order-note {
+  margin:0;color:var(--muted);font:400 12px/1.35 var(--f-body);text-align:center;
+  letter-spacing:0;text-wrap:balance;
+}
+#scale .sc-actions {flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;row-gap:6px}
+#sc-order-note,#sc-download[hidden] + #sc-cta {grid-column:1/-1}
+@media(max-width:370px),(max-height:440px){.order-note{font-size:11px}}
 #scale .sc-actions :is(#sc-cta,#sc-download) {
   display:flex;align-items:center;justify-content:center;flex:1 1 0;min-width:0;
   min-height:44px;margin:0;padding:9px 6px;align-self:stretch;border-radius:9px;
@@ -2914,13 +2987,14 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   // One extra history entry per visit from the catalogue, shared by all swipes and previews.
   // Keep incoming campaign parameters in the browser, but never copy them.
   var viewingArt = false;
-  function setArtAddress(work) {
+  function setArtAddress(work, toCatalogue) {
     var entering = !viewingArt && !!work;
     viewingArt = !!work;
     document.title = work ? work.title + " · " + sizeText(work) + " — " + S.brand : S.siteTitle;
     var url = new URL(location.href);
     if (work && work.slug) url.searchParams.set("art", work.slug);
     else url.searchParams.delete("art");
+    if (toCatalogue) url.hash = "works";
     // Legacy AR links now open only the requested artwork.
     if (url.searchParams.get("ar")==="1") {
       url.searchParams.delete("ar");
@@ -2936,7 +3010,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       }
     } catch (e) { /* Some webviews restrict history. The close button still works. */ }
   }
-  function leaveArtwork(i) {
+  function leaveArtwork(i, toCatalogue) {
     if (!viewingArt || $("#art-viewer").open || $("#scale").open) return;
     if (history.state && history.state.majewskaViewer) {
       // A close button or Escape should also consume the entry created by opening.
@@ -2946,9 +3020,15 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       history.back();
       return;
     }
-    setArtAddress(null);
+    setArtAddress(null, toCatalogue);
     if (landingArt < 0) return;
     landingArt = -1;
+    if (toCatalogue) {
+      var catalogue = $("#works", root);
+      $("h2", catalogue).focus({preventScroll:true});
+      catalogue.scrollIntoView({behavior:"instant", block:"start"});
+      return;
+    }
     var card = $('[data-art-index="' + i + '"]', root);
     if (card) {
       $(".ph", card).focus({preventScroll:true});
@@ -3089,7 +3169,22 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     share.id = "av-share";
     var heart=heartButton(S.works[i]);
     heart.id="av-fav";
-    $("#av-close").before(heart,share);
+    var all = $("#av-all"), toCatalogue = false;
+    all.before(heart,share);
+    all.hidden = landingArt < 0 || !!(history.state && history.state.majewskaViewer);
+    if (!all.hidden) {
+      var catalogue = new URL(location.href);
+      catalogue.searchParams.delete("art");
+      catalogue.hash = "works";
+      all.href = catalogue.href;
+    }
+    all.onclick = function (e) {
+      if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      if (closing) return;
+      toCatalogue = true;
+      closeViewer();
+    };
     var frame, z = 1, x = 0, y = 0, bw = 0, bh = 0, pts = new Map(), observer;
     var available = [], archived = [];
     S.works.forEach(function (w, index) {
@@ -3467,7 +3562,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       if (observer) observer.disconnect();
       window.removeEventListener("resize", fit);
       share.remove(); heart.remove();
-      leaveArtwork(i);
+      leaveArtwork(i, toCatalogue);
     };
     showWork(i);
     dlg.showModal(); fit();
@@ -4133,6 +4228,12 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       dlg.addEventListener("animationend", finish);
       timer = setTimeout(finish, 350);
     }
+    $("#sc-persp", root).ontoggle = function () {
+      if (!this.open || !dlg.open) return;
+      // Reveal the expanded sliders within the settings pane, leaving the photo in place.
+      var pane = this.parentElement, area = pane.getBoundingClientRect(), box = this.getBoundingClientRect();
+      pane.scrollTop += Math.max(0, Math.min(box.top - area.top, box.bottom - area.bottom + 4));
+    };
     $("#sc-close", root).onclick = closeScale;
     dlg.addEventListener("click", function (e) { if (e.target === dlg) closeScale(); });
     dlg.addEventListener("cancel", function (e) { e.preventDefault(); closeScale(); });
@@ -4437,8 +4538,16 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       : (p ? "По 4 точкам" : "Перспектива");
     planeButton.classList.toggle("suggested",WALL.detection==="review");
     planeButton.classList.toggle("active", !!p);
+    var measured=automaticWidth(d), hint=$("#sc-scale-hint");
+    hint.hidden=measured>0;
+    if (!measured) {
+      var scaleMessage=byWall || ref
+        ? "Размер задан вручную. Можно вернуться к рассчитанному масштабу."
+        : "Размер пока условный. Для масштаба укажите ширину дивана или кровати.";
+      if (hint.textContent!==scaleMessage) hint.textContent=scaleMessage;
+    }
     var note=$("#sc-fit-note");
-    note.hidden=!p || automaticWidth(d)<=wallWidthLimit(d)+1e-6;
+    note.hidden=!p || measured<=wallWidthLimit(d)+1e-6;
     var slider=$("#sc-size");
     slider.min=Math.min(p ? 1 : 4,WALL.size);
     slider.max=p ? wallWidthLimit(d) : Math.max(90,WALL.size);
@@ -5629,6 +5738,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       if (WALL.src) URL.revokeObjectURL(WALL.src);
       WALL.src=url; WALL.scroll=null; WALL.ratio=probe.naturalWidth/probe.naturalHeight || 1.38;
       WALL.reference=null; WALL.plane=null; WALL.pose=null; WALL.size=30;
+      $("#sc-persp").open=false;
       WALL.manualScale=null; WALL.anchor=null;
       WALL.x=50; WALL.y=38; WALL.ry=WALL.rx=WALL.rz=0; WALL.lamp=null;
       var candidate=result && wallPlane(result.points,0,0);
@@ -5653,6 +5763,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       } catch (e) { WALL.px=null; }
       if (photo) openScale(photo.index,true);
       else drawScale();
+      $("#scale .info").scrollTop = 0;
     };
     probe.onerror=function() {
       if (stale()) return;
@@ -5703,7 +5814,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       warmPainting(S.works[nextWork(cur,-1)], wallReady);
     }
     var scaleDialog = $("#scale");
-    if (!scaleDialog.open || scaleDialog.classList.contains("interior") !== (MODE === "room")) {
+    if (!scaleDialog.open || scaleDialog.classList.contains("interior") !== (MODE === "room") ||
+        scaleDialog.classList.contains("wall-ready") !== wallReady) {
       scaleDialog.scrollTop = 0;
       $(".info",scaleDialog).scrollTop = 0;
     }
@@ -5726,7 +5838,11 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       }
     }
     $("#sc-light").hidden = !wallReady;
-    $("#sc-sizer").hidden = !wallReady; $("#sc-swap").hidden = !wallReady; $("#sc-persp").hidden = !wallReady; $("#sc-tones").hidden = MODE !== "room"; $("#sc-ints").hidden = MODE !== "room";
+    $("#sc-sizer").hidden = $("#sc-swap").hidden = !wallReady;
+    var perspective = $("#sc-persp");
+    perspective.hidden = !wallReady || !!WALL.plane;
+    if (perspective.hidden || !scaleDialog.open) perspective.open = false;
+    $("#sc-tones").hidden = $("#sc-ints").hidden = MODE !== "room";
     if (MODE === "wall") return drawWall(w, d, room);
     var ALL = allInteriors(); if (INTI >= ALL.length) INTI = 0;
     var choices = ALL.map(function (it) {
@@ -6040,10 +6156,10 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   }
   function drawWall(w, d, room) {
     if (!WALL.src) {
-      $("#sc-hint").textContent = "Сфотографируйте стену, где хотите повесить картину. Фото обрабатывается на вашем устройстве. Отправить примерку можно кнопкой «Поделиться».";
+      $("#sc-hint").textContent = "После примерки вы сможете скачать фото или отправить его с помощью кнопки «Поделиться».";
       var up = h("div", "upload");
       up.appendChild(h("h4", "", "Примерьте картину на своей стене"));
-      up.appendChild(h("p", "", "Наведите камеру на стену или выберите фото комнаты. Всё обрабатывается на вашем устройстве."));
+      up.appendChild(h("p", "", "Снимите стену вместе с мебелью, чтобы настроить масштаб. Фото останется на вашем устройстве."));
       up.appendChild(cameraButton());
       var lb = h("button", "link", "Загрузить фото стены"), fi = h("input"); lb.type = "button"; fi.type = "file"; fi.accept = "image/*"; fi.hidden = true;
       lb.onclick = function () { fi.click(); }; up.appendChild(fi);
