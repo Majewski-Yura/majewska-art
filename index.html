@@ -192,6 +192,24 @@ nav a:hover { color: var(--ink); }
   position:absolute;content:"";z-index:-1;width:116%;aspect-ratio:1;border:1px solid #fff2ca78;border-radius:50%;pointer-events:none;
 }
 .try-demo::after { width:147%;border-color:#fff2ca47 }
+@media(prefers-reduced-motion:no-preference) {
+  #try .try-copy { --entry-x:clamp(-190px,-15vw,-58px) }
+  #try .try-phone { --entry-x:clamp(72px,19vw,240px) }
+  #try.try-waiting :is(.try-copy,.try-phone,.try-controls) { opacity:0 }
+  #try.try-shown .try-copy { animation:trySlide .94s cubic-bezier(.2,.75,.2,1) backwards }
+  #try.try-shown .try-phone { animation:trySlide 1.08s .06s cubic-bezier(.2,.75,.2,1) backwards }
+  #try.try-shown .try-controls { animation:trySlide .5s .36s ease-out backwards }
+  #try.try-visible .try-demo::before { animation:tryRipple 2.9s ease-in-out infinite }
+  #try.try-visible .try-demo::after { animation:tryRipple 3.6s -.9s ease-in-out infinite }
+  @keyframes trySlide {
+    from { opacity:0; translate:var(--entry-x,0px) 0 }
+    65% { opacity:1 }
+  }
+  @keyframes tryRipple {
+    0%,100% { transform:scale(.96);opacity:.65 }
+    50% { transform:scale(1.045);opacity:1 }
+  }
+}
 .try-phone {
   width:clamp(224px,20vw,278px);position:relative;padding:7px;background:#181513;
   border-radius:16% / 8%;transform:rotate(4deg);box-shadow:0 0 0 1px #594736,0 0 0 2px #f8e6bb,0 0 0 3px #6f5c44,1px 4px 0 3px #ad8d62,5px 8px 14px #68482035,14px 28px 48px #66401e69;
@@ -3205,6 +3223,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   function setupTry() {
     var video = $("#try-video"), control = $("#try-play"), dialog = $("#scale");
     var phone = video.parentElement, player = $("#try-player");
+    var section = $("#try");
     var visible = false, paused = reduce || editing, observer;
     function update() {
       var playing = !video.paused;
@@ -3247,10 +3266,18 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       openScale(i); sync();
     };
     if (window.IntersectionObserver) {
+      if (!editing && !reduce) section.classList.add("try-waiting");
       observer = new IntersectionObserver(function (entries) {
-        visible = entries[entries.length-1].isIntersecting; sync();
-      });
-      observer.observe(phone);
+        var entry = entries[entries.length-1];
+        visible = entry.isIntersecting;
+        if (!editing && !reduce) {
+          if (entry.intersectionRatio >= .12) section.classList.replace("try-waiting","try-shown");
+          section.classList.toggle("try-visible", visible);
+        }
+        sync();
+      }, {threshold:[0,.12]});
+      // The phone slides in from outside the clipped section. Observe its stationary column.
+      observer.observe(phone.parentElement);
     }
     dialog.addEventListener("close", sync);
     document.addEventListener("visibilitychange", sync);

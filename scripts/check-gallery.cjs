@@ -21,7 +21,24 @@ const ios=process.env.WEBKIT==='1';
       assert(await q('.bigline + #try + #works').count());
       assert(await q('#reviews + #faq').count());
       assert.equal(await q('#try-video').getAttribute('src'),null);
+      const pause=await p.addStyleTag({content:
+        '#try :is(.try-copy,.try-phone) { animation-play-state:paused!important }'
+      });
       await center('#try');
+      await q('#try.try-shown.try-visible').waitFor();
+      const motion=await q('#try').evaluate(el=>{
+        const copy=el.querySelector('.try-copy'),phone=el.querySelector('.try-phone');
+        const demo=el.querySelector('.try-demo');
+        const left=n=>n.getBoundingClientRect().left;
+        const from=[left(copy),left(phone)];
+        const rings=['::before','::after'].map(p=>getComputedStyle(demo,p).animationName);
+        const slides=[copy,phone].flatMap(n=>n.getAnimations().filter(a=>a.animationName==='trySlide'));
+        slides.forEach(a=>a.finish());
+        return {rings,opposed:from[0]<left(copy) && from[1]>left(phone),tilted:getComputedStyle(phone).transform!=='none'};
+      });
+      await pause.evaluate(el=>el.remove());
+      assert(motion.opposed && motion.tilted);
+      assert.deepEqual(motion.rings,['tryRipple','tryRipple']);
       await p.waitForFunction(()=>document.querySelector('#try-video').currentTime>.08);
       const section=await q('#try').boundingBox();
       const phone=await q('.try-phone').boundingBox();
@@ -60,6 +77,7 @@ const ios=process.env.WEBKIT==='1';
       };
       for(const selector of ['.work .ph','.arc .ph']) {
         await center(selector);
+        await q('#try.try-visible').waitFor({state:'detached'});
         await q(selector).locator('img').evaluate(n=>n.decode());
         await p.waitForTimeout(550);
         await checkHover(selector);
