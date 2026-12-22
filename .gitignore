@@ -17,3 +17,4 @@
 !scripts/check-cards.py
 !scripts/check-mobile-viewer.cjs
 !scripts/check-furniture.cjs
+!scripts/check-wall-plane.cjs

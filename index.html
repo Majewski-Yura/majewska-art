@@ -1198,10 +1198,17 @@ dialog.art-viewer.desktop{
       <div class="tones" id="sc-tones" role="group" aria-label="Цвет интерьера"><span class="tones-l">Цвет интерьера</span><div class="tones-row" id="sc-tones-row"></div></div>
       <p class="hint" id="sc-hint"></p>
       <p id="sc-mobile-hint">Перетащите картину пальцем.</p>
+      <div id="sc-calibrate" hidden>
+      <button type="button" id="sc-plane" aria-haspopup="dialog" aria-controls="wall-measure">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l14 2v12L5 20z M12 5v14M5 12h14"/><g fill="currentColor" stroke="none"><circle cx="5" cy="4" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><circle cx="5" cy="20" r="2"/></g></svg>
+        <span>Перспектива</span>
+      </button>
       <button type="button" id="sc-measure" aria-haspopup="dialog" aria-controls="wall-measure" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 15 15 2l7 7L9 22z M6 11l3 3m0-6 2 2m1-5 3 3"/></svg>
         <span>Масштаб по мебели</span>
       </button>
+      <p id="sc-fit-note" role="status" hidden>Картина больше участка. Показана в уменьшенном масштабе.</p>
+      </div>
       <label class="sizer" id="sc-sizer"><span>Размер картины на фото</span><input type="range" id="sc-size" min="4" max="90" step="0.1"></label>
       <button type="button" class="mode sc-mobile-settings" id="sc-mobile-settings" aria-expanded="false" aria-controls="sc-persp sc-shadow">Настройки картины</button>
       <div class="persp" id="sc-persp">
@@ -1233,18 +1240,28 @@ dialog.art-viewer.desktop{
     <div id="measure-photo" role="group" tabindex="0" aria-label="Фото стены. Нажмите Enter для установки точек, затем перемещайте их стрелками.">
       <img alt="Ваша стена" draggable="false">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <line vector-effect="non-scaling-stroke"></line>
+        <path id="measure-outline" vector-effect="non-scaling-stroke" fill="none"></path>
+        <path id="measure-grid" vector-effect="non-scaling-stroke" fill="none"></path>
       </svg>
+      <span id="plane-zoom" aria-hidden="true" hidden></span>
       <button type="button" class="measure-point" aria-label="Первый край мебели" hidden></button>
       <button type="button" class="measure-point" aria-label="Второй край мебели" hidden></button>
+      <button type="button" class="measure-point" hidden></button>
+      <button type="button" class="measure-point" hidden></button>
     </div>
     <label class="measure-label">Ширина мебели
       <span><input id="measure-cm" type="text" inputmode="decimal" autocomplete="off" placeholder="220" maxlength="8" aria-label="Ширина мебели в сантиметрах" aria-describedby="measure-note"> см</span>
     </label>
+    <div id="plane-dimensions" hidden>
+      <p>Размер участка в см <span>· необязательно</span></p>
+      <label>Ширина<input id="plane-width" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="—" aria-describedby="measure-note"></label>
+      <label>Высота<input id="plane-height" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="—" aria-describedby="measure-note"></label>
+    </div>
     <p id="measure-note" aria-live="polite"></p>
     <div class="measure-actions">
       <button type="button" id="measure-cancel">Отмена</button>
       <button type="submit" id="measure-apply" disabled>Применить</button>
+      <button type="button" id="plane-off" hidden>Убрать перспективу</button>
     </div>
   </form>
 </dialog>
@@ -1572,15 +1589,18 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 }
 </style>
 <style id="wall-measure-css">
-#sc-measure {
-  grid-area:measure; display:flex; align-items:center; gap:9px; min-height:40px;
+#sc-calibrate { grid-area:measure; display:grid; gap:7px; }
+#sc-fit-note { color:var(--err); font-size:12px; grid-column:1/-1; }
+.scale.wall-ready.on-plane #sc-persp label { display:none; }
+#sc-calibrate button {
+  display:flex; align-items:center; gap:9px; min-height:40px;
   border:1px solid var(--line); border-radius:7px; background:var(--soft); color:var(--ink);
   padding:8px 12px; font:500 13px/1.25 var(--f-body); text-align:left; cursor:pointer;
 }
-#sc-measure::after { content:""; margin-left:auto; width:6px; height:6px; transform:rotate(45deg); border:solid currentColor; border-width:1px 1px 0 0; }
-#sc-measure svg { width:21px; height:21px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; }
-#sc-measure.active, #sc-measure:hover { border-color:var(--gold); }
-#sc-measure.active svg { color:var(--gold); }
+#sc-calibrate button::after { content:""; margin-left:auto; width:6px; height:6px; transform:rotate(45deg); border:solid currentColor; border-width:1px 1px 0 0; }
+#sc-calibrate button svg { width:21px; height:21px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; }
+#sc-calibrate button.active, #sc-calibrate button:hover { border-color:var(--gold); }
+#sc-calibrate button.active svg { color:var(--gold); }
 @media(min-width:761px) and (max-height:920px) {
   .scale.wall-ready .sc-panel { padding-block:24px; }
   .scale.wall-ready .info { gap:9px; }
@@ -1607,6 +1627,26 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 }
 #measure-photo img, #measure-photo svg { width:100%; height:100%; position:absolute; inset:0; border-radius:inherit; pointer-events:none; }
 #measure-photo svg { stroke:white; stroke-width:2px; filter:drop-shadow(0 1px 2px #000); }
+#measure-grid { stroke-width:1px; stroke-dasharray:5 3; opacity:.92; }
+#measure-outline.invalid { stroke:#ff9078; }
+#wall-measure.plane-editor { --panel-height:394px; }
+#wall-measure.plane-editor:has(#plane-off:not([hidden])) { --panel-height:438px; }
+.plane-editor #measure-photo { max-width:calc(max(180px, 100dvh - var(--panel-height)) * var(--ratio)); }
+#plane-zoom {
+  position:absolute; z-index:2; pointer-events:none; width:76px; height:76px; border:2px solid white;
+  border-radius:50%; background:var(--soft) no-repeat; box-shadow:0 2px 12px #22190955;
+}
+#plane-zoom::after {
+  content:""; position:absolute; inset:calc(50% - 5px); border:2px solid white;
+  border-radius:50%; box-shadow:0 0 0 1px #44331fbb, inset 0 0 0 1px #44331fbb;
+}
+#plane-dimensions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 9px; }
+#plane-dimensions p { grid-column:1/-1; font-size:13px; }
+#plane-dimensions span { color:var(--muted); }
+#plane-dimensions label { display:flex; align-items:center; gap:6px; font-size:13px; border:1px solid var(--line); border-radius:8px; background:var(--surface); padding:0 9px; }
+#plane-dimensions label:focus-within { border-color:var(--gold); }
+#plane-dimensions input { width:100%; min-width:0; min-height:42px; border:0; outline:none; padding:0; font:500 16px/1 var(--f-body); text-align:right; color:inherit; background:none; }
+#measure-form #plane-off { grid-column:1/-1; border:none; text-decoration:underline; text-underline-offset:4px; min-height:36px; font-size:13px; }
 #measure-photo .measure-point {
   width:44px; height:44px; position:absolute; transform:translate(-50%,-50%);
   display:grid; place-items:center; touch-action:none; border-radius:50%; cursor:grab;
@@ -1626,7 +1666,16 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 #measure-form .measure-actions button { min-height:44px; border:1px solid var(--muted); border-radius:24px; }
 #measure-form #measure-apply { background:var(--ink); color:var(--bg); border-color:var(--ink); }
 @media(max-width:760px) {
-  #sc-measure { min-height:37px; font-size:12px; padding:6px 10px; }
+  #sc-calibrate { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #sc-calibrate button { min-height:41px; font-size:12px; padding:6px 8px; gap:5px; }
+  #sc-calibrate button svg { width:18px; height:18px; }
+  #sc-calibrate button::after { width:5px; height:5px; flex:none; }
+  #sc-plane.active:has(+ [hidden]) { grid-column:1/-1; }
+  .plane-editor #measure-title { font-size:clamp(21px,6vw,28px); }
+  #wall-measure.plane-editor { width:calc(100% - 16px); --panel-height:330px; }
+  #wall-measure.plane-editor:has(#plane-off:not([hidden])) { --panel-height:374px; }
+  .plane-editor #measure-form { gap:8px; }
+  @media(max-width:360px) { #sc-calibrate button::after { display:none; } }
   #measure-form { gap:10px; }
 }
 </style>
@@ -2814,16 +2863,38 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   // ---------- scale viewer: room in centimetres, 360 wide, 240 tall above an 8% floor
   // Visitors can also try a painting on a photo of their own wall. The photo stays in
   // this browser tab (an object URL); nothing is uploaded anywhere.
-  var MODE = "room", cur = 0, WALL = { src: "", reference: null, ratio: 1.38, x: 50, y: 38, size: 30, ry: 0, rx: 0, rz: 0, light: false, px: null, so: .45, sd: 14, sb: 28, sa: 100 };
-  // Cast shadow on the wall: the visitor sets its length; a short shadow is crisp and a bit darker, a long one soft and lighter; direction comes from the lamp (straight down without one).
+  var MODE = "room", cur = 0, WALL = { src: "", reference: null, plane: null, ratio: 1.38, x: 50, y: 38, size: 30, ry: 0, rx: 0, rz: 0, light: false, px: null, so: .45, sd: 14, sb: 28, sa: 100 };
+  function lightDirection(lamp) {
+    var dx=(lamp.x-WALL.x)*WALL.ratio, dy=lamp.y-WALL.y;
+    var near=Math.min(1,Math.max(.2,1-Math.hypot(dx,dy)/120));
+    var p=WALL.plane;
+    if (p) {
+      var from=p.map.inverse({x:WALL.x/100,y:WALL.y/100});
+      var to=p.map.inverse({x:lamp.x/100,y:lamp.y/100});
+      if (from && to) {
+        dx=(to.x-from.x)*p.aspect;
+        dy=to.y-from.y;
+      }
+    }
+    var len=Math.hypot(dx,dy) || 1;
+    return {x:dx/len,y:dy/len,near:near};
+  }
+  function wallShadow(width) {
+    // In plane mode the shadow is attached to the canvas in wall units. The
+    // default offset approximates 2 cm and scales with depth like the frame.
+    var scale=WALL.plane ? width/(7*dims(S.works[cur]).W) : 1;
+    var r=(WALL.plane && !WALL.light ? 100 : WALL.sa)*Math.PI/180;
+    return {x:Math.cos(r)*WALL.sd*scale, y:Math.sin(r)*WALL.sd*scale,
+      blur:(2+WALL.sd*1.3)*scale, color:"rgba(0,0,0,"+(.55-WALL.sd/60*.2).toFixed(2)+")"};
+  }
   function applyShadow(art) {
-    var r = WALL.sa * Math.PI / 180;
-    art.style.boxShadow = (Math.cos(r) * WALL.sd).toFixed(1) + "px " + (Math.sin(r) * WALL.sd).toFixed(1) + "px " + Math.round(2 + WALL.sd * 1.3) + "px rgba(0,0,0," + (.55 - WALL.sd / 60 * .2).toFixed(2) + ")";
+    var shadow=wallShadow(WALL.plane ? art.offsetWidth : 0);
+    art.style.boxShadow=shadow.x+"px "+shadow.y+"px "+shadow.blur+"px "+shadow.color;
   }
   // Lighting match: sample the wall around the painting and dim/tint the painting to suit.
   function sampleWall() {
     var px = WALL.px; if (!px) return null;
-    var cx = WALL.x / 100 * px.width, cy = WALL.y / 100 * px.height, half = Math.max(4, WALL.size / 100 * px.width * .8);
+    var cx = WALL.x / 100 * px.width, cy = WALL.y / 100 * px.height, half = Math.max(4, WALL.size / 100 * (WALL.plane ? WALL.plane.span : 1) * px.width * .8);
     var x0 = Math.max(0, Math.floor(cx - half)), x1 = Math.min(px.width, Math.ceil(cx + half));
     var y0 = Math.max(0, Math.floor(cy - half)), y1 = Math.min(px.height, Math.ceil(cy + half));
     var r = 0, g = 0, b = 0, n = 0;
@@ -2861,11 +2932,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var m = Math.max(s.r, s.g, s.b, 1), tone = Math.round(s.r / m * 255) + "," + Math.round(s.g / m * 255) + "," + Math.round(s.b / m * 255);
     img.style.filter = "var(--art-tone,) brightness(" + bright.toFixed(2) + ") contrast(" + (.85 + l * .15).toFixed(2) + ") saturate(" + (.8 + l * .2).toFixed(2) + ")";
     if (tint) { tint.style.background = "rgb(" + tone + ")"; tint.style.opacity = .45; }
-    // direction to the lamp, in on-screen units (the room keeps the photo's proportions)
-    var L = WALL.lamp || (WALL.lamp = findLamp());
-    var dx = (L.x - WALL.x) * WALL.ratio, dy = L.y - WALL.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
-    var ux = dx / len, uy = dy / len;
-    var near = Math.min(1, Math.max(.2, 1 - len / 120));
+    var light=lightDirection(WALL.lamp), ux=light.x, uy=light.y, near=light.near;
     // lit side towards the lamp, shaded side away from it
     var deg = Math.atan2(-ux, uy) * 180 / Math.PI;
     if (shade) {
@@ -2947,90 +3014,260 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     }));
   }
   // Coordinates are fractions of the full photo, independent of the scrollable preview.
+  // Unit rectangle on a flat wall -> normalized image coordinates. The inverse
+  // lets us measure furniture and move the grabbed point in the same plane.
+  function squareMap(points) {
+    var A = points[0], B = points[1], C = points[2], D = points[3];
+    var ux = B.x-C.x, uy = B.y-C.y, vx = D.x-C.x, vy = D.y-C.y;
+    var sx = A.x-B.x+C.x-D.x, sy = A.y-B.y+C.y-D.y, det = ux*vy-uy*vx;
+    if (Math.abs(det) < 1e-10) return null;
+    var g = (sx*vy-sy*vx)/det, h = (sy*ux-sx*uy)/det;
+    var a = B.x*(1+g)-A.x, b = D.x*(1+h)-A.x;
+    var d = B.y*(1+g)-A.y, e = D.y*(1+h)-A.y;
+    function at(u,v) {
+      var w = g*u+h*v+1;
+      return {x:(a*u+b*v+A.x)/w, y:(d*u+e*v+A.y)/w};
+    }
+    function inverse(p) {
+      var i = a-g*p.x, j = b-h*p.x, k = d-g*p.y, l = e-h*p.y;
+      var x = p.x-A.x, y = p.y-A.y, den = i*l-j*k;
+      if (den < 1e-9) return null;
+      return {x:(l*x-j*y)/den, y:(i*y-k*x)/den};
+    }
+    return {at:at, inverse:inverse, a:a, b:b, c:A.x, d:d, e:e, f:A.y, g:g, h:h};
+  }
+
+  function wallPlane(points, width, height) {
+    if (points.length !== 4) return null;
+    // Reject crossed, nearly collinear, reversed and excessively foreshortened edges.
+    for (var i=0; i<4; i++) {
+      var a=points[i], b=points[(i+1)%4], c=points[(i+2)%4];
+      if ((b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x) < .003) return null;
+    }
+    var A=points[0], B=points[1], C=points[2], D=points[3];
+    if (Math.min(B.x-A.x,C.x-D.x,D.y-A.y,C.y-B.y) < .05) return null;
+    var m = squareMap(points);
+    if (!m) return null;
+    var depth = [1,1+m.g,1+m.h,1+m.g+m.h];
+    if (Math.min.apply(null,depth) < .08*Math.max.apply(null,depth)) return null;
+
+    // Orthogonal vanishing directions in a pinhole camera with centered principal
+    // point and square pixels. With a vanishing point at infinity the focal
+    // length is ambiguous, so assume a typical phone lens unless dimensions are given.
+    var r=WALL.ratio, x=m.a-.5*m.g, y=(m.d-.5*m.g)/r;
+    var u=m.b-.5*m.h, v=(m.e-.5*m.h)/r;
+    var focal2=-(x*u+y*v)/(m.g*m.h), side=Math.max(1,1/r);
+    var focal=focal2>0 ? Math.sqrt(focal2) : 0;
+    if (focal < .35*side || focal > 3*side) focal=.85*side;
+    var aspect=width && height ? width/height : Math.hypot(x,y,m.g*focal)/Math.hypot(u,v,m.h*focal);
+    var left=m.at(0,.5), right=m.at(1,.5);
+    return {points:points, map:m, aspect:aspect, span:Math.hypot(right.x-left.x,(right.y-left.y)/r),
+      width:width, height:height, auto:!!width};
+  }
+
+  function measureSpan(points, plane) {
+    var a=points[0], b=points[1];
+    if (plane) {
+      a=plane.map.inverse(a); b=plane.map.inverse(b);
+      if (!a || !b) return null;
+    }
+    return {x:Math.abs(b.x-a.x), y:Math.abs(b.y-a.y)/(plane ? plane.aspect : WALL.ratio)};
+  }
   function measuredWidth(ref, d) {
-    var a = ref.points[0], b = ref.points[1];
-    var span = Math.hypot(b.x - a.x, (b.y - a.y) / WALL.ratio);
-    return 100 * span * d.W / ref.cm;
+    var span = measureSpan(ref.points, WALL.plane);
+    return span ? 100 * Math.hypot(span.x, span.y) * d.W / ref.cm : 0;
+  }
+  function automaticWidth(d) {
+    var p = WALL.plane, ref = WALL.reference;
+    if (p && p.width) return p.auto ? 100*d.W/p.width : 0;
+    return ref && ref.active ? measuredWidth(ref, d) : 0;
   }
   function wallWidthLimit(d) {
-    return Math.min(100, 100 * d.W / (d.H * WALL.ratio));
+    return Math.min(100, 100*d.W/(d.H*(WALL.plane ? WALL.plane.aspect : WALL.ratio)));
+  }
+  function changePlane(p) {
+    var prev = WALL.plane;
+    if (prev || p) WALL.size = Math.min(100, Math.max(1, WALL.size*(prev ? prev.span : 1)/(p ? p.span : 1)));
+    WALL.plane = p;
+    if (p) {
+      var where=p.map.inverse({x:WALL.x/100,y:WALL.y/100});
+      if (!where || where.x<0 || where.x>1 || where.y<0 || where.y>1) {
+        var mid=p.map.at(.5,.5);
+        WALL.x=100*mid.x; WALL.y=100*mid.y;
+      }
+    }
+    WALL.ry = WALL.rx = WALL.rz = 0;
+    WALL.scroll = null;
+    drawScale();
+  }
+
+  // Project a rectangle of constant physical size. Clamp in wall coordinates,
+  // then project each corner independently so distance affects the apparent size.
+  function placeOnPlane(art, d, center) {
+    var p=WALL.plane, map=p.map;
+    var w=WALL.size/200, h=w*p.aspect*d.H/d.W;
+    var pos=center || map.inverse({x:WALL.x/100,y:WALL.y/100}) || {x:.5,y:.5};
+    var u=Math.max(w,Math.min(1-w,pos.x)), v=Math.max(h,Math.min(1-h,pos.y));
+    var mid=map.at(u,v);
+    WALL.x=mid.x*100; WALL.y=mid.y*100;
+    var corners=[map.at(u-w,v-h),map.at(u+w,v-h),map.at(u+w,v+h),map.at(u-w,v+h)];
+    var m=squareMap(corners);
+    var scene=art.parentElement.getBoundingClientRect();
+    var length=2*w*p.span;
+    art.style.left=WALL.x+"%"; art.style.top=WALL.y+"%";
+    art.style.width=length*100+"%";
+    art.style.transformOrigin="0 0";
+    art.wallMap=m;
+    art.wallEdges=corners.map(function(q){return q.x*100;});
+    if (!scene.width || !scene.height || !m) return;
+    var aw=length*scene.width, ah=aw*d.H/d.W;
+    // Local CSS pixels -> unit painting -> wall photo pixels relative to its center.
+    var X=scene.width, Y=scene.height;
+    art.style.transform="matrix3d("+[
+      (m.a-mid.x*m.g)*X/aw,(m.d-mid.y*m.g)*Y/aw,0,m.g/aw,
+      (m.b-mid.x*m.h)*X/ah,(m.e-mid.y*m.h)*Y/ah,0,m.h/ah,
+      0,0,1,0,(m.c-mid.x)*X,(m.f-mid.y)*Y,0,1
+    ].join(",")+")";
   }
   function updateMeasureButton(d) {
-    var ref = WALL.reference, btn = $("#sc-measure"), text = "Масштаб по мебели";
+    var ref=WALL.reference, p=WALL.plane, byWall=p && p.width;
+    var btn=$("#sc-measure"), planeButton=$("#sc-plane"), text="Масштаб по мебели";
+    btn.hidden=!!byWall;
     btn.classList.toggle("active", !!ref && ref.active);
     if (ref) {
-      var cm = ref.cm.toLocaleString("ru-RU") + " см";
-      text = ref.active ? "По мебели · " + cm : "Вернуть масштаб по мебели";
-      if (ref.active && measuredWidth(ref, d) > wallWidthLimit(d)) text = "Уменьшено до границ фото";
+      text=ref.active ? "По мебели · "+ref.cm.toLocaleString("ru-RU")+" см" : "Вернуть масштаб по мебели";
+      if (!p && ref.active && measuredWidth(ref,d)>wallWidthLimit(d)) text="Уменьшено до границ фото";
     }
-    $("span", btn).textContent = text;
-    var slider = $("#sc-size");
-    slider.min = Math.min(4, WALL.size);
-    slider.max = Math.max(90, WALL.size);
-    slider.value = WALL.size;
+    $("span",btn).textContent=text;
+    $("span",planeButton).textContent=byWall
+      ? (p.auto ? "Стена · "+p.width+" × "+p.height+" см" : "Вернуть масштаб стены")
+      : (p ? "По 4 точкам" : "Перспектива");
+    planeButton.classList.toggle("active", !!p);
+    var note=$("#sc-fit-note");
+    note.hidden=!p || automaticWidth(d)<=wallWidthLimit(d)+1e-6;
+    var slider=$("#sc-size");
+    slider.min=Math.min(p ? 1 : 4,WALL.size);
+    slider.max=p ? wallWidthLimit(d) : Math.max(90,WALL.size);
+    slider.value=WALL.size;
   }
-  function fitMeasuredPainting(d) {
-    var width = Math.min(measuredWidth(WALL.reference, d), wallWidthLimit(d));
-    var height = width * WALL.ratio * d.H / d.W;
-    WALL.size = width;
-    // Preserve the chosen position unless an edge would leave the photo.
-    WALL.x = Math.max(width/2, Math.min(100 - width/2, WALL.x));
-    WALL.y = Math.max(height/2, Math.min(100 - height/2, WALL.y));
-  }
+  function openMeasure(forPlane) {
+    var dlg=$("#wall-measure"), photo=$("#measure-photo"), input=$("#measure-cm");
+    var outline=$("#measure-outline"), grid=$("#measure-grid"), dots=$$(".measure-point", photo);
+    var redo=$("#measure-redo"), apply=$("#measure-apply"), note=$("#measure-note");
+    var width=$("#plane-width"), height=$("#plane-height"), count=forPlane ? 4 : 2;
+    var ref=forPlane ? WALL.plane : WALL.reference, points=ref ? ref.points.slice() : [], drag=null;
+    var source=WALL.src, d=dims(S.works[cur]);
+    var corners=["верхний левый","верхний правый","нижний правый","нижний левый"];
+    var instructions=forPlane ? corners.map(function(name,i) {
+      return (i+1)+" из 4 · Отметьте "+name+" угол стены.";
+    }).concat("Подвиньте точки, чтобы сетка совпала с линиями стены.") : [
+      "Отметьте на фото один край дивана, кровати или другой мебели.",
+      "Теперь отметьте противоположный край на той же высоте.",
+      "Точки можно двигать. Введите ширину мебели."
+    ];
+    dlg.classList.toggle("plane-editor",forPlane);
+    $("#measure-title").textContent=forPlane ? "Перспектива стены" : "Масштаб по мебели";
+    $(".measure-label",dlg).hidden=forPlane;
+    $("#plane-dimensions").hidden=!forPlane;
+    $("#plane-off").hidden=!forPlane || !ref;
+    $("#plane-off").onclick=function(){ dlg.close(); changePlane(null); };
+    photo.style.setProperty("--ratio",WALL.ratio);
+    $("img",photo).src=source;
+    function display(n){return n ? String(n).replace(".",",") : "";}
+    input.value=display(ref && ref.cm);
+    width.value=display(ref && ref.width);
+    height.value=display(ref && ref.height);
+    dots.forEach(function(dot,i){
+      dot.setAttribute("aria-label",forPlane ? "Угол стены, "+corners[i] : (i ? "Второй" : "Первый")+" край мебели");
+    });
 
-  function openMeasure() {
-    var dlg = $("#wall-measure"), photo = $("#measure-photo"), input = $("#measure-cm");
-    var line = $("line", photo), dots = $$(".measure-point", photo);
-    var redo = $("#measure-redo"), apply = $("#measure-apply"), note = $("#measure-note");
-    var ref = WALL.reference, points = ref ? ref.points.slice() : [], drag = null;
-    var source = WALL.src, d = dims(S.works[cur]);
-    photo.style.setProperty("--ratio", WALL.ratio);
-    $("img", photo).src = source;
-    input.value = ref ? String(ref.cm).replace(".", ",") : "";
-
+    function readCm(field) {
+      var value=field.value.trim();
+      if (!value) return 0;
+      var n=Number(value.replace(",","."));
+      return /^\d+([.,]\d+)?$/.test(value) && n>0 ? n : NaN;
+    }
     function validate() {
-      var value = input.value.trim(), cm = Number(value.replace(",", "."));
-      var error = "";
-      if (value && (!/^\d+([.,]\d+)?$/.test(value) || cm <= 0)) {
-        error = "Введите ширину в сантиметрах, например 220.";
-      } else if (points.length === 2) {
-        var dx = Math.abs(points[0].x - points[1].x);
-        if (dx < .02 || dx < Math.abs(points[0].y - points[1].y) / WALL.ratio) {
-          error = "Отметьте левый и правый края мебели на одной высоте.";
-        } else if (cm > 0) {
-          var size = measuredWidth({points:points, cm:cm}, d);
-          if (size > wallWidthLimit(d)) error = "Картина не помещается в кадр. Проверьте ширину и точки.";
-          else if (size < 1) error = "Картина будет слишком маленькой. Проверьте ширину и точки.";
+      var cm=readCm(input), error="", hint, plane;
+      if (forPlane) {
+        var W=readCm(width), H=readCm(height);
+        plane=wallPlane(points,W,H);
+        hint="Отметьте прямоугольный участок стены. Без размеров пропорции примерные.";
+        if (points.length===4 && !plane) {
+          error="Проверьте углы. Начните сверху слева и двигайтесь по часовой стрелке.";
+        } else if (!isFinite(W+H) || !!W!==!!H) {
+          error="Укажите обе стороны в сантиметрах или оставьте оба поля пустыми.";
+        } else if (W && (W/H<.05 || W/H>20 || d.W/W<.01)) {
+          error="Проверьте размеры участка стены в сантиметрах.";
+        } else if (W) {
+          hint="Размеры участка зададут пропорции и масштаб картины.";
+        } else if (plane && WALL.reference && WALL.reference.active) {
+          var span=measureSpan(WALL.reference.points,plane);
+          if (!span || span.x<span.y) error="Проверьте углы и замер мебели или задайте размеры участка.";
+          else hint="Масштаб будет рассчитан по отмеченной ширине мебели.";
+        }
+      } else {
+        hint=WALL.plane ? "Выберите мебель у стены и отметьте края вдоль её верхней грани." :
+          "Масштаб примерный. Для точности снимайте прямо и выберите мебель у стены.";
+        if (!isFinite(cm)) error="Введите ширину в сантиметрах, например 220.";
+        else if (points.length===2) {
+          var delta=measureSpan(points,WALL.plane);
+          if (!delta || delta.x<.02 || delta.x<delta.y) {
+            error="Отметьте левый и правый края мебели на одной высоте.";
+          } else if (cm) {
+            var size=measuredWidth({points:points,cm:cm},d);
+            if (size>wallWidthLimit(d)) error="Картина не помещается. Проверьте ширину и точки.";
+            else if (size<1) error="Картина будет слишком маленькой. Проверьте ширину и точки.";
+          }
         }
       }
-      note.classList.toggle("error", !!error);
-      note.textContent = error || "Масштаб примерный. Для точности снимайте прямо и выберите мебель у стены.";
-      apply.disabled = !!error || points.length !== 2 || !cm;
-      return cm;
+      note.classList.toggle("error",!!error);
+      if (note.textContent!==(error || hint)) note.textContent=error || hint;
+      apply.disabled=!!error || points.length!==count || (!forPlane && !cm);
+      return forPlane ? plane : {points:points,cm:cm,active:true};
     }
     function paintMeasure() {
-      dots.forEach(function (dot, i) {
-        var point = points[i];
-        dot.hidden = !point;
+      dots.forEach(function(dot,i){
+        var point=points[i];
+        dot.hidden=!point;
         if (point) {
-          dot.style.left = point.x * 100 + "%";
-          dot.style.top = point.y * 100 + "%";
-          line.setAttribute("x" + (i+1), point.x * 100);
-          line.setAttribute("y" + (i+1), point.y * 100);
+          dot.style.left=point.x*100+"%";
+          dot.style.top=point.y*100+"%";
         }
       });
-      line.style.display = points.length === 2 ? "" : "none";
-      redo.disabled = !points.length;
-      $("#measure-tip").textContent = [
-        "Отметьте на фото один край дивана, кровати или другой мебели.",
-        "Теперь отметьте противоположный край на той же высоте.",
-        "Точки можно двигать. Введите ширину мебели."
-      ][points.length];
-      validate();
+      var tip=$("#measure-tip");
+      if (tip.textContent!==instructions[points.length]) tip.textContent=instructions[points.length];
+      redo.disabled=!points.length;
+      var selection=validate();
+      function xy(q) { return q.x*100+","+q.y*100; }
+      var path=points.length ? "M"+points.map(xy).join(" L") : "";
+      outline.setAttribute("d",path+(points.length===4 ? " Z" : ""));
+      outline.classList.toggle("invalid",points.length===4 && !selection);
+      var lines=[];
+      if (forPlane && selection) {
+        var at=selection.map.at;
+        [1/3,2/3].forEach(function(t){
+          lines.push("M"+xy(at(t,0))+" L"+xy(at(t,1)), "M"+xy(at(0,t))+" L"+xy(at(1,t)));
+        });
+      }
+      grid.setAttribute("d",lines.join(" "));
+    }
+    // Put a magnified view across from the finger, away from the selected edge.
+    var zoom=$("#plane-zoom");
+    zoom.hidden=true;
+    function magnify(point) {
+      var box=photo.getBoundingClientRect(), w=box.width*2.5, h=box.height*2.5;
+      zoom.style.left=point.x>.5 ? "6px" : "calc(100% - 82px)";
+      zoom.style.top=point.y>.5 ? "6px" : "calc(100% - 82px)";
+      zoom.style.backgroundImage='url("'+source+'")';
+      zoom.style.backgroundSize=w+"px "+h+"px";
+      zoom.style.backgroundPosition=(36-point.x*w)+"px "+(36-point.y*h)+"px";
+      zoom.hidden=false;
     }
     function setPoint(i, x, y) {
       points[i] = {x:Math.max(0,Math.min(1,x)), y:Math.max(0,Math.min(1,y))};
       paintMeasure();
+      if (forPlane && drag) magnify(points[i]);
     }
     // Keep Android from treating the drag as a fling and swallowing the next tap.
     photo.ontouchmove = function (e) { if (e.cancelable) e.preventDefault(); };
@@ -3039,14 +3276,15 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       e.preventDefault();
       var box = photo.getBoundingClientRect(), i = dots.indexOf(e.target);
       var x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height;
-      var add = i < 0 && points.length < 2;
+      var add = i < 0 && points.length < count;
       if (add) i = points.length;
       else if (i < 0) {
         function distance(p) { return Math.hypot(p.x - x,(p.y - y) / WALL.ratio); }
-        i = distance(points[0]) < distance(points[1]) ? 0 : 1;
+        i = 0;
+        for (var j=1; j<points.length; j++) if (distance(points[j])<distance(points[i])) i=j;
       }
       var start = dots.indexOf(e.target) >= 0 ? points[i] : {x:x,y:y};
-      drag = {id:e.pointerId, index:i, start:start, x:e.clientX, y:e.clientY, first:add && i===0};
+      drag = {id:e.pointerId, index:i, start:start, x:e.clientX, y:e.clientY, first:!forPlane && add && i===0};
       photo.setPointerCapture(e.pointerId);
       setPoint(i, start.x, start.y);
     };
@@ -3063,13 +3301,15 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       setPoint(drag.index, drag.start.x + dx / box.width, drag.start.y + dy / box.height);
     };
     photo.onpointerup = photo.onpointercancel = photo.onlostpointercapture = function (e) {
-      if (drag && drag.id === e.pointerId) drag = null;
+      if (drag && drag.id === e.pointerId) { drag = null; zoom.hidden=true; }
     };
     photo.onkeydown = function (e) {
       var i = dots.indexOf(e.target);
       if (i < 0 && (e.key === "Enter" || e.key === " ")) {
         e.preventDefault();
-        if (points.length < 2) points = [{x:.2,y:.65},{x:.8,y:.65}];
+        if (points.length < count) points = forPlane
+          ? [{x:.1,y:.1},{x:.9,y:.1},{x:.9,y:.9},{x:.1,y:.9}]
+          : [{x:.2,y:.65},{x:.8,y:.65}];
         paintMeasure(); dots[0].focus(); return;
       }
       var shift = e.shiftKey ? 10 : 1;
@@ -3079,41 +3319,52 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       setPoint(i,points[i].x + shift*step[0]/photo.clientWidth,points[i].y + shift*step[1]/photo.clientHeight);
     };
     dlg.onkeydown = function (e) { e.stopPropagation(); };
-    input.oninput = validate;
+    input.oninput = width.oninput = height.oninput = validate;
     redo.onclick = function () { points = []; paintMeasure(); photo.focus(); };
     $("#measure-cancel").onclick = function () { dlg.close(); };
     dlg.onclick = function (e) { if (e.target === dlg) dlg.close(); };
     $("#measure-form").onsubmit = function (e) {
       e.preventDefault();
-      var cm = validate();
+      var selection = validate();
       if (apply.disabled || WALL.src !== source) return;
-      WALL.reference = {cm:cm, points:points, active:true};
-      WALL.scroll = null;
       dlg.close();
+      if (forPlane) return changePlane(selection);
+      WALL.reference = selection;
+      WALL.scroll = null;
       drawScale();
     };
-    dlg.onclose = function () { $("img", photo).removeAttribute("src"); };
+    dlg.onclose = function () {
+      if (dlg.open) return;
+      $("img",photo).removeAttribute("src");
+      zoom.style.backgroundImage="";
+    };
     paintMeasure();
     dlg.showModal();
+    dlg.scrollTop = 0;
   }
 
   function stepScale(dir) {
     var n = S.works.length, j = cur;
     for (var k = 0; k < n; k++) { j = (j + dir + n) % n; if (num(S.works[j].w) && (shapeOf(S.works[j]) === "round" || num(S.works[j].h))) break; }
     // on the visitor's own wall keep the real-world scale: a wider painting takes proportionally more of the photo
-    if (MODE === "wall" && WALL.src && !(WALL.reference && WALL.reference.active)) WALL.size = Math.min(90, Math.max(4, WALL.size * num(S.works[j].w) / (num(S.works[cur].w) || 1)));
+    if (MODE === "wall" && WALL.src && !automaticWidth(dims(S.works[cur]))) WALL.size = Math.min(90, Math.max(4, WALL.size * num(S.works[j].w) / (num(S.works[cur].w) || 1)));
     openScale(j, true);
   }
   // arrows beside the painting on the visitor's own wall; they follow it when it is dragged or resized
   function wallArrows(room) {
     if (!room || S.works.length < 2) return;
-    $$(".sw", room).forEach(function (b) { b.remove(); });
-    var half = WALL.size / 2;
-    [["prev", "‹", "Предыдущая картина", "calc(" + (WALL.x - half).toFixed(2) + "% - 60px)"], ["next", "›", "Следующая картина", "calc(" + (WALL.x + half).toFixed(2) + "% + 16px)"]].forEach(function (a) {
-      var b = h("button", "sw sw-" + a[0], a[1]); b.type = "button"; b.setAttribute("aria-label", a[2]); b.dataset.tip = a[2];
-      b.style.left = "clamp(0px, " + a[3] + ", 100% - 44px)"; b.style.top = "clamp(28px, " + WALL.y + "%, 100% - 28px)";
-      b.onclick = function () { stepScale(a[0] === "next" ? 1 : -1); };
-      room.appendChild(b);
+    var art=$(".wall-art",room);
+    var edges=art && art.wallEdges || [WALL.x-WALL.size/2,WALL.x+WALL.size/2];
+    [["prev", "‹", "Предыдущая картина", "calc(" + Math.min.apply(null,edges).toFixed(2) + "% - 60px)"], ["next", "›", "Следующая картина", "calc(" + Math.max.apply(null,edges).toFixed(2) + "% + 16px)"]].forEach(function (a) {
+      var b=$(".sw-"+a[0],room);
+      if (!b) {
+        b=h("button","sw sw-"+a[0],a[1]); b.type="button";
+        b.setAttribute("aria-label",a[2]); b.dataset.tip=a[2];
+        b.onclick=function () { stepScale(a[0]==="next" ? 1 : -1); };
+        room.appendChild(b);
+      }
+      b.style.left="clamp(0px, "+a[3]+", 100% - 44px)";
+      b.style.top="clamp(28px, "+WALL.y+"%, 100% - 28px)";
     });
   }
   document.addEventListener("keydown", function (e) {
@@ -3143,12 +3394,18 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var size = $("#sc-size");
     size.oninput = function () {
       WALL.size = +size.value;
-      if (WALL.reference) WALL.reference.active = false;
+      if (WALL.plane && WALL.plane.width) WALL.plane.auto = false;
+      else if (WALL.reference) WALL.reference.active = false;
       updateMeasureButton(d);
       var a = $("#room .art");
-      if (a) { a.style.width = WALL.size + "%"; applyLight(); wallArrows(a.parentElement); }
+      if (a) {
+        if (WALL.plane) placeOnPlane(a,d);
+        else a.style.width = WALL.size + "%";
+        applyLight(); wallArrows(a.parentElement);
+      }
     };
-    $("#sc-measure").onclick = openMeasure;
+    $("#sc-measure").onclick = function () { openMeasure(false); };
+    $("#sc-plane").onclick = function () { openMeasure(true); };
     var swap = $("#sc-swap input"); swap.onchange = function () { pickWall(swap); };
     ["ry", "rx", "rz"].forEach(function (k) {
       var el = $("#sc-" + k);
@@ -3156,7 +3413,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     });
     var sd = $("#sc-sd");
     sd.oninput = function () { WALL.sd = +sd.value; var a = $("#room .art"); if (a) applyShadow(a); };
-    $("#sc-reset").onclick = function () { WALL.ry = WALL.rx = WALL.rz = 0; drawScale(); };
+    $("#sc-reset").onclick = function () { changePlane(null); };
     var lt = $("#sc-light");
     lt.onclick = function () {
       WALL.light = !WALL.light; lt.classList.toggle("on", WALL.light); lt.setAttribute("aria-pressed", WALL.light);
@@ -3173,7 +3430,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var url = URL.createObjectURL(f), probe = new Image();
     probe.onload = function () {
       if (WALL.src) URL.revokeObjectURL(WALL.src);
-      WALL.reference = null; WALL.size = 30;
+      WALL.plane = null; WALL.reference = null; WALL.size = 30;
       WALL.src = url; WALL.scroll = null; WALL.ratio = probe.naturalWidth / probe.naturalHeight || 1.38;
       try {
         var c = document.createElement("canvas"); c.width = 160; c.height = Math.max(1, Math.round(160 / WALL.ratio));
@@ -3191,6 +3448,10 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   var wallViewport = new ResizeObserver(function (entries) {
     var view = entries[0].target, pos = WALL.scroll;
     if (!view.clientHeight) return;
+    if (WALL.plane && view.isConnected) {
+      var art=$(".wall-art",view);
+      if (art) { placeOnPlane(art,dims(S.works[cur])); applyShadow(art); }
+    }
     if (pos && pos.width === view.clientWidth && pos.height === view.clientHeight) {
       view.scrollTop = pos.top;
       return;
@@ -3220,7 +3481,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     scaleDialog.classList.toggle("interior", MODE === "room");
     var wasWallReady = scaleDialog.classList.contains("wall-ready");
     scaleDialog.classList.toggle("wall-ready", wallReady);
-    $("#sc-measure").hidden = !wallReady;
+    $("#sc-calibrate").hidden = !wallReady;
+    scaleDialog.classList.toggle("on-plane",wallReady && !!WALL.plane);
     $("#sc-download").hidden = !wallReady;
     $("#sc-download").onclick = function () { exportPreview(this, false); };
     if (wallReady || MODE === "room") {
@@ -3401,7 +3663,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var s=own&&WALL.light&&sampleWall(),lamp=WALL.lamp;
     if(s&&lamp){
       var M=Math.max(s.r,s.g,s.b,1),tone=[s.r,s.g,s.b].map(function(v){return Math.round(v/M*255);}).join(",");
-      var dx=(lamp.x-WALL.x)*WALL.ratio,dy=lamp.y-WALL.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,near=Math.min(1,Math.max(.2,1-len/120));
+      var light=lightDirection(lamp),ux=light.x,uy=light.y,near=light.near;
       fc.globalCompositeOperation="multiply";fc.globalAlpha=.45;fc.fillStyle="rgb("+tone+")";fc.fillRect(0,0,face.width,face.height);
       fc.globalAlpha=1;fc.globalCompositeOperation="soft-light";
       var half=(Math.abs(ux)*face.width+Math.abs(uy)*face.height)/2, cx=face.width/2,cy=face.height/2;
@@ -3414,9 +3676,45 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     }
     fc.restore();return face;
   }
+  // Project the painted face and its soft shadow together. Inverse sampling
+  // keeps the translucent edges seamless, including on round and arched canvases.
+  function exportPlane(ctx,img,art,d) {
+    var m=art.wallMap, W=ctx.canvas.width, H=ctx.canvas.height;
+    function edge(a,b) { return Math.hypot((a.x-b.x)*W,(a.y-b.y)*H); }
+    var A=m.at(0,0), B=m.at(1,0), C=m.at(1,1), D=m.at(0,1);
+    var px=Math.max(edge(A,B)/d.W,edge(C,D)/d.W,edge(A,D)/d.H,edge(B,C)/d.H);
+    px=Math.min(2000/Math.max(d.W,d.H),px*1.25);
+    var face=wallPaintFace(img,art,px*d.W,px*d.H,d.shape,true);
+    var s=wallShadow(face.width), pad=Math.ceil(Math.max(Math.abs(s.x),Math.abs(s.y))+2*s.blur)+2;
+    var layer=wallCanvas(face.width+2*pad,face.height+2*pad), lc=layer.getContext("2d");
+    lc.shadowOffsetX=s.x; lc.shadowOffsetY=s.y; lc.shadowBlur=s.blur; lc.shadowColor=s.color;
+    lc.drawImage(face,pad,pad);
+    var src=lc.getImageData(0,0,layer.width,layer.height).data;
+    var image=ctx.getImageData(0,0,W,H), dst=image.data, stride=4*layer.width;
+    // Bilinear interpolation in premultiplied alpha, over the opaque room photo.
+    for (var y=0; y<H; y++) {
+      var t=(y+.5)/H;
+      for (var x=0; x<W; x++) {
+        var q=m.inverse({x:(x+.5)/W,y:t});
+        if (!q) continue;
+        var u=q.x*face.width+pad-.5, v=q.y*face.height+pad-.5;
+        if (u<0 || v<0 || u>=layer.width-1 || v>=layer.height-1) continue;
+        var i=Math.floor(u), j=Math.floor(v), fx=u-i, fy=v-j;
+        var a=j*stride+4*i, b=a+4, c=a+stride, e=c+4, out=(y*W+x)*4;
+        var wa=(1-fx)*(1-fy)*src[a+3]/255, wb=fx*(1-fy)*src[b+3]/255;
+        var wc=(1-fx)*fy*src[c+3]/255, we=fx*fy*src[e+3]/255;
+        var bg=1-wa-wb-wc-we;
+        for (var k=0;k<3;k++) {
+          dst[out+k]=bg*dst[out+k]+wa*src[a+k]+wb*src[b+k]+wc*src[c+k]+we*src[e+k];
+        }
+      }
+    }
+    ctx.putImageData(image,0,0);
+  }
+
   function previewKey(scene) {
     var sceneState = MODE === "wall"
-      ? [WALL.src, WALL.x, WALL.y, WALL.size, WALL.ry, WALL.rx, WALL.rz, WALL.light, WALL.lamp, WALL.sa, WALL.sd]
+      ? [WALL.src, WALL.x, WALL.y, WALL.size, WALL.plane && WALL.plane.points, WALL.ry, WALL.rx, WALL.rz, WALL.light, WALL.lamp, WALL.sa, WALL.sd]
       : [INTI, ROOMI];
     return JSON.stringify([cur, MODE, sceneState, scene.clientWidth, scene.clientHeight]);
   }
@@ -3440,7 +3738,9 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var sx = canvas.width / scene.clientWidth, sy = canvas.height / scene.clientHeight;
     var aw = art.offsetWidth, ah = art.offsetHeight;
     var shape = dims(w).shape;
-    if (own) {
+    if (own && art.wallMap) {
+      exportPlane(ctx,img,art,dims(w));
+    } else if (own) {
       var face = wallPaintFace(img,art,aw*sx,ah*sy,shape,true);
       var matrix = wallMatrix(getComputedStyle(art),aw,ah), layer = wallCanvas(canvas.width,canvas.height);
       wallWarp(layer.getContext("2d"), face, function (x,y) {
@@ -3502,14 +3802,15 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   function wallHint() {
     $("#sc-hint").textContent = WALL.light
       ? "Перетащите значок солнца на лампу или окно, чтобы настроить свет и тень."
-      : "Перетащите картину на нужное место. Масштаб можно задать по ширине мебели или вручную.";
+      : WALL.plane ? "Перетащите картину вдоль стены. Размер и наклон изменятся вместе с положением."
+      : "Перетащите картину на место. Для снимка под углом отметьте четыре угла стены.";
   }
   function drawWall(w, d, room) {
     if (!WALL.src) {
       $("#sc-hint").textContent = "Сфотографируйте стену, где хотите повесить картину. Фото обрабатывается на вашем устройстве. Отправить примерку можно кнопкой «Поделиться».";
       var up = h("div", "upload");
       up.appendChild(h("h4", "", "Примерьте картину на своей стене"));
-      up.appendChild(h("p", "", "Загрузите фото комнаты, затем укажите ширину мебели или подберите размер вручную. Фото остаётся на вашем устройстве."));
+      up.appendChild(h("p", "", "Загрузите фото комнаты. Можно отметить углы стены и задать масштаб по мебели. Фото остаётся на вашем устройстве."));
       var lb = h("button", "link", "Загрузить фото стены"), fi = h("input"); lb.type = "button"; fi.type = "file"; fi.accept = "image/*"; fi.hidden = true;
       lb.onclick = function () { fi.click(); }; up.appendChild(fi);
       fi.onchange = function () { pickWall(fi); };
@@ -3517,7 +3818,13 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       return;
     }
     wallHint();
-    if (WALL.reference && WALL.reference.active) fitMeasuredPainting(d);
+    var measured=automaticWidth(d);
+    if (WALL.plane || measured) WALL.size=Math.min(measured || WALL.size,wallWidthLimit(d));
+    if (measured && !WALL.plane) {
+      var height=WALL.size*WALL.ratio*d.H/d.W;
+      WALL.x=Math.max(WALL.size/2, Math.min(100-WALL.size/2,WALL.x));
+      WALL.y=Math.max(height/2,Math.min(100-height/2,WALL.y));
+    }
     updateMeasureButton(d);
     room.style.aspectRatio = WALL.ratio;
     room.style.setProperty("--wall-ratio", WALL.ratio);
@@ -3532,8 +3839,9 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var art = artBox(w, d, "left:" + WALL.x + "%;top:" + WALL.y + "%;width:" + WALL.size + "%;aspect-ratio:" + d.W + " / " + d.H + ";", true);
     art.tabIndex = 0; art.setAttribute("role", "slider"); art.setAttribute("aria-label", "Положение картины, двигайте стрелками");
     scene.appendChild(art);
+    if (WALL.plane) placeOnPlane(art,d);
+    else art.style.transform = artTransform();
     wallArrows(scene);
-    art.style.transform = artTransform();
     var face = $(".wall-face", art);
     face.appendChild(h("div", "tint")); face.appendChild(h("div", "shade")); face.appendChild(h("div", "glare"));
     var lamp = h("div", "lamp"); lamp.tabIndex = 0; lamp.setAttribute("role", "slider");
@@ -3556,15 +3864,32 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     applyLight();
     ["ry", "rx", "rz", "sd"].forEach(function (k) { $("#sc-" + k).value = WALL[k]; });
     var drag = null;
+    function cursorOnWall(e) {
+      return WALL.plane.map.inverse({x:(e.clientX-drag.r.left)/drag.r.width,y:(e.clientY-drag.r.top)/drag.r.height});
+    }
+    function moveArt(center) {
+      if (WALL.plane) placeOnPlane(art,d,center);
+      else { art.style.left=WALL.x+"%"; art.style.top=WALL.y+"%"; }
+      wallArrows(scene);
+    }
     art.addEventListener("pointerdown", function (e) {
       e.preventDefault(); art.setPointerCapture(e.pointerId);
       drag = { px: e.clientX, py: e.clientY, x: WALL.x, y: WALL.y, r: scene.getBoundingClientRect() };
+      if (WALL.plane) {
+        drag.start=cursorOnWall(e);
+        drag.center=WALL.plane.map.inverse({x:WALL.x/100,y:WALL.y/100});
+      }
     });
     art.addEventListener("pointermove", function (e) {
       if (!drag) return;
+      if (WALL.plane) {
+        var pos=cursorOnWall(e);
+        if (pos && drag.start && drag.center) moveArt({x:drag.center.x+pos.x-drag.start.x,y:drag.center.y+pos.y-drag.start.y});
+        return;
+      }
       WALL.x = Math.min(100, Math.max(0, drag.x + (e.clientX - drag.px) / drag.r.width * 100));
       WALL.y = Math.min(100, Math.max(0, drag.y + (e.clientY - drag.py) / drag.r.height * 100));
-      art.style.left = WALL.x + "%"; art.style.top = WALL.y + "%"; wallArrows(scene);
+      moveArt();
     });
     art.addEventListener("pointerup", function () { drag = null; applyLight(); });
     art.addEventListener("pointercancel", function () { drag = null; });
@@ -3572,7 +3897,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       var k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (!k) return; e.preventDefault();
       WALL.x = Math.min(100, Math.max(0, WALL.x + k[0])); WALL.y = Math.min(100, Math.max(0, WALL.y + k[1]));
-      art.style.left = WALL.x + "%"; art.style.top = WALL.y + "%"; wallArrows(scene);
+      moveArt();
       applyLight();
     });
   }
