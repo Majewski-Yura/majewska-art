@@ -720,6 +720,11 @@ dialog.art-viewer.desktop{
   :is(.work,.arc):not(:hover,:focus-within)>.share-button{opacity:0}
   .share-button:hover{background:var(--ink);color:var(--bg)}
 }
+@media (max-width:760px), (hover:none) and (pointer:coarse){
+  :is(.work,.arc)>.share-button:not(:active,:focus-visible){
+    opacity:.5;-webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}
 .av-head .share-button{position:static}
 .av-stage #av-share{top:calc(50% - var(--half-h) + 10px);right:calc(50% - var(--half-w) + 10px)}
 #sc-share{z-index:8}
