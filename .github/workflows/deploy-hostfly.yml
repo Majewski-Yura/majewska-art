@@ -29,7 +29,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check connection and safely publish images before switching the page
+      - name: Check connection and safely publish media before switching the page
         shell: bash
         env:
           FTP_HOST: ${{ secrets.HOSTFLY_FTPS_HOST }}
@@ -87,9 +87,9 @@ jobs:
             "${ftp[@]}" --output "$staged" "${url}$preview"
             cmp "$preview" "$staged"
           fi
-          # Only stage missing images. Existing images are never overwritten.
+          # Only stage missing media. Existing files are never overwritten.
           # Multiple transfers per curl reuse a single authenticated FTPS connection.
-          mapfile -t media < <(grep -oE 'media/[a-z]+-[a-f0-9]{20}\.(jpg|webp|png)' index.html | sort -u)
+          mapfile -t media < <(grep -oE 'media/[a-z]+-[a-f0-9]{20}\.(jpg|webp|png|mp4)' index.html | sort -u)
           if (( ${#media[@]} )); then
             work=$(mktemp -d)
             "${ftp[@]}" --retry 3 --retry-all-errors --ftp-create-dirs --list-only "${url}media/" | tr -d '\r' | sed 's|.*/||' > "$work/list"
@@ -108,7 +108,7 @@ jobs:
               published+=(--output "$work/live-$name" "https://majewska-art.by/$file")
             done
             if (( ${#uploads[@]} )); then
-              echo "Staging and checking new images over FTPS."
+              echo "Staging and checking new files over FTPS."
               "${ftp[@]}" --retry 3 --fail-early "${uploads[@]}"
               "${ftp[@]}" --retry 3 --fail-early "${checks[@]}"
               for file in "${media[@]}"; do
@@ -120,11 +120,11 @@ jobs:
               "${ftp[@]}" "${renames[@]}" --list-only --output /dev/null "$url"
             fi
             # Check the actual public URLs with bounded concurrency and no FTP credentials.
-            echo "Checking all ${#media[@]} public image URLs."
+            echo "Checking all ${#media[@]} public media URLs."
             curl --silent --show-error --fail --fail-early --connect-timeout 15 --max-time 60 \
               --parallel --parallel-max 4 --retry 3 "${published[@]}"
             for file in "${media[@]}"; do cmp "$file" "$work/live-${file#media/}"; done
-            echo "Verified ${#media[@]} site images."
+            echo "Verified ${#media[@]} site media files."
           fi
           if cmp -s "$current" index.html; then
             echo "Already up to date."
