@@ -130,15 +130,21 @@ const ios=process.env.WEBKIT==='1';
         await center('.work .ph > .pic');
         await p.waitForTimeout(650);
         await art.hover();
-        const detail=q('.work-previews button');
-        await detail.waitFor();
-        await detail.hover();
-        const button=await detail.boundingBox();
-        assert(Math.abs(button.width-button.height)<1 && button.width>=44);
-        await detail.click();
-        await q('#av-move>.av-fragment').waitFor();
-        await press('#av-close');
-        await viewer.waitFor({state:'hidden'});
+        await p.waitForFunction(()=>getComputedStyle(document.querySelector('.work .ph > .pic')).animationName==='artGlow');
+        if(await viewer.getAttribute('data-previews')==='on'){
+          const detail=q('.work-previews button');
+          await detail.waitFor();
+          await detail.hover();
+          const button=await detail.boundingBox();
+          assert(Math.abs(button.width-button.height)<1 && button.width>=44);
+          await detail.click();
+          await q('#av-move>.av-fragment').waitFor();
+          await press('#av-close');
+          await viewer.waitFor({state:'hidden'});
+        }else{
+          assert.equal(await p.locator('.work-previews').count(),0);
+          assert(await q('#av-media').isHidden());
+        }
         await p.mouse.move(1,1);
         await q('.work-previews').waitFor({state:'detached'});
       }

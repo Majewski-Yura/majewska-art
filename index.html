@@ -777,7 +777,7 @@ dialog.art-viewer::backdrop{background:var(--bg)}
 .art-viewer .av-file video{background:#161512;pointer-events:auto;touch-action:auto}
 .art-viewer:not(.desktop) #av-media:not([hidden]){margin-bottom:8px}
 @media(max-height:440px) and (min-width:530px){
-  .art-viewer:not(.desktop) .av-nav{grid-template-columns:44px 1fr 1fr 44px}
+  .art-viewer:not(.desktop) .av-nav:has(#av-media:not([hidden])){grid-template-columns:44px 1fr 1fr 44px}
   .art-viewer:not(.desktop) #av-media:not([hidden]){grid-column:2;grid-row:1;margin:0;gap:2px}
 }
 /* Desktop controls stay outside the canvas, in the same positions for every shape. */
@@ -797,8 +797,9 @@ dialog.art-viewer.desktop{
   --thumb-size:clamp(56px,min(7.6vw,14vh),116px);
   --thumb-gap:clamp(14px,1.8vw,36px);
   /* Keep the painting clear of the second header button even in wide landscape formats. */
-  overflow:visible;margin-left:56px;margin-right:calc(var(--thumb-size) + var(--thumb-gap));
+  overflow:visible;margin-inline:56px;
 }
+.desktop[data-previews="on"] .av-stage{margin-right:calc(var(--thumb-size) + var(--thumb-gap))}
 .desktop .pic{box-shadow:0 40px 80px -30px rgba(43,38,34,.45);cursor:pointer}
 /* Let the light fall outside the shaped frame, away from the painted surface. */
 .arc-strip:not(.is-grid) { padding-top: 32px; margin-top: -32px; }
@@ -824,34 +825,33 @@ dialog.art-viewer.desktop{
   @keyframes detailIn{from{opacity:0;transform:translateX(-22px) scale(.84)}}
   @keyframes detailOut{to{opacity:0;transform:translateX(-18px) scale(.87)}}
 }
-/* Apply the hover effect to the frame, leaving the photograph's own transform intact. */
+.art-viewer:not(.desktop) .av-stage { overflow: clip; overflow-clip-margin: 14px; }
+.art-viewer:not(.desktop) .pic { --halo-width: 24px; }
+:where(:root[data-theme="dark"]) :is(.work .pic, .arc .ph, .art-viewer .pic):where(:has(> img:is(
+  [alt="Золотой момент лебедя"], [alt="Хранители дома"], [alt="Лебеди"]
+))) {
+  box-shadow: 0 0 12px rgba(255,211,126,.28), 0 0 var(--halo-width,42px) rgba(239,171,60,.31);
+}
+/* A bright rim and two softer layers follow the frame without tinting the painting. */
 @media(min-width:761px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
-  .work .pic,.arc .ph{
-    transition:scale .55s cubic-bezier(.18,.72,.28,1),filter .55s ease,box-shadow var(--theme-duration,0s) var(--theme-easing,ease)
+  .work .ph>.pic,.arc .ph{
+    transition:scale .55s cubic-bezier(.18,.72,.28,1),box-shadow .36s ease
   }
   .work .ph>.pic:hover,.work:has(.work-previews:hover) .ph>.pic,.arc .ph:hover{
     scale:1.027;
-    filter:drop-shadow(0 0 9px rgb(209 157 67 / 24%));
-    animation:artGlow 3.4s .55s ease-in-out infinite
+    box-shadow:0 0 2px 1px #ffe29a, 0 0 9px 2px rgb(255 187 51 / 60%), 0 0 22px 3px rgb(229 146 19 / 30%);
+    animation:artGlow 2.2s .36s ease-in-out infinite
   }
   @keyframes artGlow{
-    0%,100%{filter:drop-shadow(0 0 9px rgb(209 157 67 / 24%))}
-    50%{filter:drop-shadow(0 0 16px rgb(222 168 76 / 46%))}
+    50%{box-shadow:0 0 3px 2px #fff5c7, 0 0 16px 5px rgb(255 191 51 / 90%), 0 0 36px 7px rgb(245 157 23 / 55%)}
   }
-}
-.art-viewer:not(.desktop) .av-stage { overflow: clip; overflow-clip-margin: 14px; }
-.art-viewer:not(.desktop) .pic { --halo-width: 24px; }
-:root[data-theme="dark"] :is(.work .pic, .arc .ph, .art-viewer .pic):has(> img:is(
-  [alt="Золотой момент лебедя"], [alt="Хранители дома"], [alt="Лебеди"]
-)) {
-  box-shadow: 0 0 12px rgba(255,211,126,.28), 0 0 var(--halo-width,42px) rgba(239,171,60,.31);
 }
 .desktop .av-nav{display:contents}
 .desktop .av-zoom{display:none}
 .desktop .av-step{position:absolute;top:50%;transform:translateY(-50%);z-index:2}
 .desktop #av-prev{left:var(--edge)}
 .desktop #av-next{right:var(--edge)}
-.desktop .av-actions{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1vw,12px)}
+.desktop .av-actions{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1vw,12px);margin-inline:-52px}
 .desktop #av-media{
   position:absolute;z-index:1;top:50%;transform:translateY(-50%);
   left:calc(50% + var(--art-half,0px) + var(--thumb-gap));
@@ -865,8 +865,10 @@ dialog.art-viewer.desktop{
   .desktop .av-stage{--thumb-size:44px}
   .desktop #av-media{gap:3px}
 }
-.desktop .av-caption{flex:0 1 auto;margin-right:clamp(4px,1.8vw,32px)}
-.desktop .av-caption h2{font-size:clamp(22px,2vw,28px)}
+/* Keep the title, dimensions and controls anchored as the artwork changes. */
+.desktop .av-caption{font-size:clamp(22px,2vw,28px);flex:0 0 10.75em;margin-right:clamp(4px,1.8vw,32px)}
+.desktop .av-caption h2{font-size:inherit;white-space:nowrap}
+.desktop #av-size{min-width:6.8em}
 .desktop .av-actions>:is(button,a){padding:8px clamp(12px,1.55vw,26px);min-height:44px;font-size:14px;flex:none}
 .desktop #av-buy{min-width:120px;transition:background-color .2s,color .2s}
 @media(max-width:960px){
@@ -1542,7 +1544,7 @@ html:has(#favorites[open]){overflow:hidden}
   </div>
 </dialog>
 
-<dialog class="art-viewer" id="art-viewer" aria-labelledby="av-title">
+<dialog class="art-viewer" id="art-viewer" data-previews="off" aria-labelledby="av-title">
   <header class="av-head">
     <div class="av-caption" aria-live="polite" aria-atomic="true">
       <h2 id="av-title"></h2>
@@ -2347,6 +2349,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   var RESET = ":root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.5 system-ui,sans-serif;background:#fafaf9}img{max-width:100%}[hidden]{display:none!important}";
   var DRAFT = "majewska-draft";
   var tpl = document.getElementById("tpl");
+  var showArtworkPreviews = tpl.content.querySelector("#art-viewer").dataset.previews === "on";
   var root = document.getElementById("root");
   // Share the same reflection between the viewer and a saved wall preview.
   var swanLight = new Image();
@@ -2873,9 +2876,9 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     function buildGallery(w) {
       stopVideo();
       selectedMedia=0;
-      media=artworkMedia(w);
+      media=showArtworkPreviews ? artworkMedia(w) : [];
       gallery.replaceChildren();
-      gallery.hidden=!desktop && media.length===1;
+      gallery.hidden=!showArtworkPreviews || (!desktop && media.length===1);
       if (gallery.hidden) return;
       media.forEach(function(item,n){
         var button=mediaButton(w,item);
@@ -3618,7 +3621,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         } else img.src = w.img;
       } else readyPainting();
       bindArtwork(ph, pic, i);
-      bindPreviews(ph,pic,w,i);
+      if (showArtworkPreviews) bindPreviews(ph,pic,w,i);
       var cap = h("figcaption", "cap");
       cap.appendChild(h("h3", "", w.title));
       cap.appendChild(h("span", "price", price(w.price)));
@@ -4010,22 +4013,23 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   // woman silhouettes for the scale view: [mask image, width / height]; each is 170 cm tall
   var FIGURES = [["media/mask-165ad8d1d44603a1293a.png", 0.3154], ["media/mask-fa6754fdfb6c2bd95506.png", 0.2635], ["media/mask-44d7126eea05f2ac6b0a.png", 0.3981], ["media/mask-479b9473e091bc98cf58.png", 0.2865], ["media/mask-232b54466eb13b8fc8f7.png", 0.2904], ["media/mask-b5f258c490c6564ec48b.png", 0.425], ["media/mask-fd6e12b16bfd73abac6c.png", 0.3019], ["media/mask-7adace52afe4f7ae9e27.png", 0.2808], ["media/mask-a2e87db58f2fc165ddc6.png", 0.2808]];
   var lastFigure = -1;
-  // interiors for the scale view; sofa edges and cushion top in px of a 1264 × 848 frame (sofa = 220 cm)
   // interiors for the scale view: each has a reference piece of furniture of known width (ref, cm) and a gap (cm) the
   // painting keeps above it; every colour variant stores that piece's left/right edges and top in px of a 1264 × 848 frame
   var TONES = [["Светлый беж", "#E4DCD2"], ["Шалфей", "#A9B5A0"], ["Терракота", "#C27C5E"], ["Графит", "#3E3D3B"], ["Голубой", "#9FB2C1"], ["Пудровый", "#D9B8AE"]];
-  var INTERIORS = [{"key":"sofa","name":"Диван","ref":220,"gap":25,"hint":"Диван шириной 220 см. Картина висит в 25 см над диваном.","variants":[{"img":"interiors/sofa-0.jpg","l":285,"r":978,"top":495},{"img":"interiors/sofa-1.jpg","l":230,"r":1020,"top":476},{"img":"interiors/sofa-2.jpg","l":248,"r":1016,"top":492},{"img":"interiors/sofa-3.jpg","l":260,"r":1002,"top":500},{"img":"interiors/sofa-4.jpg","l":276,"r":984,"top":494},{"img":"interiors/sofa-5.jpg","l":238,"r":1026,"top":500}]},{"key":"chair","name":"Кресло","ref":85,"gap":25,"hint":"Кресло шириной 85 см. Картина висит в 25 см над спинкой.","variants":[{"img":"interiors/chair-0.jpg","l":216,"r":584,"top":480},{"img":"interiors/chair-wall.jpg","l":500,"r":759,"top":572,"ref":85},{"img":"interiors/chair-2.jpg","l":474,"r":786,"top":458},{"img":"interiors/chair-3.jpg","l":332,"r":730,"top":492},{"img":"interiors/chair-4.jpg","l":472,"r":786,"top":484},{"img":"interiors/chair-5.jpg","l":366,"r":686,"top":498}]},{"key":"bed","name":"Спальня","ref":160,"gap":20,"hint":"Изголовье кровати шириной 160 см. Картина висит в 20 см над ним.","variants":[{"img":"interiors/bed-wall.jpg","l":319,"r":945,"top":655,"ref":160},{"img":"interiors/bed-1.jpg","l":392,"r":916,"top":374},{"img":"interiors/bed-2.jpg","l":406,"r":900,"top":418},{"img":"interiors/bed-3.jpg","l":366,"r":900,"top":404},{"img":"interiors/bed-4.jpg","l":410,"r":916,"top":414},{"img":"interiors/bed-5.jpg","l":372,"r":936,"top":404}]},{"key":"fire","name":"Камин","ref":150,"gap":15,"hint":"Каминная полка шириной 150 см. Картина висит в 15 см над ней.","variants":[{"img":"media/room-28d1990d4afcf3504efa.webp","l":333,"r":928,"top":427,"ref":200,"obstacles":[[969,1192,533]]},{"img":"media/room-34bfa09f9c8fb0e5f3ad.webp","l":346,"r":912,"top":457,"ref":200,"obstacles":[]},{"img":"media/room-fc5c4734eff3fab7531f.webp","l":343,"r":925,"top":402,"ref":200,"obstacles":[[60,266,517]]},{"img":"media/room-6f69508b3a459f6a4daa.webp","l":352,"r":912,"top":415,"ref":200,"obstacles":[[44,266,446]]},{"img":"media/room-00d1928c1df1317498e0.webp","l":355,"r":909,"top":393,"ref":200,"obstacles":[[28,333,382]]},{"img":"media/room-e3bdd590519e07690a78.webp","l":358,"r":912,"top":393,"ref":200,"obstacles":[[72,282,469]]}]},{"key":"lounge","name":"Консоль","ref":160,"gap":25,"hint":"Консоль шириной 160 см у журнального столика. Картина висит в 25 см над ней.","variants":[{"img":"media/room-8bb93d959b2389215272.webp","l":279,"r":985,"top":539,"ref":240,"obstacles":[[279,476,372],[791,921,479]]},{"img":"media/room-e98bc85c486592c68c62.webp","l":279,"r":991,"top":542,"ref":240,"obstacles":[[282,448,403]]},{"img":"media/room-4146313a4d76a880e778.webp","l":276,"r":988,"top":499,"ref":240,"obstacles":[[244,460,305],[832,928,443]]},{"img":"media/room-698e3552e311d5cd6b0c.webp","l":276,"r":991,"top":506,"ref":240,"obstacles":[[813,1049,312]]},{"img":"media/room-703a89d3295379cea439.webp","l":282,"r":985,"top":488,"ref":240,"obstacles":[[269,486,328]]},{"img":"media/room-639ac7058e2622d4f073.webp","l":273,"r":991,"top":474,"ref":240,"obstacles":[[781,960,258]]}]},{"key":"dine","name":"Обеденный стол","ref":180,"gap":25,"hint":"Обеденный стол длиной 180 см. Картина висит в 25 см над столом.","variants":[{"img":"media/room-3b1d012ad7f26a798f45.webp","l":257,"r":995,"top":633,"ref":240,"obstacles":[[381,619,467]]},{"img":"media/room-118db9582665139de75a.webp","l":276,"r":991,"top":643,"ref":240,"obstacles":[[578,753,499]]},{"img":"media/room-a09877606adbe37bfc23.webp","l":260,"r":1010,"top":628,"ref":240,"obstacles":[[441,613,478]]},{"img":"media/room-971c3162c142c58ccc0a.webp","l":257,"r":1017,"top":632,"ref":240,"obstacles":[[486,712,417]]},{"img":"media/room-8de091889b3ebee94489.webp","l":279,"r":995,"top":636,"ref":240,"obstacles":[[384,626,450]]},{"img":"media/room-321f8fdab1fa3d4b7eec.webp","l":257,"r":1020,"top":627,"ref":240,"obstacles":[[607,715,540]]}]}];
-  var INTI = 0, ROOMI = 0;
+  var INTERIORS = [{"key":"sofa","name":"Диван","ref":220,"gap":25,"hint":"Диван шириной 220 см. Картина висит в 25 см над диваном.","variants":[{"img":"interiors/sofa-0.jpg","l":285,"r":978,"top":495},{"img":"interiors/sofa-1.jpg","l":230,"r":1020,"top":476},{"img":"interiors/sofa-2.jpg","l":248,"r":1016,"top":492},{"img":"interiors/sofa-3.jpg","l":260,"r":1002,"top":500},{"img":"interiors/sofa-4.jpg","l":276,"r":984,"top":494},{"img":"interiors/sofa-5.jpg","l":238,"r":1026,"top":500}]},{"key":"chair","name":"Кресло","ref":85,"gap":25,"hint":"Кресло шириной 85 см. Картина висит в 25 см над спинкой.","variants":[{"img":"media/room-8f4ec3c8ecd336ba282e.webp","l":485,"r":777,"top":474},{"img":"interiors/chair-wall.jpg","l":500,"r":759,"top":572,"ref":85},{"img":"interiors/chair-2.jpg","l":474,"r":786,"top":458,"ref":100},{"img":"interiors/chair-3.jpg","l":332,"r":730,"top":492,"ref":105},{"img":"interiors/chair-4.jpg","l":472,"r":786,"top":484,"ref":100},{"img":"interiors/chair-5.jpg","l":366,"r":686,"top":498}]},{"key":"bed","name":"Спальня","ref":160,"gap":20,"hint":"Изголовье кровати шириной 160 см. Картина висит в 20 см над ним.","variants":[{"img":"interiors/bed-wall.jpg","l":319,"r":945,"top":655,"ref":160},{"img":"interiors/bed-1.jpg","l":392,"r":916,"top":374,"ref":180},{"img":"interiors/bed-2.jpg","l":406,"r":900,"top":418},{"img":"interiors/bed-3.jpg","l":366,"r":900,"top":404,"ref":180},{"img":"interiors/bed-4.jpg","l":410,"r":916,"top":414,"ref":180},{"img":"interiors/bed-5.jpg","l":372,"r":936,"top":404,"ref":180}]},{"key":"fire","name":"Камин","ref":150,"gap":15,"hint":"Каминная полка шириной 150 см. Картина висит в 15 см над ней.","variants":[{"img":"media/room-28d1990d4afcf3504efa.webp","l":333,"r":928,"top":427,"ref":200,"obstacles":[[969,1192,533]]},{"img":"media/room-34bfa09f9c8fb0e5f3ad.webp","l":346,"r":912,"top":457,"ref":200,"obstacles":[]},{"img":"media/room-fc5c4734eff3fab7531f.webp","l":343,"r":925,"top":402,"ref":200,"obstacles":[[60,266,517]]},{"img":"media/room-6f69508b3a459f6a4daa.webp","l":352,"r":912,"top":415,"ref":200,"obstacles":[[44,266,446]]},{"img":"media/room-00d1928c1df1317498e0.webp","l":355,"r":909,"top":393,"ref":200,"obstacles":[[28,333,382]]},{"img":"media/room-e3bdd590519e07690a78.webp","l":358,"r":912,"top":393,"ref":200,"obstacles":[[72,282,469]]}]},{"key":"lounge","name":"Консоль","ref":160,"gap":25,"hint":"Консоль шириной 160 см у журнального столика. Картина висит в 25 см над ней.","variants":[{"img":"media/room-8bb93d959b2389215272.webp","l":279,"r":985,"top":539,"ref":240,"obstacles":[[279,476,372],[791,921,479]]},{"img":"media/room-e98bc85c486592c68c62.webp","l":279,"r":991,"top":542,"ref":240,"obstacles":[[282,448,403]]},{"img":"media/room-4146313a4d76a880e778.webp","l":276,"r":988,"top":499,"ref":240,"obstacles":[[244,460,305],[832,928,443]],"cx":658},{"img":"media/room-698e3552e311d5cd6b0c.webp","l":276,"r":991,"top":506,"ref":240,"obstacles":[[813,1049,312]]},{"img":"media/room-703a89d3295379cea439.webp","l":282,"r":985,"top":488,"ref":240,"obstacles":[[269,486,328]]},{"img":"media/room-639ac7058e2622d4f073.webp","l":273,"r":991,"top":474,"ref":240,"obstacles":[[781,960,258],[737,824,399]],"cx":586}]},{"key":"dine","name":"Обеденный стол","ref":180,"gap":25,"hint":"Обеденный стол длиной 180 см. Картина висит в 25 см над столом.","variants":[{"img":"media/room-3b1d012ad7f26a798f45.webp","l":257,"r":995,"top":633,"ref":240,"obstacles":[[381,619,467]]},{"img":"media/room-118db9582665139de75a.webp","l":276,"r":991,"top":643,"ref":240,"obstacles":[[578,753,499]]},{"img":"media/room-a09877606adbe37bfc23.webp","l":260,"r":1010,"top":628,"ref":240,"obstacles":[[441,613,478]]},{"img":"media/room-971c3162c142c58ccc0a.webp","l":257,"r":1017,"top":632,"ref":240,"obstacles":[[486,712,417]]},{"img":"media/room-8de091889b3ebee94489.webp","l":279,"r":995,"top":636,"ref":240,"obstacles":[[384,626,450]]},{"img":"media/room-321f8fdab1fa3d4b7eec.webp","l":257,"r":1020,"top":627,"ref":240,"obstacles":[[607,715,540]]}]}];
+  // Keep an explicit colour choice for this visit, even across paintings or a custom room.
+  var INTI = 0, ROOMI = 0, chosenTone = null;
   // the editor can add interiors from your own photos: {name, img, ratio, wallW (cm across the photo), ax, ay (0–1, hanging point)}
   // Measured clear wall per photo in the 1264 x 848 reference frame.
-  // Each entry is [safe half-width from the furniture centre, lowest clear y].
-  // null excludes lights, foliage or other objects on the centre line.
-  var CLEAR_WALL = {"sofa":[[250,495],[300,476],[255,492],[280,500],[270,494],[300,500]],"chair":[null,[450,572],[200,458],[250,492],[195,484],[230,498]],"bed":[[450,655],[260,374],[245,418],[260,404],[250,414],[274,404]],"fire":[[450,427],[450,457],[450,402],[450,415],[450,393],[450,393]],"lounge":[[450,539],[450,542],[450,499],[450,506],[450,488],[450,474]],"dine":[[450,633],[450,643],[450,628],[450,632],[450,636],[450,627]]};
-  // Leave extra headroom above tall canvases without shrinking them.
+  // Each entry is [safe half-width from the hanging point, lowest clear y].
+  var CLEAR_WALL = {"sofa":[[250,495],[300,476],[255,492],[280,500],[270,494],[300,500]],"chair":[[450,474],[450,572],[200,458],[250,492],[195,484],[230,498]],"bed":[[450,655],[260,374],[245,418],[260,404],[250,414],[274,404]],"fire":[[450,427],[450,457],[450,402],[450,415],[450,393],[450,393]],"lounge":[[450,539],[450,542],[450,499],[450,506],[450,488],[450,474]],"dine":[[450,633],[450,643],[450,628],[450,632],[450,636],[450,627]]};
+  // Some consoles have tall vases on one side of the usable wall.
+  function wallCenter(v) { return v.cx || (v.l + v.r) / 2; }
   function wallBottom(it, k, d, px) {
-    var gap = it.key === "sofa" && d.H > 100 ? 17 : it.gap;
-    var v = it.variants[k], bottom = Math.min(CLEAR_WALL[it.key][k][1], v.top - gap * px);
-    var cx = (v.l + v.r) / 2, half = d.W * px / 2;
+    // Lower tall canvases if needed, leaving at least 15 cm above the furniture.
+    var v = it.variants[k], gap = Math.max(15, Math.min(it.gap, (v.top - 44) / px - d.H));
+    var bottom = Math.min(CLEAR_WALL[it.key][k][1], v.top - gap * px);
+    var cx = wallCenter(v), half = d.W * px / 2;
     (v.obstacles || []).forEach(function (o) {
       if (cx + half + 12 > o[0] && cx - half - 12 < o[1]) bottom = Math.min(bottom, o[2] - 18);
     });
@@ -5481,7 +5485,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     }
     $("#sc-ints").hidden = choices.filter(function (list) { return list.length; }).length < 2;
     var IN = ALL[INTI], available = choices[INTI];
-    if (available.indexOf(ROOMI) < 0) ROOMI = available[0];
+    var preferred = chosenTone === null ? ROOMI : chosenTone;
+    ROOMI = available.indexOf(preferred) >= 0 ? preferred : available[0];
     $("#sc-hint").textContent = IN.custom ? IN.hint : IN.hint.split(". ")[0].replace(/\d+ см/, (IN.variants[ROOMI].ref || IN.ref) + " см") + ". Масштаб примерный.";
     var ir = $("#sc-ints-row"); ir.textContent = "";
     ALL.forEach(function (it, k) {
@@ -5496,13 +5501,13 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       if (available.indexOf(k) < 0) return;
       var b = h("button", "tone" + (k === ROOMI ? " on" : "")); b.type = "button";
       b.style.background = tn[1]; b.title = tn[0]; b.setAttribute("aria-label", tn[0]); b.setAttribute("aria-pressed", k === ROOMI);
-      b.onclick = function () { ROOMI = k; drawScale(); };
+      b.onclick = function () { chosenTone = k; drawScale(); };
       tr.appendChild(b);
     });
     var PW = 1264, PH, PX, CX, BOTTOM, SRC;
     if (IN.variants) {
       var v = IN.variants[ROOMI] || IN.variants[0];
-      PH = 848; PX = (v.r - v.l) / (v.ref || IN.ref); CX = (v.l + v.r) / 2; BOTTOM = wallBottom(IN, ROOMI, d, PX); SRC = v.img;
+      PH = 848; PX = (v.r - v.l) / (v.ref || IN.ref); CX = wallCenter(v); BOTTOM = wallBottom(IN, ROOMI, d, PX); SRC = v.img;
       room.classList.toggle("dark", ROOMI === 3);
     } else {
       var c = IN.custom;

@@ -18,16 +18,22 @@ const ios=process.env.WEBKIT==='1';
       await p.goto(new URL('?art=hraniteli-doma',base).href,{waitUntil:'domcontentloaded'});
       await loc('#av-buy').waitFor();
       assert.equal(await loc('#av-link').count(),0);
-      assert.equal(await loc('#av-media .av-film').count(),1);
-      await press('#av-media .av-film');
-      await p.waitForFunction(()=>{
-        const video=document.querySelector('#av-move video');
-        return video && video.muted && video.currentTime>0;
-      });
-      await loc('#av-move video').evaluate(v=>v.currentTime=v.duration-.2);
-      await loc('#av-move>.pic').waitFor();
-      await press('#av-media button:nth-child(2)');
-      assert(await loc('#av-move>.av-fragment').isVisible());
+      const previews=await loc('#art-viewer').getAttribute('data-previews')==='on';
+      if(previews){
+        assert.equal(await loc('#av-media .av-film').count(),1);
+        await press('#av-media .av-film');
+        await p.waitForFunction(()=>{
+          const video=document.querySelector('#av-move video');
+          return video && video.muted && video.currentTime>0;
+        });
+        await loc('#av-move video').evaluate(v=>v.currentTime=v.duration-.2);
+        await loc('#av-move>.pic').waitFor();
+        await press('#av-media button:nth-child(2)');
+        assert(await loc('#av-move>.av-fragment').isVisible());
+      }else{
+        assert(await loc('#av-media').isHidden());
+        assert.equal(await loc('#av-media button').count(),0);
+      }
       await press('#av-wall');
       assert.equal(await loc('#sc-title').textContent(),'Хранители дома');
       assert.equal(await loc('#sc-cta').textContent(),'Заказать');
@@ -35,13 +41,16 @@ const ios=process.env.WEBKIT==='1';
       await loc('#scale').waitFor({state:'hidden'});
       await p.goto(new URL('?art=tsvetochnaya-kolybel',base).href,{waitUntil:'domcontentloaded'});
       await loc('#av-buy').waitFor();
-      const result=await p.evaluate(()=>{
+      await p.evaluate(()=>document.fonts.ready);
+      const result=await p.evaluate(previews=>{
         const q=s=>document.querySelector(s), rect=s=>q(s).getBoundingClientRect();
         const works=JSON.parse(q('#site-data').textContent).works;
         const controls=()=>['#av-fav','#av-share','#av-close'].map(s=>[rect(s).x,rect(s).y]);
         const rows=[];
         const placement=()=>{
           const art=rect('#av-move'), rail=rect('#av-media'), next=rect('#av-next');
+          if(!previews) return !rail.width && !rail.height && !q('#av-media button') &&
+            Math.abs(art.x+art.width/2-innerWidth/2)<1;
           const icons=Array.from(document.querySelectorAll('#av-media button'),b=>b.getBoundingClientRect());
           if(!q('#art-viewer').classList.contains('desktop')) return rail.top>=art.bottom &&
             icons.every(r=>r.width===46 && r.top===icons[0].top);
@@ -59,30 +68,38 @@ const ios=process.env.WEBKIT==='1';
             size:q('#av-size').textContent===size,price:q('#av-price').textContent===cost,
             buy:q('#av-buy').textContent===(work.status==='archive'?'Заказать':'Купить'),
             message:link.hostname==='t.me' && [work.title,size,cost].every(part=>text.includes(part)),
-            whole:q('#av-media button').getAttribute('aria-pressed')==='true',
+            whole:!previews || q('#av-media button').getAttribute('aria-pressed')==='true',
             gallery:placement(),
             inside:rect('#av-buy').right<=innerWidth && rect('#av-buy').bottom<=innerHeight &&
               rect('#av-room').right<=rect('#av-wall').left && rect('#av-wall').right<=rect('#av-buy').left,
             controls:controls()};
           rows.push(row);
-          q('#av-media button:nth-child(3)').click();
-          row.detail=!!q('#av-move>.av-fragment');
-          row.detailGallery=placement();
-          row.detailControls=controls();
+          if(q('#art-viewer').classList.contains('desktop')){
+            const t=q('#av-title');
+            row.singleLine=t.scrollWidth<=t.clientWidth+1 && t.clientHeight<=parseFloat(getComputedStyle(t).lineHeight)+1;
+            row.footer=['#av-title','#av-size','#av-price','#av-room','#av-wall','#av-buy'].map(s=>[rect(s).x,rect(s).y]);
+          }
+          if(previews){
+            q('#av-media button:nth-child(3)').click();
+            row.detail=!!q('#av-move>.av-fragment');
+            row.detailGallery=placement();
+            row.detailControls=controls();
+          }
           q('#av-next').click();
         }
         return rows;
-      });
-      for(const {controls,detailControls,slug,...flags} of result){
+      },previews);
+      for(const {controls,detailControls,footer,slug,...flags} of result){
         for(const [key,value] of Object.entries(flags))assert(value,slug+' '+key+' '+width);
         assert.deepEqual(controls,result[0].controls);
-        assert.deepEqual(detailControls,controls);
+        if(previews) assert.deepEqual(detailControls,controls);
+        assert.deepEqual(footer,result[0].footer);
         if(!mobile){
           assert(controls[0][0]<controls[1][0] && controls[1][0]<width/2 && controls[2][0]>width/2);
         } else assert(controls[0][0]<controls[1][0] && controls[1][0]<controls[2][0]);
       }
       assert.deepEqual(errors,[]);
-      console.log(width,result.length,'artworks, purchase links, video, closeups and placement passed');
+      console.log(width,result.length,'artworks, purchase links and layout passed, previews',previews);
       await p.close();
     }
   } finally{await browser.close()}
