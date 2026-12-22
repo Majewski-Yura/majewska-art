@@ -9,7 +9,7 @@ on:
       mode:
         description: Check connection or deploy
         type: choice
-        options: [check, deploy]
+        options: [check, routing, deploy]
         default: check
 
 permissions:
@@ -68,6 +68,44 @@ jobs:
             if [[ "$MODE" == check ]]; then exit 0; else exit 1; fi
           fi
           echo "Production version is preserved in Git history."
+          if [[ "$MODE" == routing ]]; then
+            # Verify the hosting's directory index and query routing in an isolated folder.
+            for file in .htaccess index.php; do
+              if "${ftp[@]}" --no-show-error --output /dev/null "${url}$file"; then
+                echo "$file already exists; keep it intact."
+              else
+                status=$?
+                if [[ "$status" != 78 ]]; then exit "$status"; fi
+                echo "$file absent."
+              fi
+            done
+            folder="preview-check-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            base="https://majewska-art.by/$folder/"
+            printf 'gallery-home' > home
+            printf 'gallery-art' > art
+            printf '%s' '<?php echo "gallery-dynamic";' > dynamic
+            printf '%s\n' 'RewriteEngine On' 'RewriteCond %{QUERY_STRING} (^|&)art=lebedi(&|$)' 'RewriteRule ^(index\.html)?$ work.html [L]' > rule
+            cleanup_check() {
+              "${ftp[@]}" --quote "*DELE $folder/.htaccess" --quote "*DELE $folder/index.php" --quote "*DELE $folder/work.html" --quote "*DELE $folder/index.html" --quote "*RMD $folder" --list-only --output /dev/null "$url"
+            }
+            trap cleanup_check EXIT
+            "${ftp[@]}" --fail-early --ftp-create-dirs --upload-file home "${url}$folder/index.html" --upload-file art "${url}$folder/work.html" --upload-file dynamic "${url}$folder/index.php"
+            test_page() {
+              local result
+              result=$(curl -sSL --max-time 25 "$base$1")
+              case "$result" in
+                gallery-home|gallery-art|gallery-dynamic) echo "Route $1 returns $result" ;;
+                *) echo "Route $1 did not return a match" ;;
+              esac
+            }
+            test_page '?test=default'
+            test_page 'index.php'
+            "${ftp[@]}" --upload-file rule "${url}$folder/.htaccess"
+            test_page '?test=home'
+            test_page '?art=lebedi'
+            test_page 'index.html?utm_source=ig&art=lebedi'
+            exit 0
+          fi
           if [[ "$MODE" == check ]]; then exit 0; fi
           test -s index.html
           # Publish the portrait before switching the metadata to its new URL.
