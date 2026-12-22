@@ -26,3 +26,6 @@
 !scripts/check-gallery.cjs
 !scripts/check-interior-colors.cjs
 !scripts/check-prices.cjs
+
+!scripts/build-ru-prices.py
+!media/russia-*.bin

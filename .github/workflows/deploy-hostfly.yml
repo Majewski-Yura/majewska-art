@@ -133,7 +133,7 @@ jobs:
           fi
           # Only stage missing media. Existing files are never overwritten.
           # Multiple transfers per curl reuse a single authenticated FTPS connection.
-          mapfile -t media < <(grep -oE 'media/[a-z]+-[a-f0-9]{20}\.(jpg|webp|png|mp4)' index.html | sort -u)
+          mapfile -t media < <(grep -hoE 'media/[a-z]+-[a-f0-9]{20}\.(jpg|webp|png|mp4|bin)' index.html index.php | sort -u)
           if (( ${#media[@]} )); then
             "${ftp[@]}" --retry 3 --retry-all-errors --ftp-create-dirs --list-only "${url}media/" | tr -d '\r' | sed 's|.*/||' > "$work/list"
             uploads=() checks=() renames=() published=()

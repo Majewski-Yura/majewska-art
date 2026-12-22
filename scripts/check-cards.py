@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import subprocess
+from urllib.parse import unquote
 
 HOME = 'https://majewska-art.by/'
 PAGE = Path('index.html').read_text(encoding='utf-8')
@@ -24,6 +25,19 @@ class Head(HTMLParser):
             self.values.setdefault(key, []).append(attr.get('content'))
         if tag == 'link' and attr.get('rel') == 'canonical':
             self.values.setdefault('canonical', []).append(attr['href'])
+
+
+def check_currency_order():
+    # Exercise the actual PHP lookup and both no-JS prices and order URLs.
+    for address, russian in [('77.88.8.8', True), ('::ffff:77.88.8.8', True),
+                             ('2a02:6b8::feed:ff', True), ('93.125.99.1', False),
+                             ('2a02:2208:1::1', False), ('', False)]:
+        php = '$_SERVER = ["REMOTE_ADDR"=>$argv[1]]; include "index.php";'
+        html = subprocess.check_output(['php', '-n', '-r', php, address]).decode('utf-8')
+        assert ('<html lang="ru" data-rub-first>' in html) == russian, address
+        marker = '₽ · ' if russian else 'BYN ≈ '
+        assert html.count(marker) == len(WORKS), address
+        assert unquote(html).count(marker) == 2 * len(WORKS), address
 
 
 def check(query, work):
@@ -53,6 +67,8 @@ if __name__ == '__main__':
     parser.add_argument('--url')
     parser.add_argument('--sample', action='store_true')
     args = parser.parse_args()
+    if not args.url:
+        check_currency_order()
     for field in ('slug', 'shareImage'):
         assert len({w[field] for w in WORKS}) == len(WORKS), field
     for w in WORKS:

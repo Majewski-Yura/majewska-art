@@ -2,7 +2,54 @@
 // Hostfly serves this entry point before index.html. The JSON catalogue and
 // default homepage metadata stay in the static page, including for local use.
 header('Content-Type: text/html; charset=utf-8');
-header('Cache-Control: public, max-age=0, must-revalidate');
+header('Cache-Control: private, max-age=0, must-revalidate');
+header('X-LiteSpeed-Cache-Control: no-cache');
+
+// Trust the web server's GeoIP environment when available. Never accept a country
+// or client IP from user-controlled HTTP headers or URL parameters.
+function rubFirst($server) {
+    foreach (['GEOIP_COUNTRY_CODE', 'GEOIP2_COUNTRY_CODE'] as $key) {
+        $country = strtoupper($server[$key] ?? '');
+        if ($country === 'RU') return true;
+        if ($country === 'BY') return false;
+    }
+    $address = $server['REMOTE_ADDR'] ?? '';
+    if (!filter_var($address, FILTER_VALIDATE_IP)) return false;
+    $ip = inet_pton($address);
+    if (strlen($ip) === 4) $ip = inet_pton('::ffff:' . $address);
+
+    // Ordered pairs of 16-byte network-order endpoints, inclusive. Search in
+    // place so the browser never downloads the table and no visitor IP is sent out.
+    $file = __DIR__ . '/media/russia-9c0bb9588fc4242c2467.bin';
+    if (!is_readable($file)) return false;
+    $fp = fopen($file, 'rb');
+    if (!$fp) return false;
+    try {
+        $lo = 0;
+        $hi = intdiv(filesize($file), 32) - 1;
+        while ($lo <= $hi) {
+            $mid = intdiv($lo + $hi, 2);
+            if (fseek($fp, $mid * 32) !== 0) break;
+            $pair = fread($fp, 32);
+            if (strlen($pair) !== 32) break;
+            if (strcmp($ip, substr($pair, 0, 16)) < 0) $hi = $mid - 1;
+            elseif (strcmp($ip, substr($pair, 16)) > 0) $lo = $mid + 1;
+            else return true;
+        }
+        return false;
+    } finally {
+        fclose($fp);
+    }
+}
+
+function russianPrices($html) {
+    $html = str_replace('<html lang="ru">', '<html lang="ru" data-rub-first>', $html);
+    // Keep the no-script catalogue and its Telegram order links consistent too.
+    $html = preg_replace('~([0-9.,]+ BYN) (≈ [0-9 ]+ ₽)</p></figcaption>~u',
+        '$2 · $1</p></figcaption>', $html);
+    return preg_replace('~([0-9.,]+%20BYN)%20(%E2%89%88%20(?:[0-9]|%C2%A0)+%E2%82%BD)%29~',
+        '$2%20%C2%B7%20$1%29', $html);
+}
 
 function sitePage($html, $slug) {
     if (!is_string($slug) || !preg_match('/^[a-z0-9-]+$/D', $slug)) return $html;
@@ -63,6 +110,7 @@ function sitePage($html, $slug) {
 }
 
 $html = file_get_contents(__DIR__ . '/index.html');
+if (rubFirst($_SERVER)) $html = russianPrices($html);
 // Give the portrait link a separate social preview without changing the SEO canonical.
 if (!isset($_GET['art']) && ($_GET['share'] ?? '') === 'angelina') {
     $html = str_replace(

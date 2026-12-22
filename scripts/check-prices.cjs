@@ -34,15 +34,17 @@ const base=process.argv[2]||'http://localhost:8000/';
       assert(message.includes(price));
     }
     await open();
-    await check('900 BYN ≈ 24 600 ₽');
+    const ru=await loc('html').getAttribute('data-rub-first')!==null;
+    const dual=(byn,rub)=>ru?'≈ '+rub+' ₽ · '+byn+' BYN':byn+' BYN ≈ '+rub+' ₽';
+    await check(dual(900,'24 500'));
     assert.equal(requests.length,0);
     await open('2026-12-28T21:00:00Z'); // Midnight in Minsk, Tuesday.
-    await check('900 BYN ≈ 24 600 ₽');
+    await check(dual(900,'24 500'));
     await loc('#av-room').tap();
     await loc('#sc-spec').waitFor();
     release();
     await p.waitForFunction(()=>document.querySelector('#rate-note').textContent.includes('29.12.2026'));
-    assert((await loc('#sc-spec').textContent()).includes('900 BYN ≈ 22 500 ₽'));
+    assert((await loc('#sc-spec').textContent()).includes(dual(900,'22 500')));
     const rows=await p.evaluate(()=>{
       const prices=Array.from(document.querySelectorAll('[data-art-index]'),card=>{
         const cost=card.querySelector('.price');
@@ -53,15 +55,15 @@ const base=process.argv[2]||'http://localhost:8000/';
     });
     assert.equal(rows.length,25);
     for(const [byn,value,message] of rows){
-      const rub=Math.round(Number(byn)/4)*100;
-      assert.equal(value,byn+' BYN ≈ '+rub.toLocaleString('ru-RU')+' ₽');
+      const rub=Math.round(Number(byn)*25/500)*500;
+      assert.equal(value,dual(byn,rub.toLocaleString('ru-RU')));
       assert(message.includes(value));
     }
     await open('2027-01-04T20:59:59Z');
-    await check('900 BYN ≈ 22 500 ₽');
+    await check(dual(900,'22 500'));
     assert.deepEqual(requests,['2026-12-29']);
     await open('2027-01-04T21:00:00Z');
-    await check('900 BYN ≈ 22 500 ₽');
+    await check(dual(900,'22 500'));
     assert.deepEqual(requests,['2026-12-29','2027-01-05']);
     assert((await loc('#rate-note').textContent()).includes('29.12.2026'));
     for(const selector of ['#details-cols','#faq','#legal','#about-body']){
