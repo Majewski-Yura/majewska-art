@@ -263,6 +263,7 @@ html:has(#try-player[open]) { overflow:hidden }
 #faq details:first-child { border-top:1px solid var(--line) }
 #faq summary {
   cursor:pointer;list-style:none;display:grid;align-items:center;grid-template-columns:var(--icon) minmax(0,1fr) 20px;
+  -webkit-tap-highlight-color:transparent;
   padding:22px 0;gap:var(--gap);font:400 clamp(22px,2vw,30px)/1.18 var(--f-display);
 }
 #faq summary svg { width:var(--icon);height:var(--icon);color:var(--gold) }
@@ -294,7 +295,7 @@ html:has(#try-player[open]) { overflow:hidden }
 .work:nth-child(even) { margin-top: clamp(0px, 12vw, 180px); }
 /* paintings stand on the bottom edge of their slot, so every caption sits the same distance below its painting */
 .work .ph { overflow: visible; background: none; aspect-ratio: 4 / 5; display: grid; place-items: end center; margin-bottom: 44px; }
-.work .pic { overflow: hidden; max-width: 100%; box-shadow: 0 22px 34px -20px rgba(43,38,34,.55); transition: transform .9s cubic-bezier(.2,.7,.2,1), box-shadow var(--theme-duration,0s) var(--theme-easing,ease); }
+.work .pic { overflow: hidden; max-width: 100%; box-shadow: 0 22px 34px -20px rgba(43,38,34,.55); transition: box-shadow var(--theme-duration,0s) var(--theme-easing,ease); }
 .work img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .work .cap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: baseline; }
 .work h3 { font-size: 30px; }
@@ -719,19 +720,21 @@ dialog.art-viewer{position:fixed;inset:0;margin:0;width:100%;max-width:none;heig
 dialog.art-viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px}
 dialog.art-viewer::backdrop{background:var(--bg)}
 .av-head{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:12px}
-.av-head h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:clamp(23px,6vw,32px);line-height:1.1}
+.av-caption{min-width:0;flex:1}
+.av-caption h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:clamp(23px,6vw,32px);line-height:1.1}
 .av-head button,.av-nav button{display:grid;place-items:center;border:0;background:transparent;color:var(--ink);font:inherit;min-width:44px;min-height:44px;border-radius:50%;padding:0;cursor:pointer}
 .av-head button{flex:0 0 44px;width:44px;height:44px;font-size:30px;line-height:1;background:var(--control,#eae4dd);appearance:none}
-#av-title{min-width:0;flex:1;overflow-wrap:anywhere}
-#av-link svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
-#av-notice{position:absolute;z-index:3;top:calc(80px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:11px 17px;background:var(--ink);color:var(--bg);font-size:14px;text-align:center;border-radius:16px}
-#av-notice input{display:block;margin-top:8px;width:min(360px,72vw);font:inherit;font-size:16px;border:0;border-radius:6px;padding:8px;background:var(--bg);color:var(--ink)}
+#av-title{overflow-wrap:anywhere}
+.av-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;font:400 13px/1.35 var(--f-body);margin-top:4px;font-variant-numeric:tabular-nums}
+#av-size{color:color-mix(in srgb,var(--ink) 75%,var(--bg));white-space:nowrap}
+#av-price:not(:empty){font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:10px}
+#av-price:not(:empty)::before{content:"";height:3px;width:3px;border-radius:50%;background:var(--gold)}
 .av-stage{position:relative;display:grid;place-items:center;min-height:0;min-width:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
 .av-stage .av-side{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
 .av-move{display:grid;place-items:center;transform-origin:center;flex:none;will-change:transform}
 .art-viewer .pic{position:relative;display:block;width:100%;height:100%;margin:0;max-width:none;overflow:hidden;background:transparent;box-shadow:none;flex:none}
-.art-viewer .pic img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
-:is(.art-viewer,.fav-thumb) .pic img[data-view-cut="1"]{object-fit:contain!important;object-position:center!important;transform:none!important;transform-origin:center!important}
+:is(.art-viewer,.work-previews) .pic img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+:is(.art-viewer,.work-previews,.fav-thumb) .pic img[data-view-cut="1"]{object-fit:contain!important;object-position:center!important;transform:none!important;transform-origin:center!important}
 .av-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
 .av-nav .av-step{width:44px;height:44px;background:var(--control,#eae4dd)}
 .av-step svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
@@ -740,9 +743,31 @@ dialog.art-viewer::backdrop{background:var(--bg)}
 .av-zoom button{background:var(--control,#eae4dd);font-size:24px}
 .av-zoom #av-reset{font-size:13px;border-radius:8px;min-width:68px}
 .av-zoom button:disabled{opacity:.38;cursor:default}
-.av-actions{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
-.av-actions button{font:inherit;font-size:13px;font-weight:500;line-height:1.2;min-height:48px;border:1px solid var(--muted);background:transparent;color:var(--ink);border-radius:24px;padding:6px 10px;cursor:pointer}
+.av-actions{display:grid;grid-template-columns:1fr 1.4fr .88fr;gap:6px}
+.av-actions>:is(button,a){display:flex;align-items:center;justify-content:center;font:500 13px/1.2 var(--f-body);text-align:center;text-wrap:balance;min-height:48px;border:1px solid var(--muted);background:transparent;color:var(--ink);border-radius:24px;padding:6px;cursor:pointer}
+#av-buy{background:var(--gold);border-color:transparent;color:var(--on-gold,#201a11);text-decoration:none;white-space:nowrap}
+#av-buy:is(:hover,:active){background:var(--ink);color:var(--bg)}
+#av-buy:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .av-actions button:active{border-color:var(--ink)}
+/* Each thumbnail switches the media of this work. The arrows still switch paintings. */
+#av-media{grid-column:1/-1;grid-row:1;display:flex;align-items:center;justify-content:center;gap:7px;--from:0 52px}
+#av-media button{position:relative;display:grid;place-items:center;width:46px;height:46px;min-width:44px;min-height:44px;flex:none;padding:3px;border:1.5px solid transparent;border-radius:50%;background:none;color:inherit;cursor:pointer;appearance:none}
+#av-media button[aria-pressed="true"]{border-color:var(--gold)}
+#av-media button:is(:hover,:focus-visible){border-color:var(--ink)}
+:is(#av-media,.work-previews) .av-thumb{display:block;position:relative;border-radius:50%;overflow:hidden;width:100%;height:100%;background:var(--soft);pointer-events:none}
+#av-media .pic,:is(.art-viewer,.work-previews) .av-fragment>.pic{box-shadow:none!important;cursor:inherit}
+#av-media .av-whole{position:absolute;inset:0;margin:auto}
+:is(#av-media,.work-previews) .av-film::after{content:"";position:absolute;inset:4px;border-radius:50%;background:rgb(20 15 10 / 28%) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 3 17 10 6 17Z' fill='white'/%3E%3C/svg%3E") center/20px no-repeat}
+:is(.art-viewer,.work-previews) .av-fragment,.art-viewer .av-file{position:relative;overflow:hidden;border-radius:var(--r);width:100%;height:100%}
+:is(.art-viewer,.work-previews) .av-fragment>.pic{position:absolute;max-width:none}
+.art-viewer .av-file>:is(img,video),:is(#av-media,.work-previews) .av-thumb>img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}
+:is(#av-media,.work-previews) .av-thumb>img{object-fit:cover}
+.art-viewer .av-file video{background:#161512;pointer-events:auto;touch-action:auto}
+.art-viewer:not(.desktop) #av-media:not([hidden]){margin-bottom:8px}
+@media(max-height:440px) and (min-width:530px){
+  .art-viewer:not(.desktop) .av-nav{grid-template-columns:44px 1fr 1fr 44px}
+  .art-viewer:not(.desktop) #av-media:not([hidden]){grid-column:2;grid-row:1;margin:0;gap:2px}
+}
 /* Desktop controls stay outside the canvas, in the same positions for every shape. */
 dialog.art-viewer.desktop{
   --edge:clamp(16px,3vw,56px);
@@ -755,12 +780,48 @@ dialog.art-viewer.desktop{
 }
 .desktop .av-head{position:absolute;top:20px;inset-inline:var(--edge);z-index:2;pointer-events:none}
 .desktop .av-head button{pointer-events:auto}
-.desktop #av-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.desktop #av-close{margin-left:auto}
 .desktop .av-stage{overflow:visible}
 .desktop .pic{box-shadow:0 40px 80px -30px rgba(43,38,34,.45);cursor:pointer}
 /* Let the light fall outside the shaped frame, away from the painted surface. */
 .arc-strip:not(.is-grid) { padding-top: 32px; margin-top: -32px; }
 .arc .ph { --halo-width: 22px; transition: box-shadow var(--theme-duration,0s) var(--theme-easing,ease); }
+.work-previews{display:none}
+@media(min-width:761px) and (hover:hover) and (pointer:fine){
+  .work-previews{
+    display:flex;flex-direction:column;gap:9px;position:absolute;transform:translateY(-50%);z-index:2;
+    padding:12px clamp(4px,.8vw,12px) 12px clamp(12px,1.65vw,28px)
+  }
+  .work-previews button{
+    position:relative;display:block;flex:none;padding:3px;border:1px solid var(--line);background:var(--bg);
+    border-radius:50%;--size:clamp(44px,4.6vw,72px);width:var(--size);height:var(--size);cursor:pointer;
+    box-shadow:0 3px 12px rgb(40 26 12 / 12%);transition:border-color .2s
+  }
+  .work-previews button:is(:hover,:focus-visible){border-color:var(--gold)}
+  .work-previews .av-whole{position:absolute;inset:0;margin:auto}
+  .work-previews video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+}
+@media(min-width:761px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .work-previews button{animation:detailIn .38s calc(var(--n) * 55ms) cubic-bezier(.2,.75,.24,1) both}
+  .work-previews.leaving button{animation:detailOut .23s ease-in both}
+  @keyframes detailIn{from{opacity:0;transform:translateX(-22px) scale(.84)}}
+  @keyframes detailOut{to{opacity:0;transform:translateX(-18px) scale(.87)}}
+}
+/* Apply the hover effect to the frame, leaving the photograph's own transform intact. */
+@media(min-width:761px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .work .pic,.arc .ph{
+    transition:scale .55s cubic-bezier(.18,.72,.28,1),filter .55s ease,box-shadow var(--theme-duration,0s) var(--theme-easing,ease)
+  }
+  .work .ph>.pic:hover,.work:has(.work-previews:hover) .ph>.pic,.arc .ph:hover{
+    scale:1.027;
+    filter:drop-shadow(0 0 9px rgb(209 157 67 / 24%));
+    animation:artGlow 3.4s .55s ease-in-out infinite
+  }
+  @keyframes artGlow{
+    0%,100%{filter:drop-shadow(0 0 9px rgb(209 157 67 / 24%))}
+    50%{filter:drop-shadow(0 0 16px rgb(222 168 76 / 46%))}
+  }
+}
 .art-viewer:not(.desktop) .av-stage { overflow: clip; overflow-clip-margin: 14px; }
 .art-viewer:not(.desktop) .pic { --halo-width: 24px; }
 :root[data-theme="dark"] :is(.work .pic, .arc .ph, .art-viewer .pic):has(> img:is(
@@ -773,17 +834,36 @@ dialog.art-viewer.desktop{
 .desktop .av-step{position:absolute;top:50%;transform:translateY(-50%);z-index:2}
 .desktop #av-prev{left:var(--edge)}
 .desktop #av-next{right:var(--edge)}
-.desktop .av-actions{display:flex;justify-content:center;gap:12px}
-.desktop .av-actions button{padding:8px 24px;min-height:44px;font-size:14px}
+.desktop .av-actions{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1vw,12px)}
+.desktop #av-media{gap:4px;margin-right:clamp(4px,1.5vw,24px)}
+@media(min-width:761px) and (max-width:1050px){
+  .desktop .av-actions{flex-wrap:wrap}
+  .desktop #av-media{order:-1;flex:0 0 100%;margin:0}
+}
+.desktop .av-caption{flex:0 1 auto;margin-right:clamp(4px,1.8vw,32px)}
+.desktop .av-caption h2{font-size:clamp(22px,2vw,28px)}
+.desktop .av-actions>:is(button,a){padding:8px clamp(12px,1.55vw,26px);min-height:44px;font-size:14px;flex:none}
+.desktop #av-buy{min-width:120px;transition:background-color .2s,color .2s}
+@media(max-width:960px){
+  .desktop .av-actions>:is(button,a){font-size:13px;padding:8px 12px}
+  .desktop #av-buy{min-width:92px}
+}
+@media(max-height:440px){
+  dialog.art-viewer:not(.desktop)[open]{gap:4px}
+  .art-viewer:not(.desktop) .av-actions>:is(button,a){min-height:44px}
+}
 .desktop button{transition:background-color .2s,color .2s,border-color .2s}
 .desktop button:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 @media(prefers-reduced-motion:no-preference){
   /* Translate independently of the transforms used for centring the arrows. */
   .art-viewer #av-prev { --from:-76px 0 }
   .art-viewer #av-next { --from:76px 0 }
-  .art-viewer :is(#av-fav,#av-link) { --from:-32px -56px }
+  .art-viewer #av-fav { --from:-32px -56px }
   .art-viewer :is(#av-share,#av-close) { --from:32px -56px }
-  .art-viewer .av-head h2 { --from:0 -56px }
+  .desktop #av-share { --from:-32px -56px }
+  .art-viewer .av-caption { --from:0 -56px }
+  .art-viewer.desktop .av-caption { --from:-32px 76px }
+  .art-viewer #av-buy { --from:44px 76px }
   .art-viewer .av-zoom { --from:0 54px }
   .art-viewer #av-room { --from:-32px 76px }
   .art-viewer #av-wall { --from:32px 76px }
@@ -793,12 +873,12 @@ dialog.art-viewer.desktop{
   dialog.art-viewer:is(.av-enter,.av-exit) .av-stage { overflow:visible }
   .av-enter::backdrop { animation:avFade .4s ease-out both }
   .av-exit::backdrop { animation:avOut .32s .06s ease-in both }
-  .av-enter :is(.av-head>*,.av-stage>.art-tool,.av-step,.av-zoom,.av-actions button) {
+  .av-enter :is(.av-head>*,.av-step,.av-zoom,.av-actions>*,.av-nav>#av-media) {
     animation:avControls .36s .09s cubic-bezier(.18,.78,.26,1) both;
   }
   .av-enter :is(.av-step,.av-zoom) { animation-delay:.14s }
-  .av-enter .av-actions button { animation-delay:.18s }
-  .av-exit :is(.av-head>*,.av-stage>.art-tool,.av-step,.av-zoom,.av-actions button) {
+  .av-enter .av-actions>* { animation-delay:.18s }
+  .av-exit :is(.av-head>*,.av-step,.av-zoom,.av-actions>*,.av-nav>#av-media) {
     animation:avControlsOut .23s ease-in both;
   }
   .av-exit { pointer-events:none }
@@ -863,8 +943,6 @@ dialog.art-viewer.desktop{
   }
 }
 .av-head .art-tool{position:static}
-.av-stage .art-tool{top:calc(50% - var(--half-h) + 10px);right:calc(50% - var(--half-w) + 10px)}
-.av-stage #av-fav{right:auto;left:calc(50% - var(--half-w) + 10px)}
 #sc-share,#sc-fav{z-index:8}
 #sc-fav{right:60px}
 .room.own:has(.wall-art:active,.lamp:active) .art-tool{visibility:hidden}
@@ -903,7 +981,11 @@ header.top .brand{font-family:"Great Vibes","Brand fallback","Segoe Script",curs
 }
 @media(max-width:370px){
   .av-head{gap:4px}
-  .av-head h2{font-size:21px}
+  .av-head h2{font-size:20px}
+  .av-meta{font-size:12px;column-gap:6px}
+  #av-price:not(:empty){gap:6px}
+  .av-actions{gap:5px}
+  .av-actions>:is(button,a){font-size:12px;padding:5px 4px}
 }
 html:has(#favorites[open]){overflow:hidden}
 #favorites{width:min(740px,calc(100% - 28px));padding:0;border:0;border-radius:16px;background:var(--bg);color:var(--ink);overflow:hidden;max-height:94vh;max-height:94dvh}
@@ -1437,16 +1519,12 @@ html:has(#favorites[open]){overflow:hidden}
 
 <dialog class="art-viewer" id="art-viewer" aria-labelledby="av-title">
   <header class="av-head">
-    <h2 id="av-title" aria-live="polite"></h2>
-    <button type="button" id="av-link" aria-label="Скопировать ссылку на картину" title="Скопировать ссылку на картину">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L11.8 5.2M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
-    </button>
+    <div class="av-caption" aria-live="polite" aria-atomic="true">
+      <h2 id="av-title"></h2>
+      <div class="av-meta"><span id="av-size"></span><strong id="av-price"></strong></div>
+    </div>
     <button type="button" id="av-close" autofocus aria-label="Закрыть просмотр">×</button>
   </header>
-  <div id="av-notice" hidden>
-    <span role="status"></span>
-    <input type="url" readonly hidden aria-label="Ссылка на картину">
-  </div>
   <div id="av-stage" class="av-stage" aria-label="Картина. Листайте влево и вправо одним пальцем. Увеличьте двумя пальцами или кнопками.">
     <div id="av-move" class="av-move"></div>
   </div>
@@ -1454,6 +1532,7 @@ html:has(#favorites[open]){overflow:hidden}
     <button class="av-step" type="button" id="av-prev" aria-label="Предыдущая картина">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
     </button>
+    <div id="av-media" role="group" aria-label="Картина и крупные планы" hidden></div>
     <div class="av-zoom" role="group" aria-label="Масштаб картины">
       <button type="button" id="av-minus" aria-label="Уменьшить">−</button>
       <button type="button" id="av-reset" aria-label="Вернуть исходный масштаб">100%</button>
@@ -1463,7 +1542,11 @@ html:has(#favorites[open]){overflow:hidden}
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
     </button>
   </div>
-  <div class="av-actions"><button type="button" id="av-room">В интерьере</button><button type="button" id="av-wall">Примерить на своей стене</button></div>
+  <div class="av-actions">
+    <button type="button" id="av-room">В интерьере</button>
+    <button type="button" id="av-wall">Примерить на своей стене</button>
+    <a id="av-buy" target="_blank" rel="noopener"></a>
+  </div>
 </dialog>
 <dialog class="scale" id="scale" aria-labelledby="sc-title">
   <button class="x" id="sc-close" aria-label="Закрыть">×</button>
@@ -2214,7 +2297,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 }
 </style>
 
-<script type="application/json" id="site-data">{"siteTitle":"Ангелина Маевская | Картины в наличии и на заказ в Могилёве","brand":"Ангелина Маевская","telegram":"https://t.me/majewska_art","instagram":"https://www.instagram.com/majewska_art/","footerText":"© 2026 Ангелина Маевская","heroLabel":"Художник · Могилёв","heroTitle":"Картины, которые *звучат* в вашем доме","heroLead":"Вдохновляюсь природой, светом и тишиной. Пишу акрилом, добавляя фактуру и сияние золота, чтобы в доме было тепло и спокойно.","heroCta":"Смотреть картины","heroImage":"media/hero-3ef5f987b66c1cf0218f.jpg","heroCaption":"«Аисты» в интерьере","bigline1":"Птицы, природа","bigline2":"и золото на холсте","worksLabel":"Каталог","worksTitle":"Картины в наличии","worksSide":"Любую картину можно повторить под ваш размер. Каждая пишется заново, вручную.","archiveLabel":"Архив","archiveTitle":"Повторю под заказ","archiveText":"Эти картины уже нашли владельцев. Любую из них напишу для вас заново, под ваш размер, за 2–3 недели.","worksNote":"","works":[{"title":"Цветочная колыбель","w":50,"h":80,"shape":"arch","price":"900","material":"холст, акрил","status":"in","pos":"","slug":"tsvetochnaya-kolybel","shareImage":"media/share-327ac3d6a2afd423fce6.jpg","img":"media/work-11de44e2c63da673f4f5.webp","hd":true},{"title":"Золотой момент лебедя","w":70,"h":70,"shape":"rect","price":"850","material":"холст","status":"in","pos":"","slug":"zolotoy-moment-lebedya","shareImage":"media/share-8cdcb057f2737e07fd47.jpg","img":"media/work-e0446ebac2432c30857f.webp","hd":true},{"title":"Шёпот листьев","w":80,"h":60,"shape":"rect","price":"800","material":"холст, акрил","status":"in","pos":"","slug":"shepot-listev","shareImage":"media/share-6fc5023d0e52a8210c5e.jpg","img":"media/work-a96967cd3f648fd61e13.webp"},{"title":"Гармония","w":70,"h":70,"shape":"round","price":"1200","material":"холст","status":"archive","pos":"","slug":"garmoniya","shareImage":"media/share-12657bf81cc4525afc86.jpg","img":"media/work-88928dafaf1d44c3ea7c.webp","hd":true},{"title":"Танец журавлей","w":100,"h":70,"shape":"rect","price":"1200","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"tanets-zhuravley","shareImage":"media/share-41b807fa716173f52e86.jpg","img":"media/work-d9fcf388c5f47940c3c8.webp"},{"title":"Путь","w":70,"h":70,"shape":"round","price":"850","material":"холст, акрил","status":"archive","pos":"","slug":"put","shareImage":"media/share-99cafc8a69dd74540384.jpg","img":"media/work-518ee58620babee63894.webp"},{"title":"Хранители дома","w":50,"h":80,"shape":"arch","price":"850","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"hraniteli-doma","shareImage":"media/share-f15e4bbafd1fa36beec4.jpg","img":"media/work-d5aac471b8930e94bdc9.webp","hd":true},{"title":"Ласковое море","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"laskovoe-more","shareImage":"media/share-ffbe95f70e4c05ca39c9.jpg","img":"media/work-df118149bea297aebdb2.webp","wallImg":"media/wall-67aa24c4f97a6c519263.webp"},{"title":"Тишина над лесом","w":100,"h":50,"shape":"rect","price":"1100","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"tishina-nad-lesom","shareImage":"media/share-13cfa54d92fce5acfe5c.jpg","img":"media/work-b2667d0cfc7556e846f5.webp"},{"title":"Выше облаков","w":70,"h":90,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","photoFit":"clouds-vertical","slug":"vyshe-oblakov-70x90","shareImage":"media/share-b8b3087d858813dcc168.jpg","img":"media/work-e897341169fc2b52c6df.jpg"},{"title":"Безмятежность","w":60,"h":80,"shape":"rect","price":"970","material":"холст, акрил","status":"archive","pos":"","slug":"bezmyatezhnost","shareImage":"media/share-c18db2c96058bef0ebe0.jpg","img":"media/work-99ec09a1001b9ee0efd5.webp","hd":true},{"title":"Солнцем согретое","w":60,"h":80,"shape":"rect","price":"970","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"solntsem-sogretoe","shareImage":"media/share-a0fe1e3e1d2d3660e6e0.jpg","img":"media/work-d39251e23581294672a5.webp"},{"title":"Шторм","w":60,"h":80,"shape":"arch","price":"1000","material":"холст, акрил","status":"in","pos":"","slug":"shtorm","shareImage":"media/share-4782533a6822d333f1a3.jpg","img":"media/work-5ffb4b9b255896cd7f27.webp","hd":true},{"title":"Серебряный полдень","w":70,"h":70,"shape":"round","price":"800","material":"холст","status":"in","pos":"","slug":"serebryanyy-polden","shareImage":"media/share-b3920972a0c9bbaefcf6.jpg","img":"media/work-95b706cbf6addc5531d1.webp","wallImg":"media/wall-b2579b81092edae51a47.webp"},{"title":"Звуки моря","w":80,"h":100,"shape":"rect","price":"1200","material":"холст, акрил, текстура, розовое золото","status":"in","pos":"","slug":"zvuki-morya","shareImage":"media/share-0fc8c83e9452e5bf5139.jpg","img":"media/work-6886a7287606505e9efc.webp"},{"title":"Дыхание лета","w":100,"h":50,"shape":"rect","price":"1100","material":"натуральный холст, акрил","status":"archive","pos":"","slug":"dyhanie-leta","shareImage":"media/share-328b7580648e64c334e9.jpg","img":"media/work-5131c8da9e6d31e85d51.webp"},{"title":"Родные края","w":70,"h":50,"shape":"rect","price":"800","material":"холст","status":"archive","pos":"","slug":"rodnye-kraya","shareImage":"media/share-0e499e0e15da2fa860fd.jpg","img":"media/work-296d0da3a97161751dbc.webp","hd":true},{"title":"Теплое море","w":110,"h":40,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"teploe-more","shareImage":"media/share-115572720ccfc49fd9f8.jpg","img":"media/work-eaec08aefb0abd09b6a8.webp","hd":true},{"title":"Море","w":110,"h":40,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"more","shareImage":"media/share-3bd7a4225173a6eae541.jpg","img":"media/work-7dcbe1245ce92f2d3840.webp","hd":true},{"title":"Весна пришла","w":120,"h":50,"shape":"rect","price":"1200","material":"холст","status":"archive","pos":"","slug":"vesna-prishla","shareImage":"media/share-1118a0b93bb3c17aa10d.jpg","img":"media/work-01b8e3a0726253cc6462.webp","hd":true},{"title":"Сильнее всего на свете","w":70,"h":70,"shape":"rect","price":"1200","material":"холст","status":"archive","pos":"","photoFit":"love-square","slug":"silnee-vsego-na-svete","shareImage":"media/share-09bc58e1713321aa1a4e.jpg","img":"media/work-a5ebcb46c702888b86da.webp"},{"title":"Счастливый полёт","w":80,"h":60,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"schastlivyy-polet","shareImage":"media/share-9c2d7212a2c6818ceaaa.jpg","img":"media/work-bb78278807d6b0906589.webp","hd":true},{"title":"Голубки","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"golubki","shareImage":"media/share-d96edf10b13c554a20ce.jpg","img":"media/work-0b4758ea4e45f5d66370.webp","hd":true},{"title":"Лебеди","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"lebedi","shareImage":"media/share-6ddac159587d42d07035.jpg","img":"media/work-b6399ae9b8f63f74afa0.webp","hd":true},{"title":"Выше облаков","w":110,"h":90,"shape":"rect","price":"1500","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"vyshe-oblakov-110x90","shareImage":"media/share-60e9c1a8df4c5336f23e.jpg","img":"media/work-bdecbe4710d5ab597554.webp"}],"comLabel":"","comTitle":"Картина под ваш интерьер","comIntro":"Подберу сюжет, размер и оттенки под вашу комнату. Можно повторить картину из архива или придумать новую.","steps":[{"title":"Фото комнаты","text":"Стена и пара слов о том, что вам нравится"},{"title":"Эскиз и размер","text":"Покажу картину на вашей стене и назову цену"},{"title":"Предоплата 10%","text":"Через ЕРИП или на карту"},{"title":"2–3 недели работы","text":"Присылаю фото процесса"},{"title":"Доставка","text":"В деревянном кейсе, оплата остатка при получении"}],"comCta":"Обсудить заказ","comImage":"media/com-88dfdc464bea5499012c.jpg","aboutLabel":"Обо мне","aboutImage":"media/about-069bc247f8ffd1874fab.webp","aboutQuote":"Я пишу картины, которые затрагивают глубокие струны души","aboutBody":"Меня зовут Ангелина Маевская, я художница из Могилёва. Пишу картины акрилом, уделяя особое внимание золотым акцентам, мягким оттенкам и тёплому свету.\n\nМеня вдохновляют птицы, животные, море и красота природы. Через свои работы я передаю чувства, любовь, нежность и душевное тепло.\n\nМне хочется, чтобы они не просто украшали интерьер, а наполняли дом уютом, гармонией и ощущением спокойствия.\n\nСоздаю картины на заказ и отправляю по всей Беларуси.","aboutSign":"Ангелина Маевская","details":[{"title":"Доставка","items":"* Доставка оплачивается отдельно\nПо Беларуси: Европочта или курьерская служба\nПо Могилёву: лично — бесплатно\nОплата: ЕРИП, карта или при встрече"},{"title":"Упаковка","items":"* Упаковка входит в стоимость картины\nНадёжный деревянный кейс\nВнутри кейса — подарочная упаковка\nЗащита от ударов в дороге"},{"title":"Уход","items":"Не вешать над батареей\nПыль убирать сухой мягкой кистью\nКрепёж для подвеса уже установлен"}],"detailsImage":"media/details-6f042075ea049ef7f5d5.jpg","detailsCaption":"Подпись, дата и название на обороте","reviewsLabel":"Отзывы покупателей","reviews":[{"text":"«Спасибо Вам за эту прекрасную работу, просто не передать эмоциями то удивление, когда я увидела ее, какая же она красивая, спасибо Вам за Ваш талант🥰»","author":"","photo":""},{"text":"«Получила в подарок вашу картину)\nЯ в восторге от неё! На фото даже не передает всей красоты)) Она действительно будто бы залита солнечным светом))\nТеперь каждое утро просыпаясь, буду смотреть на море 😍»","author":"","photo":""},{"text":"«Картина очень понравилась!\nБоялась не подойдет, но нам нравится\nСпасибо огромное🫶»","author":"","photo":""},{"text":"«Заказ доставили, распаковала, все отлично 👍\nСпасибо Вам большое, картина волшебная)»","author":"","photo":""},{"text":"«Только сегодня получилось открыть, спасибо большое, всё доехало в целости) Очень красиво выглядит вживую, будет дожидаться переезда в новую квартиру и в новый интерьер)»","author":"","photo":""},{"text":"«Мы распаковали картину, она прекрасна 🥰\nВсе дошло целехонькое)»","author":"","photo":""},{"text":"«Спасибо огромное за картину, жена в восторге, очень понравилась)»","author":"","photo":""},{"text":"«Сегодня распаковали, все пришло в целости и сохранности, картина прекрасна, повесим на выходных - и пришлю фото в интерьере) отдельное спасибо за милую упаковку самой картины 😍»","author":"","photo":""}],"contactTitle":"Понравилась *картина?*","contactText":"Напишите название работы или пришлите фото вашей стены. Отвечу в течение дня.","legal":"Продавец: Маевская Ангелина Василиевна, плательщик налога на профессиональный доход\nКартины созданы и продаются самим автором\nг. Могилёв, Республика Беларусь\nТелефон: +375 (29) 722‑98‑30\nОплата: ЕРИП, банковская карта, наличными при получении в Могилёве\nДоставка: по Беларуси — Европочта или курьерская служба, по Могилёву — лично, бесплатно. Доставка оплачивается отдельно","heroVideo":"media/hero-ec8d936d7cb5cff971e7.mp4","heroVideoStart":"0","giftLabel":"Картина в подарок","giftTitle":"Картина, которая *хранит* память","giftIntro":"Напишу картину по вашему сюжету: место, где вы познакомились, кадр из любимого сериала или день, который хочется помнить. Это не фотореализм, а стилизованная картина: стиль, настроение и детали мы обсуждаем заранее, и я покажу эскиз до начала работы.","giftCta":"Обсудить подарок","gifts":[{"title":"Памятное место","text":"Дом детства, улица первого свидания, город, где вы встретились."},{"title":"Кадр из фильма или сериала","text":"Любимая сцена, которую вы пересматриваете вместе."},{"title":"Событие","text":"Свадьба, годовщина, рождение ребёнка, путешествие."},{"title":"По вашей фотографии","text":"Пейзаж с отпуска или вид из окна, который вы любите."}],"tryTitle":"Примерьте картину *у себя дома*","tryText":"Сравните картины в готовых интерьерах или загрузите фото своей стены.","faqTitle":"Вопросы *и ответы*","faq":[{"title":"Как купить готовую картину?","text":"Нажмите «Купить эту картину» под выбранной работой. В Telegram откроется сообщение с её названием, размером и ценой. Отправьте его мне, и мы договоримся об оплате и доставке. Можно также написать мне в Instagram.","icon":"bag"},{"title":"Как понять, какой размер подойдёт для моей стены?","text":"Сфотографируйте стену прямо перед собой, захватив в кадр диван или комод. Откройте картину, нажмите «Примерить на своей стене» и загрузите фото. В разделе «Масштаб по мебели» отметьте края предмета и укажите его ширину. Так вы увидите примерный размер картины в комнате.","icon":"ruler"},{"title":"Можно сравнить несколько картин в одной комнате?","text":"Да. Нажмите на сердечко у каждой понравившейся работы, затем откройте избранное вверху страницы. Выберите «В интерьере» или «На своей стене» и переключайте картины. Комната останется той же.","icon":"compare"},{"title":"Можно заказать картину из архива в другом размере?","text":"Да, каждую картину я пишу заново вручную. Пришлите название работы и желаемый размер. Мы подберём оттенки под ваш интерьер, а я покажу, как картина будет выглядеть на стене, и назову стоимость.","icon":"archive"},{"title":"Можете написать картину по моей фотографии?","text":"Да. Пришлите фотографию и расскажите, что на ней для вас особенно важно. Я предложу, как передать сюжет в моей манере, и покажу эскиз до начала работы.","icon":"photo"},{"title":"Сколько времени займёт работа над заказом?","text":"Обычно я пишу картину за 2–3 недели. В процессе присылаю фотографии. Если готовите подарок к определённой дате, напишите об этом сразу, чтобы мы учли время на доставку.","icon":"clock"},{"title":"Какая нужна предоплата?","text":"Для картины на заказ предоплата составляет 10% от стоимости. Её можно внести через ЕРИП или переводом на карту. Остаток вы оплачиваете при получении.","icon":"card"},{"title":"Как вы упаковываете и доставляете картины?","text":"Картину в подарочной упаковке я помещаю в деревянный кейс. Упаковка входит в стоимость. По Могилёву доставлю картину лично и бесплатно. По Беларуси отправлю Европочтой или курьерской службой, доставка оплачивается отдельно.","icon":"box"},{"title":"Как повесить картину и ухаживать за ней?","text":"Крепление для подвеса уже установлено на картине. Выберите место вдали от батареи. Пыль с поверхности аккуратно смахивайте сухой мягкой кистью.","icon":"hanging"}]}</script>
+<script type="application/json" id="site-data">{"siteTitle":"Ангелина Маевская | Картины в наличии и на заказ в Могилёве","brand":"Ангелина Маевская","telegram":"https://t.me/majewska_art","instagram":"https://www.instagram.com/majewska_art/","footerText":"© 2026 Ангелина Маевская","heroLabel":"Художник · Могилёв","heroTitle":"Картины, которые *звучат* в вашем доме","heroLead":"Вдохновляюсь природой, светом и тишиной. Пишу акрилом, добавляя фактуру и сияние золота, чтобы в доме было тепло и спокойно.","heroCta":"Смотреть картины","heroImage":"media/hero-3ef5f987b66c1cf0218f.jpg","heroCaption":"«Аисты» в интерьере","bigline1":"Птицы, природа","bigline2":"и золото на холсте","worksLabel":"Каталог","worksTitle":"Картины в наличии","worksSide":"Любую картину можно повторить под ваш размер. Каждая пишется заново, вручную.","archiveLabel":"Архив","archiveTitle":"Повторю под заказ","archiveText":"Эти картины уже нашли владельцев. Любую из них напишу для вас заново, под ваш размер, за 2–3 недели.","worksNote":"","works":[{"title":"Цветочная колыбель","w":50,"h":80,"shape":"arch","price":"900","material":"холст, акрил","status":"in","pos":"","slug":"tsvetochnaya-kolybel","shareImage":"media/share-327ac3d6a2afd423fce6.jpg","img":"media/work-11de44e2c63da673f4f5.webp","hd":true,"detailFocus":[[51,55,63],[33,29,43]]},{"title":"Золотой момент лебедя","w":70,"h":70,"shape":"rect","price":"850","material":"холст","status":"in","pos":"","slug":"zolotoy-moment-lebedya","shareImage":"media/share-8cdcb057f2737e07fd47.jpg","img":"media/work-e0446ebac2432c30857f.webp","hd":true,"detailFocus":[[62,36,53],[36,51,54]]},{"title":"Шёпот листьев","w":80,"h":60,"shape":"rect","price":"800","material":"холст, акрил","status":"in","pos":"","slug":"shepot-listev","shareImage":"media/share-6fc5023d0e52a8210c5e.jpg","img":"media/work-a96967cd3f648fd61e13.webp","detailFocus":[[35,32,59],[69,60,56]]},{"title":"Гармония","w":70,"h":70,"shape":"round","price":"1200","material":"холст","status":"archive","pos":"","slug":"garmoniya","shareImage":"media/share-12657bf81cc4525afc86.jpg","img":"media/work-88928dafaf1d44c3ea7c.webp","hd":true,"detailFocus":[[49,52,62],[61,30,38]]},{"title":"Танец журавлей","w":100,"h":70,"shape":"rect","price":"1200","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"tanets-zhuravley","shareImage":"media/share-41b807fa716173f52e86.jpg","img":"media/work-d9fcf388c5f47940c3c8.webp","detailFocus":[[55,36,52],[69,65,57]]},{"title":"Путь","w":70,"h":70,"shape":"round","price":"850","material":"холст, акрил","status":"archive","pos":"","slug":"put","shareImage":"media/share-99cafc8a69dd74540384.jpg","img":"media/work-518ee58620babee63894.webp","detailFocus":[[53,57,61],[29,63,33]]},{"title":"Хранители дома","w":50,"h":80,"shape":"arch","price":"850","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"hraniteli-doma","shareImage":"media/share-f15e4bbafd1fa36beec4.jpg","img":"media/work-d5aac471b8930e94bdc9.webp","hd":true,"detailFocus":[[50,31,66],[58,52,59]],"detailVideo":"media/hero-ec8d936d7cb5cff971e7.mp4","videoPoster":"media/hero-3ef5f987b66c1cf0218f.jpg","videoLabel":"Видео в интерьере"},{"title":"Ласковое море","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"laskovoe-more","shareImage":"media/share-ffbe95f70e4c05ca39c9.jpg","img":"media/work-df118149bea297aebdb2.webp","wallImg":"media/wall-67aa24c4f97a6c519263.webp","detailFocus":[[55,36,51],[48,64,49]]},{"title":"Тишина над лесом","w":100,"h":50,"shape":"rect","price":"1100","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"tishina-nad-lesom","shareImage":"media/share-13cfa54d92fce5acfe5c.jpg","img":"media/work-b2667d0cfc7556e846f5.webp","detailFocus":[[30,49,70],[60,38,59]]},{"title":"Выше облаков","w":70,"h":90,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","photoFit":"clouds-vertical","slug":"vyshe-oblakov-70x90","shareImage":"media/share-b8b3087d858813dcc168.jpg","img":"media/work-e897341169fc2b52c6df.jpg","detailFocus":[[48,27,64],[58,65,59]]},{"title":"Безмятежность","w":60,"h":80,"shape":"rect","price":"970","material":"холст, акрил","status":"archive","pos":"","slug":"bezmyatezhnost","shareImage":"media/share-c18db2c96058bef0ebe0.jpg","img":"media/work-99ec09a1001b9ee0efd5.webp","hd":true,"detailFocus":[[46,29,62],[52,68,60]]},{"title":"Солнцем согретое","w":60,"h":80,"shape":"rect","price":"970","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"solntsem-sogretoe","shareImage":"media/share-a0fe1e3e1d2d3660e6e0.jpg","img":"media/work-d39251e23581294672a5.webp","detailFocus":[[55,37,60],[45,69,62]]},{"title":"Шторм","w":60,"h":80,"shape":"arch","price":"1000","material":"холст, акрил","status":"in","pos":"","slug":"shtorm","shareImage":"media/share-4782533a6822d333f1a3.jpg","img":"media/work-5ffb4b9b255896cd7f27.webp","hd":true,"detailFocus":[[49,65,67],[51,30,56]]},{"title":"Серебряный полдень","w":70,"h":70,"shape":"round","price":"800","material":"холст","status":"in","pos":"","slug":"serebryanyy-polden","shareImage":"media/share-b3920972a0c9bbaefcf6.jpg","img":"media/work-95b706cbf6addc5531d1.webp","wallImg":"media/wall-b2579b81092edae51a47.webp","detailFocus":[[42,52,53],[66,37,42]]},{"title":"Звуки моря","w":80,"h":100,"shape":"rect","price":"1200","material":"холст, акрил, текстура, розовое золото","status":"in","pos":"","slug":"zvuki-morya","shareImage":"media/share-0fc8c83e9452e5bf5139.jpg","img":"media/work-6886a7287606505e9efc.webp","detailFocus":[[49,48,66],[40,74,55]]},{"title":"Дыхание лета","w":100,"h":50,"shape":"rect","price":"1100","material":"натуральный холст, акрил","status":"archive","pos":"","slug":"dyhanie-leta","shareImage":"media/share-328b7580648e64c334e9.jpg","img":"media/work-5131c8da9e6d31e85d51.webp","detailFocus":[[26,56,65],[71,51,66]]},{"title":"Родные края","w":70,"h":50,"shape":"rect","price":"800","material":"холст","status":"archive","pos":"","slug":"rodnye-kraya","shareImage":"media/share-0e499e0e15da2fa860fd.jpg","img":"media/work-296d0da3a97161751dbc.webp","hd":true,"detailFocus":[[47,47,64],[67,69,57]]},{"title":"Теплое море","w":110,"h":40,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"teploe-more","shareImage":"media/share-115572720ccfc49fd9f8.jpg","img":"media/work-eaec08aefb0abd09b6a8.webp","hd":true,"detailFocus":[[28,36,68],[70,65,68]]},{"title":"Море","w":110,"h":40,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"more","shareImage":"media/share-3bd7a4225173a6eae541.jpg","img":"media/work-7dcbe1245ce92f2d3840.webp","hd":true,"detailFocus":[[45,45,76],[74,67,61]]},{"title":"Весна пришла","w":120,"h":50,"shape":"rect","price":"1200","material":"холст","status":"archive","pos":"","slug":"vesna-prishla","shareImage":"media/share-1118a0b93bb3c17aa10d.jpg","img":"media/work-01b8e3a0726253cc6462.webp","hd":true,"detailFocus":[[32,46,82],[85,52,68]]},{"title":"Сильнее всего на свете","w":70,"h":70,"shape":"rect","price":"1200","material":"холст","status":"archive","pos":"","photoFit":"love-square","slug":"silnee-vsego-na-svete","shareImage":"media/share-09bc58e1713321aa1a4e.jpg","img":"media/work-a5ebcb46c702888b86da.webp","detailFocus":[[47,36,57],[54,66,53]]},{"title":"Счастливый полёт","w":80,"h":60,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"schastlivyy-polet","shareImage":"media/share-9c2d7212a2c6818ceaaa.jpg","img":"media/work-bb78278807d6b0906589.webp","hd":true,"detailFocus":[[41,43,62],[69,28,55]]},{"title":"Голубки","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"golubki","shareImage":"media/share-d96edf10b13c554a20ce.jpg","img":"media/work-0b4758ea4e45f5d66370.webp","hd":true,"detailFocus":[[51,51,65],[52,29,44]]},{"title":"Лебеди","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"lebedi","shareImage":"media/share-6ddac159587d42d07035.jpg","img":"media/work-b6399ae9b8f63f74afa0.webp","hd":true,"detailFocus":[[37,47,56],[56,58,45]]},{"title":"Выше облаков","w":110,"h":90,"shape":"rect","price":"1500","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"vyshe-oblakov-110x90","shareImage":"media/share-60e9c1a8df4c5336f23e.jpg","img":"media/work-bdecbe4710d5ab597554.webp","detailFocus":[[40,38,57],[60,63,54]]}],"comLabel":"","comTitle":"Картина под ваш интерьер","comIntro":"Подберу сюжет, размер и оттенки под вашу комнату. Можно повторить картину из архива или придумать новую.","steps":[{"title":"Фото комнаты","text":"Стена и пара слов о том, что вам нравится"},{"title":"Эскиз и размер","text":"Покажу картину на вашей стене и назову цену"},{"title":"Предоплата 10%","text":"Через ЕРИП или на карту"},{"title":"2–3 недели работы","text":"Присылаю фото процесса"},{"title":"Доставка","text":"В деревянном кейсе, оплата остатка при получении"}],"comCta":"Обсудить заказ","comImage":"media/com-88dfdc464bea5499012c.jpg","aboutLabel":"Обо мне","aboutImage":"media/about-069bc247f8ffd1874fab.webp","aboutQuote":"Я пишу картины, которые затрагивают глубокие струны души","aboutBody":"Меня зовут Ангелина Маевская, я художница из Могилёва. Пишу картины акрилом, уделяя особое внимание золотым акцентам, мягким оттенкам и тёплому свету.\n\nМеня вдохновляют птицы, животные, море и красота природы. Через свои работы я передаю чувства, любовь, нежность и душевное тепло.\n\nМне хочется, чтобы они не просто украшали интерьер, а наполняли дом уютом, гармонией и ощущением спокойствия.\n\nСоздаю картины на заказ и отправляю по всей Беларуси.","aboutSign":"Ангелина Маевская","details":[{"title":"Доставка","items":"* Доставка оплачивается отдельно\nПо Беларуси: Европочта или курьерская служба\nПо Могилёву: лично — бесплатно\nОплата: ЕРИП, карта или при встрече"},{"title":"Упаковка","items":"* Упаковка входит в стоимость картины\nНадёжный деревянный кейс\nВнутри кейса — подарочная упаковка\nЗащита от ударов в дороге"},{"title":"Уход","items":"Не вешать над батареей\nПыль убирать сухой мягкой кистью\nКрепёж для подвеса уже установлен"}],"detailsImage":"media/details-6f042075ea049ef7f5d5.jpg","detailsCaption":"Подпись, дата и название на обороте","reviewsLabel":"Отзывы покупателей","reviews":[{"text":"«Спасибо Вам за эту прекрасную работу, просто не передать эмоциями то удивление, когда я увидела ее, какая же она красивая, спасибо Вам за Ваш талант🥰»","author":"","photo":""},{"text":"«Получила в подарок вашу картину)\nЯ в восторге от неё! На фото даже не передает всей красоты)) Она действительно будто бы залита солнечным светом))\nТеперь каждое утро просыпаясь, буду смотреть на море 😍»","author":"","photo":""},{"text":"«Картина очень понравилась!\nБоялась не подойдет, но нам нравится\nСпасибо огромное🫶»","author":"","photo":""},{"text":"«Заказ доставили, распаковала, все отлично 👍\nСпасибо Вам большое, картина волшебная)»","author":"","photo":""},{"text":"«Только сегодня получилось открыть, спасибо большое, всё доехало в целости) Очень красиво выглядит вживую, будет дожидаться переезда в новую квартиру и в новый интерьер)»","author":"","photo":""},{"text":"«Мы распаковали картину, она прекрасна 🥰\nВсе дошло целехонькое)»","author":"","photo":""},{"text":"«Спасибо огромное за картину, жена в восторге, очень понравилась)»","author":"","photo":""},{"text":"«Сегодня распаковали, все пришло в целости и сохранности, картина прекрасна, повесим на выходных - и пришлю фото в интерьере) отдельное спасибо за милую упаковку самой картины 😍»","author":"","photo":""}],"contactTitle":"Понравилась *картина?*","contactText":"Напишите название работы или пришлите фото вашей стены. Отвечу в течение дня.","legal":"Продавец: Маевская Ангелина Василиевна, плательщик налога на профессиональный доход\nКартины созданы и продаются самим автором\nг. Могилёв, Республика Беларусь\nТелефон: +375 (29) 722‑98‑30\nОплата: ЕРИП, банковская карта, наличными при получении в Могилёве\nДоставка: по Беларуси — Европочта или курьерская служба, по Могилёву — лично, бесплатно. Доставка оплачивается отдельно","heroVideo":"media/hero-ec8d936d7cb5cff971e7.mp4","heroVideoStart":"0","giftLabel":"Картина в подарок","giftTitle":"Картина, которая *хранит* память","giftIntro":"Напишу картину по вашему сюжету: место, где вы познакомились, кадр из любимого сериала или день, который хочется помнить. Это не фотореализм, а стилизованная картина: стиль, настроение и детали мы обсуждаем заранее, и я покажу эскиз до начала работы.","giftCta":"Обсудить подарок","gifts":[{"title":"Памятное место","text":"Дом детства, улица первого свидания, город, где вы встретились."},{"title":"Кадр из фильма или сериала","text":"Любимая сцена, которую вы пересматриваете вместе."},{"title":"Событие","text":"Свадьба, годовщина, рождение ребёнка, путешествие."},{"title":"По вашей фотографии","text":"Пейзаж с отпуска или вид из окна, который вы любите."}],"tryTitle":"Примерьте картину *у себя дома*","tryText":"Сравните картины в готовых интерьерах или загрузите фото своей стены.","faqTitle":"Вопросы *и ответы*","faq":[{"title":"Как купить готовую картину?","text":"Нажмите «Купить эту картину» под выбранной работой. В Telegram откроется сообщение с её названием, размером и ценой. Отправьте его мне, и мы договоримся об оплате и доставке. Можно также написать мне в Instagram.","icon":"bag"},{"title":"Как понять, какой размер подойдёт для моей стены?","text":"Сфотографируйте стену прямо перед собой, захватив в кадр диван или комод. Откройте картину, нажмите «Примерить на своей стене» и загрузите фото. В разделе «Масштаб по мебели» отметьте края предмета и укажите его ширину. Так вы увидите примерный размер картины в комнате.","icon":"ruler"},{"title":"Можно сравнить несколько картин в одной комнате?","text":"Да. Нажмите на сердечко у каждой понравившейся работы, затем откройте избранное вверху страницы. Выберите «В интерьере» или «На своей стене» и переключайте картины. Комната останется той же.","icon":"compare"},{"title":"Можно заказать картину из архива в другом размере?","text":"Да, каждую картину я пишу заново вручную. Пришлите название работы и желаемый размер. Мы подберём оттенки под ваш интерьер, а я покажу, как картина будет выглядеть на стене, и назову стоимость.","icon":"archive"},{"title":"Можете написать картину по моей фотографии?","text":"Да. Пришлите фотографию и расскажите, что на ней для вас особенно важно. Я предложу, как передать сюжет в моей манере, и покажу эскиз до начала работы.","icon":"photo"},{"title":"Сколько времени займёт работа над заказом?","text":"Обычно я пишу картину за 2–3 недели. В процессе присылаю фотографии. Если готовите подарок к определённой дате, напишите об этом сразу, чтобы мы учли время на доставку.","icon":"clock"},{"title":"Какая нужна предоплата?","text":"Для картины на заказ предоплата составляет 10% от стоимости. Её можно внести через ЕРИП или переводом на карту. Остаток вы оплачиваете при получении.","icon":"card"},{"title":"Как вы упаковываете и доставляете картины?","text":"Картину в подарочной упаковке я помещаю в деревянный кейс. Упаковка входит в стоимость. По Могилёву доставлю картину лично и бесплатно. По Беларуси отправлю Европочтой или курьерской службой, доставка оплачивается отдельно.","icon":"box"},{"title":"Как повесить картину и ухаживать за ней?","text":"Крепление для подвеса уже установлено на картине. Выберите место вдали от батареи. Пыль с поверхности аккуратно смахивайте сухой мягкой кистью.","icon":"hanging"}]}</script>
 <script id="app">(function () {
   // The page renders entirely from the JSON in #site-data. The editor changes that
   // data and publishes a new version of this same page with the data embedded.
@@ -2290,6 +2373,11 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     url.searchParams.delete("profile");
     url.searchParams.set("text", message);
     return url.href.replace(/\+/g, "%20");
+  }
+  function updatePurchaseLink(link, work) {
+    link.textContent = work.status === "archive" ? "Заказать" : "Купить";
+    link.href = purchaseLink(work);
+    link.setAttribute("aria-label", link.textContent + " «" + work.title + "» в Telegram");
   }
   function ctaText(w) { return w.status === "archive" ? "Заказать повтор" : "Купить эту картину"; }
 
@@ -2616,7 +2704,99 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 
   // The enlarged view follows the catalog order, with available works before the archive.
   function mobileArtwork() { return window.matchMedia("(max-width: 760px), (hover: none) and (pointer: coarse)").matches; }
-  function openArtwork(i, source) {
+  // Keep each fragment in the same colour, perspective and framing as the original.
+  function detailCrop(work, focus) {
+    var k=frameOf(work).k, box=h("div","av-fragment"), art=picture(work);
+    var width=Math.max(1,k)*10000/focus[2], height=Math.max(1,1/k)*10000/focus[2];
+    art.style.width=width+"%"; art.style.height=height+"%";
+    art.style.left=(50-width*focus[0]/100)+"%"; art.style.top=(50-height*focus[1]/100)+"%";
+    box.appendChild(art);
+    return box;
+  }
+  function artworkMedia(w) {
+    var media=[{label:"Картина целиком"}];
+    [w.detailPhoto,w.detailPhoto2].forEach(function(src,n){
+      var focus=w.detailFocus && w.detailFocus[n];
+      if (src || focus) media.push({label:"Крупный план "+(n+1),src:src,focus:focus});
+    });
+    if (w.detailVideo) media.push({label:w.videoLabel || "Видео картины",video:w.detailVideo,poster:w.videoPoster});
+    return media;
+  }
+  function mediaButton(w,item) {
+    var button=h("button",item.video ? "av-film" : ""), thumb=h("span","av-thumb");
+    button.type="button";
+    button.setAttribute("aria-label",item.label);
+    thumb.setAttribute("aria-hidden","true");
+    if (item.src || item.poster) {
+      var image=h("img");image.alt="";image.src=item.src || item.poster;thumb.appendChild(image);
+    } else if (item.focus) thumb.appendChild(detailCrop(w,item.focus));
+    else {
+      var full=picture(w,true), k=frameOf(w).k;
+      full.classList.add("av-whole");
+      full.style.width=(Math.min(1,k)*100)+"%";
+      full.style.height=(Math.min(1,1/k)*100)+"%";
+      thumb.appendChild(full);
+    }
+    button.appendChild(thumb);
+    return button;
+  }
+
+  // Create previews on demand. Nothing extra is fetched on initial catalogue load.
+  function bindPreviews(slot,pic,w,index) {
+    var tray,leaveTimer;
+    function hide() {
+      clearTimeout(leaveTimer);
+      if (!tray) return;
+      var film=$("video",tray);
+      if (film) { film.pause();film.removeAttribute("src");film.load(); }
+      tray.remove();tray=null;
+    }
+    function leave(){
+      clearTimeout(leaveTimer);
+      leaveTimer=setTimeout(function(){
+        if (!tray || tray.matches(":hover,:focus-within") || pic.matches(":hover")) return;
+        if (reduce) return hide();
+        tray.classList.add("leaving");
+        leaveTimer=setTimeout(hide,240);
+      },120);
+    }
+    function keep(){clearTimeout(leaveTimer);if(tray) tray.classList.remove("leaving");}
+    function show(){
+      keep();
+      if (tray || editing || mobileArtwork() || !matchMedia("(hover:hover) and (pointer:fine)").matches) return;
+      var items=artworkMedia(w);
+      if (items.length<2) return;
+      tray=h("div","work-previews");
+      tray.setAttribute("role","group");
+      tray.setAttribute("aria-label","Детали картины «"+w.title+"»");
+      tray.style.left=pic.offsetLeft+pic.offsetWidth-3+"px";
+      tray.style.top=pic.offsetTop+pic.offsetHeight/2+"px";
+      items.slice(1).forEach(function(item,n){
+        var button=mediaButton(w,item);
+        button.style.setProperty("--n",n);
+        button.onclick=function(){ hide();openArtwork(index,pic,n+1); };
+        if (item.video && !reduce) {
+          var video=h("video");
+          video.playsInline=true;video.muted=true;video.loop=true;
+          video.setAttribute("aria-hidden","true");
+          video.src=item.video;
+          $(".av-thumb",button).appendChild(video);
+          video.play().catch(function(){video.remove();});
+        }
+        tray.appendChild(button);
+      });
+      slot.after(tray);
+      tray.onpointerenter=tray.onfocusin=keep;
+      tray.onpointerleave=tray.onfocusout=leave;
+    }
+    pic.addEventListener("pointerenter",show);
+    pic.addEventListener("pointerleave",leave);
+    slot.addEventListener("focus",function(){if(slot.matches(":focus-visible")) show();});
+    slot.addEventListener("blur",leave);
+    slot.addEventListener("click",hide);
+  }
+
+  function openArtwork(i, source, initialMedia) {
     var desktop = !mobileArtwork();
     if (editing) { MODE = "room"; TRY = false; openScale(i); return; }
     var dlg = $("#art-viewer"), stage = $("#av-stage"), move = $("#av-move");
@@ -2626,54 +2806,98 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     share.id = "av-share";
     var heart=heartButton(S.works[i]);
     heart.id="av-fav";
-    if (desktop) stage.append(heart,share);
-    else $("#av-close").before(heart,share);
+    $("#av-close").before(heart,share);
     var frame, z = 1, x = 0, y = 0, bw = 0, bh = 0, pts = new Map(), observer;
     var available = [], archived = [];
     S.works.forEach(function (w, index) {
       (w.status === "archive" ? archived : available).push(index);
     });
     var order = $("#favorites").open ? favoriteIndices() : available.concat(archived);
-    var swipe = null, slide = null, previous, title = $("#av-title");
-    var linkButton = $("#av-link"), notice = $("#av-notice"), input = $("input", notice);
-    var noticeTimer, copyRequest = 0;
-    function resetNotice() {
-      copyRequest++;
-      clearTimeout(noticeTimer);
-      notice.hidden = input.hidden = true;
+    var swipe = null, slide = null, previous, caption = $(".av-caption",dlg);
+    var gallery=$("#av-media"), media=[], selectedMedia=0, player=null;
+    $(desktop ? ".av-actions" : ".av-head",dlg).prepend(caption);
+    if (desktop) caption.after(gallery);
+    else $(".av-zoom",dlg).before(gallery);
+    function stopVideo() {
+      if (!player) return;
+      player.onended=player.onloadedmetadata=player.onerror=null;
+      player.pause();
+      player.removeAttribute("src");
+      player.load();
+      player=null;
     }
-    linkButton.onclick = async function () {
-      resetNotice();
-      var request = copyRequest;
-      var url = artUrl(S.works[i]);
-      var copied = false;
-      try {
-        await navigator.clipboard.writeText(url);
-        copied = true;
-      } catch (e) { /* Offer a selectable URL in restricted in-app browsers. */ }
-      if (request !== copyRequest || !dlg.open) return;
-      notice.hidden = false;
-      $("span", notice).textContent = copied ? "Ссылка скопирована" : "Скопируйте ссылку на картину";
-      if (copied) noticeTimer = setTimeout(resetNotice, 1800);
-      else {
-        input.value = url;
-        input.hidden = false;
-        input.focus(); input.select();
+    function buildGallery(w) {
+      stopVideo();
+      selectedMedia=0;
+      media=artworkMedia(w);
+      gallery.replaceChildren();
+      gallery.hidden=media.length===1;
+      if (gallery.hidden) return;
+      media.forEach(function(item,n){
+        var button=mediaButton(w,item);
+        button.title=item.label;
+        button.setAttribute("aria-pressed",String(n===0));
+        button.onclick=function(){ selectMedia(n); };
+        gallery.appendChild(button);
+      });
+    }
+    function selectMedia(n) {
+      if (closing || !dlg.open) return;
+      if (flight) clearFlight();
+      stopSlide();stopVideo();
+      pts.clear();swipe=null;z=1;x=y=0;
+      selectedMedia=n;
+      var w=S.works[i],item=media[n],view;
+      Array.from(gallery.children).forEach(function(b,j){ b.setAttribute("aria-pressed",String(j===n)); });
+      frame=frameOf(w);
+      if (!n) view=picture(w);
+      else if (!item.src && !item.video) {
+        frame.k=1;view=detailCrop(w,item.focus);
+        view.setAttribute("role","img");
+        view.setAttribute("aria-label",w.title+" · "+item.label);
+      } else {
+        view=h("div","av-file");
+        var file=h(item.video ? "video" : "img");
+        var resize=function(){
+          if (view!==move.firstChild || !dlg.open) return;
+          frame.k=item.video ? file.videoWidth/file.videoHeight : file.naturalWidth/file.naturalHeight;
+          fit();
+        };
+        file.onerror=function(){
+          if (view!==move.firstChild) return;
+          gallery.children[n].hidden=true;
+          selectMedia(0);
+        };
+        if (item.video) {
+          player=file;
+          file.muted=true;file.playsInline=true;file.controls=true;
+          file.setAttribute("aria-label",w.title+" · "+item.label);
+          if(item.poster) file.poster=item.poster;
+          file.onloadedmetadata=resize;
+          file.onended=function(){selectMedia(0);};
+        } else {
+          file.onload=resize;file.alt=w.title+" · "+item.label;file.draggable=false;
+        }
+        file.src=item.video || item.src;view.appendChild(file);
       }
-    };
-    input.onclick = function () { input.select(); };
+      move.replaceChildren(view);fit();
+      if (player) player.play().catch(function(){ /* Native controls remain available. */ });
+      if (!reduce && view.animate) view.animate([{opacity:.35},{opacity:1}],{duration:220,easing:"ease-out"});
+    }
     function showWork(index, prepared) {
       stopSlide();
       i = index;
       var w = S.works[i];
       frame = frameOf(w);
       pts.clear(); swipe = null; z = 1; x = y = 0;
-      resetNotice();
       updateHeart(heart,w);
       share.hidden = !w.slug;
-      linkButton.hidden = !desktop || !w.slug;
       setArtAddress(w);
-      title.textContent = w.title || "";
+      $("#av-title").textContent = w.title || "";
+      $("#av-size").textContent = sizeText(w);
+      $("#av-price").textContent = price(w.price);
+      updatePurchaseLink($("#av-buy"), w);
+      buildGallery(w);
       move.replaceChildren(prepared || picture(w));
       fit();
       warmPainting(S.works[neighbor(1)], true);
@@ -2690,12 +2914,9 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       move.style.clipPath = mx || my
         ? "inset(" + edges.map(function (v) { return v / z + "px"; }).join(" ") + " round calc(var(--r) / " + z + "))"
         : "";
-      if (desktop) {
-        stage.style.setProperty("--half-h", Math.min(stage.clientHeight/2, bh*z/2 - y) + "px");
-        stage.style.setProperty("--half-w", Math.min(stage.clientWidth/2, bw*z/2 + x) + "px");
-      }
       $("#av-reset").textContent = Math.round(z*100) + "%";
-      $("#av-minus").disabled = z <= 1.001; $("#av-plus").disabled = z >= 4.999;
+      $("#av-minus").disabled = z <= 1.001; $("#av-plus").disabled = !!player || z >= 4.999;
+      $("#av-reset").disabled = !!player;
     }
     function fitWidth(k) { return Math.max(1, Math.min(stage.clientWidth-20,(stage.clientHeight-20)*k)); }
     function fit() {
@@ -2737,7 +2958,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         move.firstChild.style.transform = "";
         move.firstChild.style.opacity = "";
       }
-      title.style.opacity = "";
+      caption.style.opacity = "";
     }
     function addSide(pic, width, height) {
       var side = h("div", "av-side");
@@ -2749,7 +2970,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       if (closing) return;
       if (flight) clearFlight();
       var next = neighbor(dir);
-      if (!desktop || reduce || !move.animate || next === i) { showWork(next); return; }
+      if (player || !desktop || reduce || !move.animate || next === i) { showWork(next); return; }
 
       // Continue from the visible positions if the visitor clicks again mid-slide.
       function visiblePose(pic) {
@@ -2805,7 +3026,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       swipe.time = time; swipe.lastX = p.x; swipe.offset = offset;
       Object.assign(move.firstChild.style, pose(offset, width));
       Object.assign(swipe.preview.style, pose(offset + dir * width, width));
-      if (!reduce) title.style.opacity = 1 - Math.min(.82, Math.abs(offset / width) * 1.6);
+      if (!reduce) caption.style.opacity = 1 - Math.min(.82, Math.abs(offset / width) * 1.6);
     }
     function releaseSwipe(e) {
       var drag = swipe, width = stage.clientWidth;
@@ -2816,7 +3037,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       if (!drag.dir && !commit) return;
       var current = move.firstChild, other = drag.preview, offset = drag.offset || 0;
       var animate = !reduce && move.animate && e.type === "pointerup";
-      var titleAlpha = Number(title.style.opacity || 1);
+      var captionAlpha = Number(caption.style.opacity || 1);
       if (commit) {
         var oldWidth = bw, oldHeight = bh;
         showWork(neighbor(dir), drag.dir === dir ? other : null);
@@ -2831,13 +3052,13 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       slide = [
         current.animate([pose(offset, width), pose(0, width)], timing),
         other.animate([pose(offset + side, width), pose(side, width)], timing),
-        title.animate([{opacity:commit ? 0 : titleAlpha, transform:"translateX(" + (commit ? dir * 16 : 0) + "px)"},
+        caption.animate([{opacity:commit ? 0 : captionAlpha, transform:"translateX(" + (commit ? dir * 16 : 0) + "px)"},
           {opacity:1, transform:"translateX(0)"}], timing)
       ];
       slide[0].onfinish = stopSlide;
     }
     stage.onpointerdown=function(e){
-      if(closing || desktop || (e.pointerType==="mouse"&&e.button!==0))return;
+      if(closing || desktop || e.target.closest("video") || (e.pointerType==="mouse"&&e.button!==0))return;
       if (flight) clearFlight();
       if(pts.size>=2)return;
       // A pinch must never turn into a swipe when one finger lifts.
@@ -2864,7 +3085,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     $("#av-next").onclick = function () { step(1); };
     $("#av-prev").hidden = $("#av-next").hidden = order.length < 2;
     dlg.onkeydown = function (e) {
-      if (e.altKey || e.metaKey || e.ctrlKey || e.target === input) return;
+      if (e.altKey || e.metaKey || e.ctrlKey || e.target === player) return;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault(); step(e.key === "ArrowLeft" ? -1 : 1);
       }
@@ -2885,7 +3106,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       var thumb = card && ($(".pic", card) || $(".ph", card));
       var r = thumb && thumb.getBoundingClientRect(), area = stage.getBoundingClientRect();
       // A swipe may have moved to a different row. Do not scroll the page behind the viewer.
-      var visible = r && r.width && r.height && r.right>0 && r.left<innerWidth && r.bottom>0 && r.top<innerHeight;
+      var visible = !selectedMedia && r && r.width && r.height && r.right>0 && r.left<innerWidth && r.bottom>0 && r.top<innerHeight;
       var small = {transform:"scale(.84)", opacity:0};
       if (visible) {
         var dx = r.left + r.width/2 - area.left - area.width/2;
@@ -2916,9 +3137,9 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     function closeViewer() {
       if (!dlg.open || closing) return;
       closing = true;
+      if (player) player.pause();
       if (reduce || !move.animate) { dlg.close(); return; }
       stopSlide(); swipe = null; pts.clear();
-      resetNotice();
       fly(true);
     }
     dlg.oncancel = function (e) { e.preventDefault(); closeViewer(); };
@@ -2935,26 +3156,25 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     $("#av-room").onclick = function () { select("room"); };
     $("#av-wall").onclick = function () { select("wall"); };
     dlg.onclick = function (e) {
-      if (notice.contains(e.target) || linkButton.contains(e.target)) return;
-      resetNotice();
-      if (!desktop || e.target.closest("button")) return;
+      if (!desktop || e.target.closest("button,a,.av-caption,.av-file,.av-fragment")) return;
       if (e.target.closest(".pic")) { if (!flight) select("room"); }
       else closeViewer();
     };
     dlg.onwheel = desktop ? function (e) { if (!e.ctrlKey) closeViewer(); } : null;
     dlg.onclose = function () {
+      stopVideo();gallery.replaceChildren();
       clearFlight();
       stopSlide(); swipe = null; pts.clear();
       stage.querySelectorAll(".av-side").forEach(function (side) { side.remove(); });
       if (observer) observer.disconnect();
       window.removeEventListener("resize", fit);
       share.remove(); heart.remove();
-      resetNotice();
       leaveArtwork(i);
     };
     showWork(i);
     dlg.showModal(); fit();
-    if (!reduce && move.animate) fly(false);
+    if (initialMedia && media[initialMedia]) selectMedia(initialMedia);
+    else if (!reduce && move.animate) fly(false);
     if (window.ResizeObserver) { observer = new ResizeObserver(fit); observer.observe(stage); }
     window.addEventListener("resize", fit, { passive: true });
   }
@@ -3341,6 +3561,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         } else img.src = w.img;
       } else readyPainting();
       bindArtwork(ph, pic, i);
+      bindPreviews(ph,pic,w,i);
       var cap = h("figcaption", "cap");
       cap.appendChild(h("h3", "", w.title));
       cap.appendChild(h("span", "price", price(w.price)));
@@ -3372,6 +3593,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       layout.title = grid ? "Вернуть горизонтальную ленту" : "Показать архив сеткой";
       layout.setAttribute("aria-label", layout.title);
       archiveControls();
+      req(); // The portrait below the archive moved even if scrollY did not.
     };
     ab.forEach(function (b) {
       b.onclick = function () { strip.scrollBy({ left: +b.dataset.dir * strip.clientWidth * .8, behavior: reduce ? "auto" : "smooth" }); };
@@ -4178,7 +4400,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     $("#sc-title").textContent = w.title || "";
     $("#sc-state").textContent = stateText(w);
     $("#sc-spec").textContent = (w.material || "холст, акрил") + " · " + sizeText(w) + " · " + price(w.price);
-    var cta = $("#sc-cta"); cta.textContent = w.status === "archive" ? "Заказать" : "Купить"; cta.href = purchaseLink(w);
+    updatePurchaseLink($("#sc-cta"), w);
     $$(".mode[data-mode]").forEach(function (b) { b.onclick = function () { MODE = b.dataset.mode; drawScale(); }; });
     var size = $("#sc-size");
     size.oninput = function () {
@@ -5702,8 +5924,11 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     });
     // In a single column the portrait must scroll in step with the surrounding text.
     if (M.aboutBox && window.innerWidth > 900) {
-      var ar = M.aboutBox.getBoundingClientRect();
-      M.aboutBox.style.transform = "translateY(" + ((ar.top + ar.height / 2 - VH / 2) * -.14).toFixed(1) + "px)";
+      // Measure the untransformed grid and keep the portrait within its section.
+      var grid = M.aboutBox.parentElement.getBoundingClientRect();
+      var limit = Math.min(76, VH * .09);
+      var offset = (grid.top + grid.height / 2 - VH / 2) * -.14;
+      M.aboutBox.style.transform = "translateY(" + Math.max(-limit,Math.min(limit,offset)).toFixed(1) + "px)";
     } else if (M.aboutBox && M.aboutBox.style.transform) {
       M.aboutBox.style.removeProperty("transform");
     }
@@ -5845,36 +6070,42 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     });
   }
   // Video is embedded in the page like the photos, so keep it short and light (up to ~6 MB).
-  function videoField(label, key) {
+  function videoField(label, key, target) {
+    target = target || S;
     var w = h("div", "ad-field"); w.appendChild(h("span", "ad-l", label));
-    var row = h("div", "ad-imgrow"), info = h("span", "ad-h", S[key] ? "Видео загружено" : "Видео нет");
-    var b = h("label", "ad-btn"), bt = h("span", "", S[key] ? "Заменить видео" : "Загрузить видео");
+    var row = h("div", "ad-imgrow"), info = h("span", "ad-h", target[key] ? "Видео загружено" : "Видео нет");
+    var b = h("label", "ad-btn"), bt = h("span", "", target[key] ? "Заменить видео" : "Загрузить видео");
     var fi = h("input"); fi.type = "file"; fi.accept = "video/mp4,video/webm"; fi.hidden = true;
     b.appendChild(bt); b.appendChild(fi);
-    var del = h("button", "ad-mini ad-del", "Убрать видео"); del.type = "button"; del.hidden = !S[key];
+    var del = h("button", "ad-mini ad-del", "Убрать видео"); del.type = "button"; del.hidden = !target[key];
     row.appendChild(b); row.appendChild(del); row.appendChild(info); w.appendChild(row);
     fi.addEventListener("change", function () {
       var file = fi.files && fi.files[0]; if (!file) return; fi.value = "";
       if (file.size > 6 * 1048576) { setStatus("Видео слишком большое (" + (file.size / 1048576).toFixed(1) + " МБ). Нужно до 6 МБ: сократите или сожмите ролик.", true); return; }
       bt.textContent = "Загружаю…";
       var rd = new FileReader();
-      rd.onload = function () { S[key] = rd.result; bt.textContent = "Заменить видео"; info.textContent = "Видео загружено"; del.hidden = false; changed(); };
+      rd.onload = function () { target[key] = rd.result; delete target.videoPoster; delete target.videoLabel; bt.textContent = "Заменить видео"; info.textContent = "Видео загружено"; del.hidden = false; changed(); };
       rd.onerror = function () { bt.textContent = "Загрузить видео"; setStatus("Не получилось прочитать видео. Попробуйте файл MP4.", true); };
       rd.readAsDataURL(file);
     });
-    del.onclick = function () { delete S[key]; info.textContent = "Видео нет"; bt.textContent = "Загрузить видео"; del.hidden = true; changed(); };
+    del.onclick = function () { delete target[key]; delete target.videoPoster; delete target.videoLabel; info.textContent = "Видео нет"; bt.textContent = "Загрузить видео"; del.hidden = true; changed(); };
     return w;
   }
-  function imageField(label, get, set) {
+  function imageField(label, get, set, removable) {
     var w = h("div", "ad-field"); w.appendChild(h("span", "ad-l", label));
     var row = h("div", "ad-imgrow"), th = h("img"); th.alt = ""; if (get()) th.src = get();
     var b = h("label", "ad-btn"), bt = h("span", "", get() ? "Заменить фото" : "Загрузить фото");
     var fi = h("input"); fi.type = "file"; fi.accept = "image/*"; fi.hidden = true;
     b.appendChild(bt); b.appendChild(fi); row.appendChild(th); row.appendChild(b); w.appendChild(row);
+    if (removable) {
+      var clear=h("button","ad-mini ad-del","Убрать фото");
+      clear.type="button";clear.hidden=!get();row.appendChild(clear);
+      clear.onclick=function(){set("");th.removeAttribute("src");bt.textContent="Загрузить фото";clear.hidden=true;changed();};
+    }
     fi.addEventListener("change", function () {
       var file = fi.files && fi.files[0]; if (!file) return;
       bt.textContent = "Загружаю…";
-      shrink(file).then(function (data) { set(data); th.src = data; bt.textContent = "Заменить фото"; changed(); })
+      shrink(file).then(function (data) { set(data); if(clear) clear.hidden=false; th.src = data; bt.textContent = "Заменить фото"; changed(); })
         .catch(function () { bt.textContent = "Заменить фото"; setStatus("Не получилось открыть этот файл. Сохраните фото в формате JPG или PNG и попробуйте снова.", true); });
       fi.value = "";
     });
@@ -5957,6 +6188,12 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 
         card.appendChild(imageField("Фото", function () { return w.img; }, function (v) { w.img = v; th.src = v; upd(); }));
         card.appendChild(pv);
+        ["detailPhoto","detailPhoto2"].forEach(function(key,n){
+          card.appendChild(imageField("Крупный план "+(n+1),function(){return w[key];},function(v){
+            if (v) w[key]=v; else delete w[key];
+          },true));
+        });
+        card.appendChild(videoField("Видео картины","detailVideo",w));
         card.appendChild(field("Название", w.title, function (v) { w.title = v; nm.textContent = v || "Без названия"; }));
 
         var sh = h("label", "ad-field"); sh.appendChild(h("span", "ad-l", "Форма холста"));

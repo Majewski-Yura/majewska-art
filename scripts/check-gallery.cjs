@@ -107,6 +107,23 @@ const ios=process.env.WEBKIT==='1';
         assert(await q(selector).isVisible());
         assert.equal(await p.locator('#av-share,#av-fav').count(),0);
       }
+      if (!mobile) {
+        const art=q('.work .ph > .pic');
+        await center('.work .ph > .pic');
+        await art.hover();
+        const detail=q('.work-previews button');
+        await detail.waitFor();
+        await detail.hover();
+        const button=await detail.boundingBox();
+        assert(Math.abs(button.width-button.height)<1 && button.width>=44);
+        await detail.click();
+        await q('#av-move>.av-fragment').waitFor();
+        await press('#av-close');
+        await viewer.waitFor({state:'hidden'});
+        await p.mouse.move(1,1);
+        await q('.work-previews').waitFor({state:'detached'});
+      }
+      await center('.arc-layout');
       await press('.arc-layout');
       await checkHover('#archive-list .ph');
       await press('#archive-list .ph');
@@ -114,8 +131,20 @@ const ios=process.env.WEBKIT==='1';
       await press('#av-close');
       await viewer.waitFor({state:'hidden'});
       assert.equal(await p.locator('.arc .ph[style*="visibility: hidden"]').count(),0);
+      // Collapsing the tall grid without scrolling must not leave the portrait above its section.
+      await center('.arc-layout');
+      await p.evaluate(()=>scrollBy(0,20));
+      await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+      await press('.arc-layout');
+      await q('#archive-list:not(.is-grid)').waitFor();
+      assert(await p.evaluate(()=>document.querySelector('.about .par').getBoundingClientRect().top >=
+        document.querySelector('#archive-list').getBoundingClientRect().bottom));
       assert.equal(await p.locator('#faq summary').count(),9);
       assert.equal(await p.locator('#faq summary svg[aria-hidden=true]').count(),9);
+      if (mobile) {
+        assert(await p.locator('#faq summary, #faq summary svg').evaluateAll(nodes =>
+          nodes.every(el => getComputedStyle(el).webkitTapHighlightColor === 'rgba(0, 0, 0, 0)')));
+      }
       await press('#faq summary');
       assert(await q('#faq details p').isVisible());
       await press('#faq summary');

@@ -1,0 +1,74 @@
+// Pass a site URL as the first argument. Only inspect the purchase link, never open Telegram.
+const {chromium,webkit}=require('playwright');
+const assert=require('node:assert/strict');
+const base=process.argv[2] || 'http://localhost:8000/';
+const ios=process.env.WEBKIT==='1';
+(async()=>{
+  const browser=ios?await webkit.launch({executablePath:webkit.executablePath()}):
+    await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
+  try {
+    for(const width of ios?[390]:[1366,320,390]){
+      const mobile=width<=760;
+      const p=await browser.newPage({viewport:{width,height:width===320?568:844},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce'});
+      const errors=[];
+      p.on('pageerror',e=>errors.push(e.message));
+      p.setDefaultTimeout(12000);
+      const loc=s=>p.locator(s);
+      const press=s=>mobile?loc(s).tap():loc(s).click();
+      await p.goto(new URL('?art=hraniteli-doma',base).href,{waitUntil:'domcontentloaded'});
+      await loc('#av-buy').waitFor();
+      assert.equal(await loc('#av-link').count(),0);
+      assert.equal(await loc('#av-media .av-film').count(),1);
+      await press('#av-media .av-film');
+      await p.waitForFunction(()=>{
+        const video=document.querySelector('#av-move video');
+        return video && video.muted && video.currentTime>0;
+      });
+      await loc('#av-move video').evaluate(v=>v.currentTime=v.duration-.2);
+      await loc('#av-move>.pic').waitFor();
+      await press('#av-media button:nth-child(2)');
+      assert(await loc('#av-move>.av-fragment').isVisible());
+      await press('#av-wall');
+      assert.equal(await loc('#sc-title').textContent(),'Хранители дома');
+      assert.equal(await loc('#sc-cta').textContent(),'Заказать');
+      await press('#sc-close');
+      await loc('#scale').waitFor({state:'hidden'});
+      await p.goto(new URL('?art=tsvetochnaya-kolybel',base).href,{waitUntil:'domcontentloaded'});
+      await loc('#av-buy').waitFor();
+      const result=await p.evaluate(()=>{
+        const q=s=>document.querySelector(s), rect=s=>q(s).getBoundingClientRect();
+        const works=JSON.parse(q('#site-data').textContent).works;
+        const rows=[];
+        for(const work of [...works.filter(w=>w.status!=='archive'),...works.filter(w=>w.status==='archive')]){
+          const link=new URL(q('#av-buy').href);
+          const size=work.shape==='round'?'Ø '+work.w+' см':work.w+' × '+work.h+' см';
+          const cost=work.price+' BYN';
+          const text=link.searchParams.get('text');
+          const row={slug:work.slug,title:q('#av-title').textContent===work.title,
+            size:q('#av-size').textContent===size,price:q('#av-price').textContent===cost,
+            buy:q('#av-buy').textContent===(work.status==='archive'?'Заказать':'Купить'),
+            message:link.hostname==='t.me' && [work.title,size,cost].every(part=>text.includes(part)),
+            whole:q('#av-media button').getAttribute('aria-pressed')==='true',
+            inside:rect('#av-buy').right<=innerWidth && rect('#av-buy').bottom<=innerHeight &&
+              rect('#av-room').right<=rect('#av-wall').left && rect('#av-wall').right<=rect('#av-buy').left,
+            controls:['#av-fav','#av-share','#av-close'].map(s=>[rect(s).x,rect(s).y])};
+          rows.push(row);
+          q('#av-media button:nth-child(3)').click();
+          row.detail=!!q('#av-move>.av-fragment');
+          q('#av-next').click();
+        }
+        return rows;
+      });
+      for(const {controls,slug,...flags} of result){
+        for(const [key,value] of Object.entries(flags))assert(value,slug+' '+key+' '+width);
+        if(!mobile){
+          assert.deepEqual(controls,result[0].controls);
+          assert(controls[0][0]<controls[1][0] && controls[1][0]<width/2 && controls[2][0]>width/2);
+        }
+      }
+      assert.deepEqual(errors,[]);
+      console.log(width,result.length,'artworks, purchase links, video, closeups and placement passed');
+      await p.close();
+    }
+  } finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
