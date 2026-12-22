@@ -36,7 +36,7 @@ const assert = require('node:assert/strict');
     });
     await tap('#av-wall');
     assert.equal(await page.evaluate(() => calls.length),0);
-    assert.equal(await page.locator('#room .cam-open .ar-mark').innerText(),'AR');
+    assert.deepEqual(await page.locator('#room .upload button').allInnerTexts(),['Примерить через камеру','Загрузить фото стены']);
     await open();
     await ready();
     const request = await page.evaluate(() => calls[0]);
@@ -143,12 +143,11 @@ const assert = require('node:assert/strict');
     assert(await page.locator('#sc-plane').isVisible());
     assert(await page.locator('#sc-download').isVisible());
     assert.equal(await page.locator('#room .cam-open').count(),0);
-    assert.equal(await page.locator('#sc-ar .ar-mark').innerText(),'AR');
-    assert.equal(await page.locator('#sc-ar').getAttribute('aria-label'),'AR — примерить через камеру');
-    const [ar,photoButton] = await page.locator('#sc-swap button').evaluateAll(nodes =>
+    assert.equal(await page.locator('#sc-camera').getAttribute('aria-label'),'Примерить через камеру');
+    const [camera,photoButton] = await page.locator('#sc-swap button').evaluateAll(nodes =>
       nodes.map(b => b.getBoundingClientRect().toJSON()));
-    assert(ar.right < photoButton.x && ar.y === photoButton.y);
-    assert(ar.height>=44 && photoButton.height>=44);
+    assert(camera.right < photoButton.x && camera.y === photoButton.y);
+    assert(camera.height>=44 && photoButton.height>=44);
     for (const [width,height] of [[320,568],[568,320],[844,390],[390,844]]) {
       await page.setViewportSize({width,height});
       await page.waitForFunction(() => [...document.querySelectorAll('#sc-swap button')].every(b=>{

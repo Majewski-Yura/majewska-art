@@ -43,6 +43,8 @@ const base=process.argv[2] || 'http://localhost:8000/';
     const columns = p=>p.locator('#archive-list').evaluate(n=>getComputedStyle(n).gridTemplateColumns.split(' ').length);
     assert.equal(await columns(page),2);
     await tap(heart(4));
+    // Wait for the tap highlight to fade before measuring the resting opacity.
+    await page.waitForFunction(s=>getComputedStyle(document.querySelector(s)).opacity==="0.5",heart(4));
     for (const i of [0,4]) {
       const opacity=await el('[data-art-index="'+i+'"] .art-tool').evaluateAll(els=>els.map(n=>getComputedStyle(n).opacity));
       assert.deepEqual(opacity,['0.5','0.5']);
