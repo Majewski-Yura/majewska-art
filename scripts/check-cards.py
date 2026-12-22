@@ -29,7 +29,7 @@ class Head(HTMLParser):
 def check(query, work):
     if args.url:
         cmd = ['curl', '-fsSL', '--compressed', '--max-time', '25', '--retry', '2',
-               '-A', 'facebookexternalhit/1.1', args.url + ('?' + query if query else '')]
+               '-A', 'MajewskaArt-PreviewCheck/1.0', args.url + ('?' + query if query else '')]
     else:
         cmd = ['php', '-n', '-r', 'parse_str($argv[1], $_GET); include "index.php";', query]
     page = subprocess.check_output(cmd).decode('utf-8')

@@ -11,6 +11,10 @@ on:
         type: choice
         options: [check, deploy]
         default: check
+      resume:
+        description: Optional previous run ID-attempt to verify and resume a staged PHP upload
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -40,6 +44,7 @@ jobs:
           FTP_USER: ${{ secrets.HOSTFLY_FTPS_USER }}
           FTP_PASSWORD: ${{ secrets.HOSTFLY_FTPS_PASSWORD }}
           ENABLED: ${{ vars.HOSTFLY_DEPLOY_ENABLED }}
+          RESUME: ${{ inputs.resume }}
           MODE: ${{ inputs.mode || 'deploy' }}
         run: |
           set -euo pipefail
@@ -147,7 +152,12 @@ jobs:
             if [[ "$file" == index.php ]]; then
               temp_name="art-preview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.php"
             fi
-            "${ftp[@]}" --upload-file "$file" "${url}$temp_name"
+            if [[ "$file" == index.php && -n "${RESUME:-}" ]]; then
+              [[ "$RESUME" =~ ^[0-9]+-[0-9]+$ ]] || exit 1
+              temp_name="art-preview-$RESUME.php"
+            else
+              "${ftp[@]}" --upload-file "$file" "${url}$temp_name"
+            fi
             "${ftp[@]}" --output "$staged" "${url}$temp_name"
             cmp "$file" "$staged"
             if [[ "$file" == index.php ]]; then
