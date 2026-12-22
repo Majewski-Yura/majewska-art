@@ -5589,10 +5589,18 @@ def Xform "Root" (
   function easeLines(now) {
     M.driftFrame = 0;
     var gap = M.driftTarget - M.drift;
-    if (Math.abs(gap) < .002) return placeLines(M.driftTarget);
-    var dt = Math.min(32, now - M.driftTime);
+    // A critically damped spring keeps the lines moving after the last scroll.
+    // Time and velocity are measured in units of the 90 ms decay time.
+    var dt = Math.min(50, now - M.driftTime) / 90;
     M.driftTime = now;
-    placeLines(M.drift + gap * (1 - Math.exp(-dt / 85)));
+    var decay = Math.exp(-dt);
+    var velocity = M.driftVelocity * gap > 0 ? M.driftVelocity : 0;
+    var change = (gap - velocity) * dt;
+    var remaining = (gap + change) * decay;
+    // Stop at the target even if a quick reversal moves it closer mid-flight.
+    if (remaining * gap <= 0 || Math.abs(remaining) < .002) return placeLines(M.driftTarget);
+    M.driftVelocity = (velocity + change) * decay;
+    placeLines(M.driftTarget - remaining);
     M.driftFrame = requestAnimationFrame(easeLines);
   }
   function updateLineScroll(height, now) {
@@ -5606,6 +5614,7 @@ def Xform "Root" (
       if (M.drift !== M.driftTarget) placeLines(M.driftTarget);
     } else if (!M.driftFrame && M.drift !== M.driftTarget) {
       M.driftTime = now;
+      M.driftVelocity = 0;
       M.driftFrame = requestAnimationFrame(easeLines);
     }
   }

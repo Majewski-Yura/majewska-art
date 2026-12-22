@@ -30,20 +30,27 @@ const url = process.argv[2] || 'http://localhost:8000/';
           const read = () => [...el.children].map(line=>line.getBoundingClientRect().left);
           const frames = [read()];
           scrollBy({top:dy,behavior:'instant'});
-          for (let i=0;i<20;i++) {
-            await new Promise(requestAnimationFrame);
+          // Sample by time so different refresh rates cover the same glide.
+          let start;
+          for (let i=0;i<120;i++) {
+            const now = await new Promise(requestAnimationFrame);
             frames.push(read());
+            if (start===undefined && frames.at(-1)[0]!==frames[0][0]) start=now;
+            if (now-start>=250) break;
           }
           return frames;
         },distance);
+        await settled();
+        const rest = await box.evaluate(el=>[...el.children].map(line=>line.getBoundingClientRect().left));
         for (const line of [0,1]) {
           const x = samples.map(pair=>pair[line]);
           const steps = x.slice(1).map((n,i)=>n-x[i]);
-          const delta = x.at(-1)-x[0];
+          const delta = rest[line]-x[0];
           assert(delta*distance*(line ? 1 : -1)>0,'wrong direction');
           assert(steps.every(step=>step/delta>=-.001 && step/delta<.5),'jump or reversal');
+          const remaining = (rest[line]-x.at(-1))/delta;
+          assert(remaining>.07 && remaining<.6,'expected a fading glide after scrolling stopped');
         }
-        await settled();
       }
       await page.close();
     }
