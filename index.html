@@ -730,7 +730,6 @@ dialog.art-viewer.desktop{
 .room.own:has(.wall-art:active,.lamp:active) #sc-share{visibility:hidden}
 @media(max-width:760px){
   .scale.interior .x{margin:0 auto -40px 12px}
-  .scale.wall-ready .x{left:12px;right:auto}
 }
 .share-error{inset:auto 12px 64px;z-index:10;padding:10px;font-size:14px;text-align:center;background:var(--bg);color:var(--ink);border-radius:10px}
 #share-options{background:var(--bg);color:var(--ink);width:min(420px,calc(100% - 32px));max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:none;border-radius:16px;padding:0}
@@ -1574,7 +1573,7 @@ dialog.art-viewer.desktop{
 #sc-light{display:flex;align-items:center;justify-content:center;gap:6px;letter-spacing:0;}
 #sc-light svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;}
 #sc-light[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--on-gold,var(--ink));}
-@media(max-width:760px){
+@media(max-width:760px),(pointer:coarse) and (max-height:540px){
   dialog.scale.wall-ready{
     --dlg-pad:10px;
     position:fixed;inset:max(8px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom));margin:auto;
@@ -1742,12 +1741,14 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 .measure-actions { display:grid; grid-template-columns:1fr 1.25fr; gap:8px; }
 #measure-form .measure-actions button { min-height:44px; border:1px solid var(--muted); border-radius:24px; }
 #measure-form #measure-apply { background:var(--ink); color:var(--bg); border-color:var(--ink); }
-@media(max-width:760px) {
+@media(max-width:760px),(pointer:coarse) and (max-height:540px){
   #sc-calibrate { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #sc-calibrate button { min-height:41px; font-size:12px; padding:6px 8px; gap:5px; }
   #sc-calibrate button svg { width:18px; height:18px; }
   #sc-calibrate button::after { width:5px; height:5px; flex:none; }
   #sc-plane.active:has(+ [hidden]) { grid-column:1/-1; }
+}
+@media(max-width:760px) {
   .plane-editor #measure-title { font-size:clamp(21px,6vw,28px); }
   #wall-measure.plane-editor { width:calc(100% - 16px); --panel-height:330px; }
   #wall-measure.plane-editor:has(#plane-off:not([hidden])) { --panel-height:374px; }
@@ -1763,13 +1764,14 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 #sc-download{min-height:40px;border:1px solid var(--gold);padding:8px 14px;border-radius:7px;color:var(--ink);background:transparent;cursor:pointer}
 #sc-download:disabled{opacity:.65;cursor:wait}
 .scale.wall-ready .sc-preview,.scale.wall-ready .room.own{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important}
-@media(max-width:760px){
+@media(max-width:760px),(pointer:coarse) and (max-height:540px){
   dialog.scale:not(.only-upload){max-width:1120px}
   dialog.scale.wall-ready{
     --wall-dialog-h:calc(100vh - 32px);
     --wall-dialog-h:calc(100dvh - max(16px,env(safe-area-inset-top)) - max(16px,env(safe-area-inset-bottom)));
-    --wall-photo-budget:min(52vh,max(100px,calc(100vh - 220px)));
-    --wall-photo-budget:min(52dvh,max(100px,calc(var(--wall-dialog-h) - 190px)));
+    /* Reserve space for the tools, even when the title wraps on a narrow phone. */
+    --wall-photo-budget:min(52vh,max(140px,calc(var(--wall-dialog-h) - 316px)));
+    --wall-photo-budget:min(52dvh,max(140px,calc(var(--wall-dialog-h) - 316px)));
     position:fixed;inset:max(16px,env(safe-area-inset-top)) 0 max(16px,env(safe-area-inset-bottom));margin:auto;
     width:calc(100% - 32px);max-width:1120px;height:fit-content;max-height:var(--wall-dialog-h);
     border:0;padding:0;overflow:hidden;overscroll-behavior:contain;background:var(--bg);
@@ -1788,7 +1790,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   }
   .scale.wall-ready .room .wallimg{object-fit:contain}
   .scale.wall-ready .sc-panel{display:contents}
-  .scale.wall-ready .x{top:12px;right:12px;width:40px;height:40px;z-index:9;box-shadow:none}
+  .scale.wall-ready .x{top:12px;left:12px;right:auto;width:40px;height:40px;z-index:9;box-shadow:none}
   .scale.wall-ready .info{flex:1 1 auto;min-height:0;max-height:min(55dvh,440px);overflow:auto;overscroll-behavior:contain;padding:0 12px;gap:7px;line-height:1.25}
   .scale.wall-ready #sc-title{font-size:clamp(22px,6vw,30px)}
   .scale.wall-ready #sc-spec{font-size:11px}
@@ -1800,6 +1802,24 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   .scale:not(.only-upload) .sc-actions #sc-cta{flex:1;min-width:0;display:flex;justify-content:center;align-items:center;min-height:43px;width:auto;margin:0;padding:6px;border-radius:7px;border:0;background:var(--gold);color:var(--on-gold,var(--ink));font-size:12px;text-align:center}
   .scale:not(.only-upload) #sc-download:not([hidden]){flex:1;min-width:0;display:flex;align-items:center;justify-content:center;min-height:43px;font-size:12px;line-height:1.15;padding:7px}
   @media(max-height:560px){.scale.wall-ready .info{max-height:calc(100dvh - 170px);}}
+}
+@media(min-width:568px) and (max-width:760px) and (max-height:540px),
+      (min-width:568px) and (pointer:coarse) and (max-height:540px) {
+  dialog.scale.wall-ready{
+    --wall-photo-budget:var(--wall-dialog-h);
+    width:calc(100% - 2 * max(16px,env(safe-area-inset-left),env(safe-area-inset-right)));
+  }
+  .scale.wall-ready .inner{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(274px,47%);grid-template-rows:minmax(0,1fr) auto;
+    height:var(--wall-dialog-h);gap:8px 0;padding:0;
+  }
+  .scale.wall-ready .sc-preview{grid-row:1/3;align-items:center}
+  .scale.wall-ready .room.own{align-self:center}
+  .scale.wall-ready .info{max-height:none;padding-top:10px}
+  .scale.wall-ready #sc-title{font-size:clamp(20px,3.5vw,26px);line-height:1.05;padding-right:66px}
+  .scale.wall-ready #sc-calibrate button{gap:5px;padding-inline:6px}
+  @media(max-height:345px){.scale.wall-ready .info{row-gap:3px}}
+  .scale.wall-ready .sc-actions{padding-bottom:10px}
 }
 /* Identical switching controls attached to the bottom of each actual photo. */
 .scale .room .modes{

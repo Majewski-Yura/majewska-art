@@ -147,6 +147,14 @@ const assert = require('node:assert/strict');
       nodes.map(b => b.getBoundingClientRect().toJSON()));
     assert(vr.right < photoButton.x && vr.y === photoButton.y);
     assert(vr.height>=44 && photoButton.height>=44);
+    for (const [width,height] of [[320,568],[568,320],[844,390],[390,844]]) {
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(() => [...document.querySelectorAll('#sc-swap button')].every(b=>{
+        const rect=b.getBoundingClientRect();
+        return [rect.top+2,rect.bottom-2].every(y=>b.contains(document.elementFromPoint(rect.x+rect.width/2,y)));
+      }));
+      assert((await page.locator('#sc-close').boundingBox()).x < width/2);
+    }
     const [picker] = await Promise.all([page.waitForEvent('filechooser'),tap('#sc-photo')]);
     assert(await picker.element().evaluate(input=>input.matches('#sc-swap input[type=file]')));
     await picker.setFiles([]);
