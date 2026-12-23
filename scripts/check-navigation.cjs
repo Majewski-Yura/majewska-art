@@ -43,6 +43,7 @@ const scene = path.resolve(__dirname,'../interiors/bed-wall.jpg');
         await note.waitFor({state:'hidden'});
         const buy=await link.boundingBox();
         if(touch){
+          assert.equal(await note.evaluate(el=>getComputedStyle(el).display),'none');
           // Exercise the first tap without visiting Telegram.
           await link.evaluate(a=>a.addEventListener('click',e=>{
             e.preventDefault();a.dataset.tapped='yes';

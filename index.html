@@ -2518,9 +2518,11 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 @media(prefers-reduced-motion:no-preference) {
   .order-note {transition:opacity .16s ease,visibility .16s}
 }
-:is(#av-buy,#sc-cta):focus-visible + .order-note {visibility:visible;opacity:1}
-@media(hover:hover) and (pointer:fine) {
-  :is(#av-buy,#sc-cta):hover + .order-note {visibility:visible;opacity:1}
+@media(max-width:760px),(hover:none) and (pointer:coarse) {
+  .order-note {display:none}
+}
+@media(min-width:761px) and (hover:hover) and (pointer:fine) {
+  :is(#av-buy,#sc-cta):is(:hover,:focus-visible) + .order-note {visibility:visible;opacity:1}
 }
 #scale .sc-actions {flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
 #sc-download[hidden] + #sc-cta {grid-column:1/-1}
