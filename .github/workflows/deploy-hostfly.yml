@@ -3,7 +3,7 @@ name: Deploy site to Hostfly
 on:
   push:
     branches: [main]
-    paths: [index.html, index.php, sitemap.xml, 'scripts/build-sitemap.py', 'media/**', 'angelina-majewska-40fdf445.jpg']
+    paths: [index.html, index.php, sitemap.xml, 'scripts/build-sitemap.py', 'scripts/catalogue.py', '*.txt', 'media/**', 'angelina-majewska-40fdf445.jpg']
   workflow_dispatch:
     inputs:
       mode:
@@ -38,7 +38,9 @@ jobs:
           php -l index.php
           python3 scripts/build-sitemap.py
           python3 scripts/check-cards.py
+          python3 scripts/check-indexnow.py
       - name: Check connection and safely publish media before switching the page
+        id: publish
         shell: bash
         env:
           FTP_HOST: ${{ secrets.HOSTFLY_FTPS_HOST }}
@@ -205,3 +207,29 @@ jobs:
             echo "Verified $file."
           done
           python3 scripts/check-cards.py --url "https://majewska-art.by/" --sample
+          # Keep the verified previous catalogue for the next step, without FTPS credentials.
+          cp "$work/current-index.html" "$RUNNER_TEMP/indexnow-before.html"
+          key_file="$(python3 scripts/indexnow.py --key-file)"
+          if "${ftp[@]}" --output "$staged" "${url}$key_file"; then
+            cmp "$key_file" "$staged"
+          else
+            # First installation only. Refuse to replace any existing file.
+            status=$?
+            if [[ "$status" != 78 ]]; then exit "$status"; fi
+            temp_key=".indexnow-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tmp"
+            "${ftp[@]}" --upload-file "$key_file" "${url}$temp_key"
+            "${ftp[@]}" --output "$staged" "${url}$temp_key"
+            cmp "$key_file" "$staged"
+            "${ftp[@]}" --quote "RNFR $temp_key" --quote "RNTO $key_file" --list-only --output /dev/null "$url"
+            echo "first_install=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Notify IndexNow after successful publication
+        if: success() && (github.event_name == 'push' || inputs.mode == 'deploy')
+        env:
+          FIRST_INSTALL: ${{ steps.publish.outputs.first_install }}
+        run: |
+          if [[ "$FIRST_INSTALL" == true ]]; then
+            python3 scripts/indexnow.py --all --submit
+          else
+            python3 scripts/indexnow.py --previous "$RUNNER_TEMP/indexnow-before.html" --submit
+          fi
