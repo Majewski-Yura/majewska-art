@@ -179,4 +179,16 @@
       <image:loc>https://majewska-art.by/media/work-bdecbe4710d5ab597554.webp</image:loc>
     </image:image>
   </url>
+  <url>
+    <loc>https://majewska-art.by/?gallery=kartiny-s-zolotom</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://majewska-art.by/?gallery=kartiny-s-ptitsami</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://majewska-art.by/?gallery=kartiny-dlya-gostinoy</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
 </urlset>
