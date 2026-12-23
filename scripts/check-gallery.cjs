@@ -25,6 +25,11 @@ const ios=process.env.WEBKIT==='1';
         // Leave bandwidth for the hero until the stock strip approaches the screen.
         assert.equal(await p.locator('#works-list .pic img[src]').count(),1);
       }
+      const shortcut = q('#try-quick');
+      const corner = await shortcut.boundingBox();
+      assert(corner.x>0 && corner.x+corner.width<=width && corner.y+corner.height>800);
+      assert.equal(await q('#try-quick video').evaluate(v=>v.muted && v.playsInline && v.loop),true);
+      if (!ios) await p.waitForFunction(()=>document.querySelector('#try-quick video').currentTime>0);
       const pause=await p.addStyleTag({content:
         '#try :is(.try-copy,.try-phone) { animation-play-state:paused!important }'
       });
@@ -69,7 +74,28 @@ const ios=process.env.WEBKIT==='1';
       assert(Math.abs((await q('#try').boundingBox()).height-section.height)<1);
       await press('#try-play');
       await p.waitForFunction(()=>!document.querySelector('#try-video').paused);
+      assert.deepEqual(await shortcut.boundingBox(),corner);
+      if (mobile) {
+        assert(corner.width<=50 && corner.height<=50);
+        await q('#try-quick span').waitFor({state:'hidden'});
+      }
+      await press('#try-quick');
+      await q('#scale.only-upload[open] .upload .cam-open').waitFor();
+      assert(await shortcut.isHidden());
+      assert(await q('#room .upload .link').isVisible());
+      await press('#sc-close');
+      await q('#scale').waitFor({state:'hidden'});
+      await shortcut.waitFor();
+      await press('#try-dismiss');
+      assert(await shortcut.isHidden() && await q('#scale').isHidden());
+      assert(await q('#try-quick video').evaluate(v=>v.paused));
       await press('#try-start');
+      await q('#scale.only-upload[open]').waitFor();
+      assert.equal(await q('#scale [data-mode=wall]').getAttribute('aria-pressed'),'true');
+      assert(await q('#room .upload .cam-open').isVisible());
+      assert(await q('#room .upload .link').isVisible());
+      assert(await q('#camera-preview').isHidden());
+      await press('#scale [data-mode=room]');
       assert.equal(await q('#sc-title').textContent(),'Цветочная колыбель');
       assert(await q('#try-video').evaluate(v=>v.paused));
       await press('#room .sw-next');
@@ -192,6 +218,10 @@ const ios=process.env.WEBKIT==='1';
       await press('#faq summary');
       assert(await q('#faq details p').isHidden());
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await p.reload({waitUntil:'domcontentloaded'});
+      await q('#site-preloader').waitFor({state:'detached'});
+      assert(await shortcut.isHidden());
+      assert.equal(await q('#try-quick video').getAttribute('src'),null);
       assert.deepEqual(errors,[]);
       console.log(ios?'WebKit':'Chromium',width,'tour, video, animated gallery, return to grid and FAQ passed');
       await p.close();

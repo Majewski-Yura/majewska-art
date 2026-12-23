@@ -17,11 +17,28 @@ const ios=process.env.WEBKIT==='1';
       const el=s=>page.locator(s);
       const tap=s=>mobile ? el(s).tap() : el(s).click();
       const photo=el('#sc-full .room');
-      const closed=async()=>{
+      const session=mobile&&!ios ? await page.context().newCDPSession(page) : null;
+      const touch=(type,xy)=>session.send('Input.dispatchTouchEvent',{
+        type,touchPoints:xy.map(([x,y],id)=>({x,y,id}))
+      });
+      const swipe=async(dx,dy=0)=>{
+        const x=width/2,y=height/2;
+        if (session) {
+          await touch('touchStart',[[x,y]]);
+          await touch('touchMove',[[x+dx,y+dy]]);
+          await touch('touchEnd',[]);
+        } else {
+          await page.mouse.move(x,y);
+          await page.mouse.down();
+          await page.mouse.move(x+dx,y+dy,{steps:5});
+          await page.mouse.up();
+        }
+      };
+      const closed=async(expected=url.href)=>{
         await el('#sc-full').waitFor({state:'hidden'});
         await page.waitForFunction(()=>!document.fullscreenElement && !document.querySelector('#sc-full img'));
         assert(await el('#scale[open]').isVisible());
-        assert.equal(page.url(),url.href);
+        assert.equal(page.url(),expected);
       };
       const checkFrame=async()=>{
         await el('#sc-full[open]').waitFor();
@@ -46,22 +63,45 @@ const ios=process.env.WEBKIT==='1';
             position(frame).every((v,i)=>Math.abs(v-placed[i])<.001);
         }));
       };
+      const nextUrl=new URL('?art=shepot-listev',url).href;
+      const selected=async(next)=>{
+        const title=next?'Шёпот листьев':'Золотой момент лебедя';
+        await page.waitForFunction(name=>['#room','#sc-full[open]'].every(s=>{
+          const img=document.querySelector(s+' .art img');
+          return img?.alt===name && img.complete && img.naturalWidth && !img.dataset.original;
+        }),title);
+        assert.equal(page.url(),next?nextUrl:url.href);
+        assert.equal(await el('#sc-title').textContent(),title);
+        assert(new URL(await el('#sc-cta').getAttribute('href')).searchParams.get('text').includes(title));
+        await checkFrame();
+      };
+      const roundTrip=async()=>{
+        const background=await photo.locator('.photo,.wallimg').elementHandle();
+        await swipe(-135);
+        await selected(true);
+        await swipe(135);
+        await selected(false);
+        assert(await background.evaluate(n=>n.isConnected));
+      };
       await page.goto(url.href,{waitUntil:'domcontentloaded'});
       await tap('#av-room');
       await tap('#sc-tones-row [title="Шалфей"]');
       await el('#room .photo').evaluate(img=>img.decode());
+      const gap=(await el('#room').boundingBox()).x-(await el('#scale').boundingBox()).x;
+      if (mobile) assert.equal(gap,0);
+      else assert(gap>=16);
       await tap('#room .art');
       await checkFrame();
+      await swipe(12,110);
+      await swipe(-12);
+      await selected(false);
+      await roundTrip();
       if (mobile) {
         await page.setViewportSize({width:height,height:width});
         await checkFrame();
         await page.setViewportSize({width,height});
         await checkFrame();
         if (!ios) {
-          const session=await page.context().newCDPSession(page);
-          const touch=(type,xy)=>session.send('Input.dispatchTouchEvent',{
-            type,touchPoints:xy.map(([x,y],id)=>({x,y,id}))
-          });
           await touch('touchStart',[[145,406],[245,406]]);
           await touch('touchMove',[[90,406],[300,406]]);
           await touch('touchEnd',[]);
@@ -79,6 +119,10 @@ const ios=process.env.WEBKIT==='1';
       if (!mobile) {
         await el('#room .room-background').press('Enter');
         await checkFrame();
+        await page.keyboard.press('ArrowRight');
+        await selected(true);
+        await page.keyboard.press('ArrowLeft');
+        await selected(false);
         await page.keyboard.press('Escape');
         await closed();
       }
@@ -99,6 +143,7 @@ const ios=process.env.WEBKIT==='1';
       assert(moved.x>r.x+25);
       await tap('#room .art');
       await checkFrame();
+      await roundTrip();
       await tap('#sc-full button');
       await closed();
       assert.deepEqual(await art.boundingBox(),moved);
@@ -107,8 +152,12 @@ const ios=process.env.WEBKIT==='1';
       if (mobile) await page.touchscreen.tap(wall.x+25,wall.y+25);
       else await page.mouse.click(wall.x+25,wall.y+25);
       await checkFrame();
+      await swipe(-145);
+      await selected(true);
       await page.keyboard.press('Escape');
-      await closed();
+      await closed(nextUrl);
+      assert.equal(await el('#sc-title').textContent(),'Шёпот листьев');
+      await tap('#room .sw-prev');
       await tap('#room .sw-next');
       assert(await el('#sc-full').isHidden());
       assert.equal(await el('#sc-title').textContent(),'Шёпот листьев');

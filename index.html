@@ -434,6 +434,63 @@ nav a:hover { color: var(--ink); }
 #try-player video { display:block;width:auto;max-width:100vw;height:92vh;height:92dvh;object-fit:contain }
 #try-player button { position:absolute;z-index:1;right:10px;top:10px;width:44px;height:44px;border:0;border-radius:50%;background:#181513b0;color:inherit;font:26px/1 var(--f-body);cursor:pointer }
 html:has(#try-player[open]) { overflow:hidden }
+/* Keep the shortcut outside the catalogue and any open viewer. */
+#try-shortcut {
+  position:fixed;z-index:25;right:calc(24px + env(safe-area-inset-right,0px));
+  bottom:calc(24px + env(safe-area-inset-bottom,0px) + var(--lift,0px));
+  display:flex;align-items:center;border:1px solid #d6b47c85;border-radius:48px;
+  background:#2b2622;color:#fffaf2;box-shadow:0 4px 20px #28170726;
+}
+#try-shortcut button {
+  display:flex;align-items:center;justify-content:center;border:0;background:transparent;
+  color:inherit;cursor:pointer;touch-action:manipulation;border-radius:40px;
+}
+#try-shortcut button:focus-visible {outline:3px solid var(--gold)}
+#try-quick {gap:12px;text-align:left;padding:5px 14px 5px 5px;font:500 14px/1.35 var(--f-body)}
+#try-quick video {
+  width:56px;height:56px;object-fit:cover;pointer-events:none;border-radius:50%;
+  border:1px solid #d6b47c;background:#b0915e;
+}
+#try-quick svg {display:none}
+#try-dismiss {position:relative;width:44px;height:44px;padding:0 4px 0 0}
+#try-dismiss::before {content:"";position:absolute;left:0;height:22px;border-left:1px solid #fffaf23b}
+#try-dismiss svg {width:18px;height:18px}
+@media(hover:hover) {
+  #try-shortcut button:hover {color:#edce98}
+}
+@media(max-width:1220px) {
+  #try-shortcut {--lift:var(--notice-space,0px)}
+}
+@media(max-width:760px),(max-height:540px) {
+  #try-shortcut {
+    right:calc(20px + env(safe-area-inset-right,0px));
+    bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--lift,0px));
+  }
+  #try-quick {padding:2px}
+  #try-quick video {width:44px;height:44px}
+  #try-quick svg {
+    display:block;position:absolute;bottom:-2px;left:-2px;width:22px;height:22px;
+    background:#2b2622;color:#fffaf2;border-radius:50%;padding:4px;
+  }
+  #try-quick span {
+    position:absolute;right:calc(100% + 9px);white-space:nowrap;background:#2b2622;
+    padding:7px 13px;border-radius:16px;font-size:12px;box-shadow:0 2px 12px #28170720;
+    opacity:0;visibility:hidden;pointer-events:none;
+  }
+  #try-quick:is(.show-label,:focus-visible) span {opacity:1;visibility:visible;pointer-events:auto}
+  @media(prefers-reduced-motion:no-preference) {
+    #try-quick span {transition:opacity .25s,visibility .25s}
+  }
+  #try-dismiss {position:absolute;right:-18px;top:-18px;width:36px;height:36px;padding:0}
+  #try-dismiss::before {display:none}
+  #try-dismiss svg {
+    width:22px;height:22px;padding:3px;border-radius:50%;color:#2b2622;
+    background:#fffaf2;box-shadow:0 1px 6px #28170736;
+  }
+}
+.site-loading #try-shortcut,.editing #try-shortcut,
+#root:has(> dialog[open],#mnav:not([hidden])) #try-shortcut {display:none}
+@media print {#try-shortcut {display:none}}
 #try-play::after { content:"";border:solid transparent;border-width:8px 0 8px 12px;border-left-color:currentColor;margin-left:3px }
 #try-play.playing::after { margin:0;width:6px;height:14px;border:solid currentColor;border-width:0 3px }
 #try + #works { padding-top:clamp(72px,9vw,134px) }
@@ -644,7 +701,7 @@ html:has(#try-player[open]) { overflow:hidden }
 .contact h2 i { color: var(--gold); }
 .contact p { margin: 28px auto 0; max-width: 40ch; color: var(--muted); }
 .contact .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px 48px; margin-top: 56px; }
-footer.site { border-top: 1px solid var(--line); padding-block: 32px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 12px; color: var(--muted); }
+footer.site { border-top: 1px solid var(--line); padding-block: 32px calc(100px + env(safe-area-inset-bottom,0px)); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 12px; color: var(--muted); }
 footer.site .brand { font-size: 24px; color: var(--ink); }
 .legal { flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 4px 40px; padding-top: 20px; margin-top: 4px; border-top: 1px solid var(--line); font-size: 11px; line-height: 1.6; color: var(--muted); }
 .legal:empty { display: none; }
@@ -850,6 +907,12 @@ dialog.scale.interior {
   header.top .tg { display: none; }
   .details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .reviews { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width:374px) and (max-height:620px) {
+  /* Keep the catalogue link clear of the shortcut above the consent notice. */
+  .hero {padding-top:20px}
+  .hero h1 {font-size:9.8vw}
+  .hero .lead {margin-top:16px}
 }
 @media (max-width: 600px) {
   .room .sw::after { display: none; }
@@ -1853,6 +1916,21 @@ html:has(#favorites[open]){overflow:hidden}
   </div>
 </main>
 
+<div id="try-shortcut" hidden>
+  <button type="button" id="try-quick" aria-label="Примерить на своей стене" aria-haspopup="dialog" aria-controls="scale">
+    <video width="56" height="56" muted playsinline webkit-playsinline loop disablepictureinpicture preload="none" aria-hidden="true"
+      data-poster="media/try-249d735638e201eeb7a7.webp" data-video="media/try-5c25667e4b230fd91338.mp4"></video>
+    <span>Примерить<br>на своей стене</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+      <rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-4v12l-6-4"/>
+    </svg>
+  </button>
+  <button type="button" id="try-dismiss" aria-label="Скрыть кнопку примерки до конца посещения" title="Скрыть до конца посещения">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <path d="M5 5l10 10M15 5 5 15"/>
+    </svg>
+  </button>
+</div>
 <aside id="stats-notice" hidden aria-label="Статистика сайта">
   <span>Разрешить сбор статистики через Яндекс Метрику и cookie? Выбор на 180 дней. <a href="/?info=privacy#analytics" rel="noopener noreferrer" target="_blank">Подробнее</a></span>
   <div>
@@ -2160,7 +2238,7 @@ html:has(#favorites[open]){overflow:hidden}
 </template>
 <div id="root"><main class="static wrap" id="top">
 <header><a class="brand" href="#top">Ангелина Маевская</a><p>Художник · Могилёв</p></header>
-<h1>Картины, которые звучат в вашем доме</h1><p>Вдохновляюсь природой, светом и тишиной. Пишу акрилом, добавляя фактуру и сияние золота для большего тепла и спокойствия в доме.</p>
+<h1>Картины, которые звучат в вашем доме</h1><p>Вдохновляюсь природой, птицами, светом и тишиной. Пишу акрилом, добавляя фактуру и сияние золота.</p>
 <section id="works"><h2>Картины в наличии</h2><p>Любую картину можно повторить под ваш размер. Каждая пишется заново, вручную.</p>
 <div class="works"><figure class="work"><div class="ph"><div class="pic" style="width:64.0625%;aspect-ratio:50/80;border-radius:50% 50% 0 0 / 31.25% 31.25% 0 0">
 <img loading="lazy" src="media/preview-15a5b95f94acc8c9f105.webp" alt="Цветочная колыбель" style="object-position:center" data-hd="1"></div></div>
@@ -2222,7 +2300,7 @@ html:has(#favorites[open]){overflow:hidden}
 Оплата через ЕРИП, картой или при встрече</p><h2>Упаковка</h2><p>Упаковка входит в стоимость картины
 Надёжный деревянный кейс
 Внутри кейса — подарочная упаковка
-Защита от ударов в дороге</p><h2>Уход</h2><p>Все картины покрыты защитным лаком от истирания. Берегите их от прямого солнца.
+Защита от ударов в дороге</p><h2>Уход</h2><p>Каждая картина бережно покрывается защитным лаком.
 Не вешать над батареей
 Пыль убирать сухой мягкой кистью
 Крепёж для подвеса уже установлен</p>
@@ -2880,10 +2958,15 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 @media(min-width:761px){
   #scale.interior .inner {grid-template-columns:minmax(0,2.2fr) minmax(288px,1fr)}
   #scale.interior .sc-preview {min-height:0;align-self:center}
-  #scale.interior .room {width:min(100%,calc(var(--fit-h) * var(--wall-ratio,1.49)));margin-inline:auto}
+  #scale.interior .room {width:min(100%,calc(var(--photo-h,var(--fit-h)) * var(--wall-ratio,1.49)));margin-inline:auto}
   #scale.interior .sc-panel {padding-top:4px}
 }
 @media(min-width:761px) and (min-height:541px), (min-width:761px) and (pointer:fine), (min-width:761px) and (pointer:none) {
+  #scale:is(.interior,.wall-ready) .sc-preview {
+    padding:16px 0 16px 16px;
+    --photo-h:calc(var(--fit-h) - 32px);
+    --wall-photo-budget:min(70vh,var(--photo-h));
+  }
   #scale.wall-ready {max-height:var(--fit-h)}
   #scale.wall-ready .inner {
     grid-template-columns:minmax(0,2.2fr) minmax(288px,1fr);
@@ -3038,7 +3121,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   "media/room-8de091889b3ebee94489.webp": "media/quick-3dde68fa8db1c3d8ec6d.webp",
   "media/room-321f8fdab1fa3d4b7eec.webp": "media/quick-480b069afbab1e6e7d5a.webp"
 }</script>
-<script type="application/json" id="site-data">{"siteTitle":"Ангелина Маевская | Картины в наличии и на заказ в Могилёве","brand":"Ангелина Маевская","telegram":"https://t.me/majewska_art","instagram":"https://www.instagram.com/majewska_art/","footerText":"© 2026 Ангелина Маевская","heroLabel":"Художник · Могилёв","heroTitle":"Картины, которые *звучат* в вашем доме","heroLead":"Вдохновляюсь природой, светом и тишиной. Пишу акрилом, добавляя фактуру и сияние золота для большего тепла и спокойствия в доме.","heroCta":"Смотреть картины","heroImage":"media/hero-7a7d3aafa72073774377.jpg","heroCaption":"«Аисты» в интерьере","bigline1":"Птицы, природа","bigline2":"и золото на холсте","worksLabel":"Каталог","worksTitle":"Картины в наличии","worksSide":"Любую картину можно повторить под ваш размер. Каждая пишется заново, вручную.","archiveLabel":"Архив","archiveTitle":"Повторю под заказ","archiveText":"Эти картины уже нашли владельцев. Любую из них напишу для вас заново, под ваш размер, за 2–3 недели.","worksNote":"","works":[{"title":"Цветочная колыбель","w":50,"h":80,"shape":"arch","price":"900","material":"холст, акрил","status":"in","pos":"","slug":"tsvetochnaya-kolybel","shareImage":"media/share-327ac3d6a2afd423fce6.jpg","img":"media/work-11de44e2c63da673f4f5.webp","hd":true,"detailFocus":[[51,55,63],[33,29,43]],"story":"Пятнистый оленёнок спит среди полевых цветов на золотистом фоне арочного холста."},{"title":"Золотой момент лебедя","w":70,"h":70,"shape":"rect","price":"850","material":"холст","status":"in","pos":"","slug":"zolotoy-moment-lebedya","shareImage":"media/share-8cdcb057f2737e07fd47.jpg","img":"media/work-e0446ebac2432c30857f.webp","hd":true,"detailFocus":[[62,36,53],[36,51,54]],"story":"Белый лебедь расправляет крылья над водой. В брызгах и на перьях мерцает золотой свет."},{"title":"Шёпот листьев","w":80,"h":60,"shape":"rect","price":"800","material":"холст, акрил","status":"in","pos":"","slug":"shepot-listev","shareImage":"media/share-6fc5023d0e52a8210c5e.jpg","img":"media/work-a96967cd3f648fd61e13.webp","detailFocus":[[35,32,59],[69,60,56]],"story":"Маленькая птица сидит на ветке берёзы. Золотые листья выделяются на фоне серебристых стволов."},{"title":"Гармония","w":70,"h":70,"shape":"round","price":"1200","material":"холст","status":"archive","pos":"","slug":"garmoniya","shareImage":"media/share-12657bf81cc4525afc86.jpg","img":"media/work-88928dafaf1d44c3ea7c.webp","hd":true,"detailFocus":[[49,52,62],[61,30,38]],"story":"На круглой картине белая и вороная лошади касаются друг друга лбами."},{"title":"Танец журавлей","w":100,"h":70,"shape":"rect","price":"1200","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"tanets-zhuravley","shareImage":"media/share-41b807fa716173f52e86.jpg","img":"media/work-d9fcf388c5f47940c3c8.webp","detailFocus":[[55,36,52],[69,65,57]],"story":"Два журавля летят навстречу друг другу над розовыми облаками в золотистом небе."},{"title":"Путь","w":70,"h":70,"shape":"round","price":"850","material":"холст, акрил","status":"archive","pos":"","slug":"put","shareImage":"media/share-99cafc8a69dd74540384.jpg","img":"media/work-518ee58620babee63894.webp","detailFocus":[[53,57,61],[29,63,33]],"story":"Человек в белом идёт по цветущему лугу, а по узкой тропинке за ним следует ягнёнок."},{"title":"Хранители дома","w":50,"h":80,"shape":"arch","price":"850","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"hraniteli-doma","shareImage":"media/share-f15e4bbafd1fa36beec4.jpg","img":"media/work-d5aac471b8930e94bdc9.webp","hd":true,"detailFocus":[[50,31,66],[58,52,59]],"detailVideo":"media/hero-36b2773afd178f4b80cb.mp4","videoPoster":"media/hero-7a7d3aafa72073774377.jpg","videoLabel":"Видео в интерьере","story":"Два белых аиста стоят в гнезде, прижавшись друг к другу. Золотистое небо повторяет изгиб арки."},{"title":"Ласковое море","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"laskovoe-more","shareImage":"media/share-ffbe95f70e4c05ca39c9.jpg","img":"media/work-df118149bea297aebdb2.webp","wallImg":"media/wall-67aa24c4f97a6c519263.webp","detailFocus":[[55,36,51],[48,64,49]],"story":"На круглом холсте золотой свет пробивается сквозь облака над жемчужно-серым морем."},{"title":"Тишина над лесом","w":100,"h":50,"shape":"rect","price":"1100","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"tishina-nad-lesom","shareImage":"media/share-13cfa54d92fce5acfe5c.jpg","img":"media/work-b2667d0cfc7556e846f5.webp","detailFocus":[[30,49,70],[60,38,59]],"story":"Стая белых птиц летит над тихой водой вдоль тёмной кромки хвойного леса."},{"title":"Выше облаков","w":70,"h":90,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","photoFit":"clouds-vertical","slug":"vyshe-oblakov-70x90","shareImage":"media/share-b8b3087d858813dcc168.jpg","img":"media/work-e897341169fc2b52c6df.jpg","detailFocus":[[48,27,64],[58,65,59]],"story":"На вертикальном холсте три ласточки парят над облаками в розовых и золотистых лучах."},{"title":"Безмятежность","w":60,"h":80,"shape":"rect","price":"970","material":"холст, акрил","status":"archive","pos":"","slug":"bezmyatezhnost","shareImage":"media/share-c18db2c96058bef0ebe0.jpg","img":"media/work-99ec09a1001b9ee0efd5.webp","hd":true,"detailFocus":[[46,29,62],[52,68,60]],"story":"Небольшие волны набегают на песок. Над серо-голубым морем кружат птицы."},{"title":"Солнцем согретое","w":60,"h":80,"shape":"rect","price":"970","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"solntsem-sogretoe","shareImage":"media/share-a0fe1e3e1d2d3660e6e0.jpg","img":"media/work-d39251e23581294672a5.webp","detailFocus":[[55,37,60],[45,69,62]],"story":"Солнечная дорожка пересекает море от горизонта до берега. Над водой летят три птицы."},{"title":"Шторм","w":60,"h":80,"shape":"arch","price":"1000","material":"холст, акрил","status":"in","pos":"","slug":"shtorm","shareImage":"media/share-4782533a6822d333f1a3.jpg","img":"media/work-5ffb4b9b255896cd7f27.webp","hd":true,"detailFocus":[[49,65,67],[51,30,56]],"story":"Две тёмные лошади стоят в белой пене прибоя под грозовым небом на арочном холсте."},{"title":"Серебряный полдень","w":70,"h":70,"shape":"round","price":"800","material":"холст","status":"in","pos":"","slug":"serebryanyy-polden","shareImage":"media/share-b3920972a0c9bbaefcf6.jpg","img":"media/work-95b706cbf6addc5531d1.webp","wallImg":"media/wall-b2579b81092edae51a47.webp","detailFocus":[[42,52,53],[66,37,42]],"story":"Две ласточки кружат у ветки розовой магнолии на серебристом фоне круглого холста."},{"title":"Звуки моря","w":80,"h":100,"shape":"rect","price":"1200","material":"холст, акрил, текстура, розовое золото","status":"in","pos":"","slug":"zvuki-morya","shareImage":"media/share-0fc8c83e9452e5bf5139.jpg","img":"media/work-6886a7287606505e9efc.webp","detailFocus":[[49,48,66],[40,74,55]],"story":"Бирюзовая волна огибает песчаный берег. Над горизонтом плывут персиковые облака."},{"title":"Дыхание лета","w":100,"h":50,"shape":"rect","price":"1100","material":"натуральный холст, акрил","status":"archive","pos":"","slug":"dyhanie-leta","shareImage":"media/share-328b7580648e64c334e9.jpg","img":"media/work-5131c8da9e6d31e85d51.webp","detailFocus":[[26,56,65],[71,51,66]],"story":"Панорама летнего луга с ромашками и яркими полевыми цветами под золотистыми облаками."},{"title":"Родные края","w":70,"h":50,"shape":"rect","price":"800","material":"холст","status":"archive","pos":"","slug":"rodnye-kraya","shareImage":"media/share-0e499e0e15da2fa860fd.jpg","img":"media/work-296d0da3a97161751dbc.webp","hd":true,"detailFocus":[[47,47,64],[67,69,57]],"story":"Синие васильки растут среди колосьев, за которыми у самого горизонта светит солнце."},{"title":"Теплое море","w":110,"h":40,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"teploe-more","shareImage":"media/share-115572720ccfc49fd9f8.jpg","img":"media/work-eaec08aefb0abd09b6a8.webp","hd":true,"detailFocus":[[28,36,68],[70,65,68]],"story":"Полоса розового неба над морем, белая пена волны и тёплый песок на широком холсте."},{"title":"Море","w":110,"h":40,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"more","shareImage":"media/share-3bd7a4225173a6eae541.jpg","img":"media/work-7dcbe1245ce92f2d3840.webp","hd":true,"detailFocus":[[45,45,76],[74,67,61]],"story":"Серо-голубые волны ложатся на светлый песок вдоль берега. Вдали видна тонкая линия горизонта."},{"title":"Весна пришла","w":120,"h":50,"shape":"rect","price":"1200","material":"холст","status":"archive","pos":"","slug":"vesna-prishla","shareImage":"media/share-1118a0b93bb3c17aa10d.jpg","img":"media/work-01b8e3a0726253cc6462.webp","hd":true,"detailFocus":[[32,46,82],[85,52,68]],"story":"На бирюзовом фоне одна птица сидит среди белых цветов, а другая подлетает к ветке."},{"title":"Сильнее всего на свете","w":70,"h":70,"shape":"rect","price":"1200","material":"холст","status":"archive","pos":"","photoFit":"love-square","slug":"silnee-vsego-na-svete","shareImage":"media/share-09bc58e1713321aa1a4e.jpg","img":"media/work-a5ebcb46c702888b86da.webp","detailFocus":[[47,36,57],[54,66,53]],"story":"Две фигуры в объятиях написаны в серых и бежевых тонах с золотистыми акцентами."},{"title":"Счастливый полёт","w":80,"h":60,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"schastlivyy-polet","shareImage":"media/share-9c2d7212a2c6818ceaaa.jpg","img":"media/work-bb78278807d6b0906589.webp","hd":true,"detailFocus":[[41,43,62],[69,28,55]],"story":"Стая белых и золотистых птиц поднимается по дуге между облаками в голубом небе."},{"title":"Голубки","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"golubki","shareImage":"media/share-d96edf10b13c554a20ce.jpg","img":"media/work-0b4758ea4e45f5d66370.webp","hd":true,"detailFocus":[[51,51,65],[52,29,44]],"story":"Три белых голубя расправили крылья в золотом просвете между облаками на круглом холсте."},{"title":"Лебеди","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"lebedi","shareImage":"media/share-6ddac159587d42d07035.jpg","img":"media/work-b6399ae9b8f63f74afa0.webp","hd":true,"detailFocus":[[37,47,56],[56,58,45]],"story":"На круглой картине два белых лебедя летят сквозь золотой просвет в серебристых облаках."},{"title":"Выше облаков","w":110,"h":90,"shape":"rect","price":"1500","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"vyshe-oblakov-110x90","shareImage":"media/share-60e9c1a8df4c5336f23e.jpg","img":"media/work-bdecbe4710d5ab597554.webp","detailFocus":[[40,38,57],[60,63,54]],"story":"Три ласточки с длинными раздвоенными хвостами летят над сиреневыми облаками на широком холсте."}],"comLabel":"","comTitle":"Картина под ваш интерьер","comIntro":"Подберу сюжет, размер и оттенки под вашу комнату. Можно повторить картину из архива или придумать новую.","steps":[{"title":"Фото комнаты","text":"Стена и пара слов о том, что вам нравится"},{"title":"Эскиз и размер","text":"Покажу картину на вашей стене и назову цену"},{"title":"Предоплата 10%","text":"Через ЕРИП или на карту"},{"title":"2–3 недели работы","text":"Присылаю фото процесса"},{"title":"Доставка","text":"По Беларуси и России в деревянном кейсе. Оплата остатка при получении"}],"comCta":"Обсудить заказ","comImage":"media/com-88dfdc464bea5499012c.jpg","aboutLabel":"Обо мне","aboutImage":"media/about-069bc247f8ffd1874fab.webp","aboutQuote":"Я пишу картины, которые затрагивают глубокие струны души","aboutBody":"Меня зовут Ангелина Маевская, я художница из Могилёва. Пишу картины акрилом, уделяя особое внимание золотым акцентам, мягким оттенкам и тёплому свету.\n\nМеня вдохновляют птицы, животные, море и красота природы. Через свои работы я передаю чувства, любовь, нежность и душевное тепло.\n\nМне хочется, чтобы они не просто украшали интерьер, а наполняли дом уютом, гармонией и ощущением спокойствия.\n\nСоздаю картины на заказ и отправляю их по Беларуси и России.","aboutSign":"Ангелина Маевская","details":[{"title":"Доставка по Беларуси и России","items":"* Доставка оплачивается отдельно\nПо Беларуси — Европочтой или курьерской службой\nПо России — способ, цену и срок согласуем до заказа\nПо Могилёву — лично и бесплатно\nОплата через ЕРИП, картой или при встрече"},{"title":"Упаковка","items":"* Упаковка входит в стоимость картины\nНадёжный деревянный кейс\nВнутри кейса — подарочная упаковка\nЗащита от ударов в дороге"},{"title":"Уход","items":"* Все картины покрыты защитным лаком от истирания. Берегите их от прямого солнца.\nНе вешать над батареей\nПыль убирать сухой мягкой кистью\nКрепёж для подвеса уже установлен"}],"detailsImage":"media/details-6f042075ea049ef7f5d5.jpg","detailsCaption":"Подпись, дата и название на обороте","reviewsLabel":"Отзывы покупателей","reviews":[{"text":"«Спасибо Вам за эту прекрасную работу, просто не передать эмоциями то удивление, когда я увидела ее, какая же она красивая, спасибо Вам за Ваш талант🥰»","author":"","photo":""},{"text":"«Получила в подарок вашу картину)\nЯ в восторге от неё! На фото даже не передает всей красоты)) Она действительно будто бы залита солнечным светом))\nТеперь каждое утро просыпаясь, буду смотреть на море 😍»","author":"","photo":""},{"text":"«Картина очень понравилась!\nБоялась не подойдет, но нам нравится\nСпасибо огромное🫶»","author":"","photo":""},{"text":"«Заказ доставили, распаковала, все отлично 👍\nСпасибо Вам большое, картина волшебная)»","author":"","photo":""},{"text":"«Только сегодня получилось открыть, спасибо большое, всё доехало в целости) Очень красиво выглядит вживую, будет дожидаться переезда в новую квартиру и в новый интерьер)»","author":"","photo":""},{"text":"«Мы распаковали картину, она прекрасна 🥰\nВсе дошло целехонькое)»","author":"","photo":""},{"text":"«Спасибо огромное за картину, жена в восторге, очень понравилась)»","author":"","photo":""},{"text":"«Сегодня распаковали, все пришло в целости и сохранности, картина прекрасна, повесим на выходных - и пришлю фото в интерьере) отдельное спасибо за милую упаковку самой картины 😍»","author":"","photo":""}],"contactTitle":"Понравилась *картина?*","contactText":"Для начала напишите название картины и город. Отвечу в течение дня.","legal":"Продавец: Маевская Ангелина Василиевна\nКартины созданы и продаются самим автором\nг. Могилёв, Республика Беларусь\nТелефон: +375 (29) 722‑98‑30\nОплата: ЕРИП, банковская карта, наличными при получении в Могилёве\nДоставка по Беларуси и России оплачивается отдельно. По Могилёву — бесплатно.","heroVideo":"media/hero-36b2773afd178f4b80cb.mp4","heroVideoStart":"0","giftLabel":"Картина в подарок","giftTitle":"Картина, которая *хранит* память","giftIntro":"Напишу картину по вашему сюжету: место, где вы познакомились, кадр из любимого сериала или день, который хочется помнить. Это не фотореализм, а стилизованная картина: стиль, настроение и детали мы обсуждаем заранее, и я покажу эскиз до начала работы.","giftCta":"Обсудить подарок","gifts":[{"title":"Памятное место","text":"Дом детства, улица первого свидания, город, где вы встретились."},{"title":"Кадр из фильма или сериала","text":"Любимая сцена, которую вы пересматриваете вместе."},{"title":"Событие","text":"Свадьба, годовщина, рождение ребёнка, путешествие."},{"title":"По вашей фотографии","text":"Пейзаж с отпуска или вид из окна, который вы любите."}],"tryTitle":"Примерьте картину *у себя дома*","tryText":"Сравните картины в готовых интерьерах или загрузите фото своей стены.","faqTitle":"Вопросы *и ответы*","faq":[{"title":"Как купить готовую картину?","text":"Нажмите «Купить эту картину». В Telegram откроется сообщение с названием, размером и ценой. Отправьте его и укажите город. До оформления заказа я подтвержу наличие, итоговую сумму с доставкой и дату передачи картины.","icon":"bag","more":"terms"},{"title":"Как понять, какой размер подойдёт для моей стены?","text":"Сфотографируйте стену прямо перед собой, захватив в кадр диван или комод. Откройте картину, нажмите «Примерить на своей стене» и загрузите фото. В разделе «Масштаб по мебели» отметьте края предмета и укажите его ширину. Так вы увидите примерный размер картины в комнате. Фото для примерки остаётся на вашем устройстве.","icon":"ruler","more":"privacy"},{"title":"Можно сравнить несколько картин в одной комнате?","text":"Да. Нажмите на сердечко у каждой понравившейся работы, затем откройте избранное вверху страницы. Выберите «В интерьере» или «На своей стене» и переключайте картины. Комната останется той же.","icon":"compare"},{"title":"Можно заказать картину из архива в другом размере?","text":"Да, каждую картину я пишу заново вручную. Пришлите название работы и желаемый размер. Мы подберём оттенки под ваш интерьер, а я покажу, как картина будет выглядеть на стене, и назову стоимость.","icon":"archive"},{"title":"Сколько времени займёт работа над заказом?","text":"Обычно я пишу картину за 2–3 недели. Доставка занимает дополнительное время. До предоплаты согласуем дату готовности и дату, к которой вы получите работу. В процессе я пришлю фотографии. Если это подарок, сразу укажите нужную дату.","icon":"clock"},{"title":"Какая нужна предоплата?","text":"Для картины на заказ предоплата составляет 10% от согласованной стоимости. Внести её можно через ЕРИП или переводом на карту. Остаток вы оплачиваете при получении. Если планы изменились, свяжитесь со мной как можно раньше.","icon":"card","more":"returns"},{"title":"Как вы упаковываете и доставляете картины?","text":"Подарочная упаковка и деревянный кейс входят в стоимость картины. По Могилёву доставлю лично и бесплатно. В другие города по Беларуси и России отправляю за отдельную плату. По Беларуси можно выбрать Европочту или курьерскую службу. Для России вместе подберём перевозчика. До оформления заказа согласуем тариф, способ оплаты и дату получения.","icon":"box","more":"delivery"},{"title":"Как повесить картину и ухаживать за ней?","text":"Крепление для подвеса уже установлено на картине. Выберите место вдали от батареи. Пыль с поверхности аккуратно смахивайте сухой мягкой кистью.","icon":"hanging"},{"title":"Выгорает ли картина на солнце?","text":"Все свои картины я покрываю защитным акриловым лаком, который помогает сохранить насыщенность красок и защищает поверхность от пыли и небольших потёртостей. Картины прекрасно подходят для светлых помещений. Чтобы они радовали вас долгие годы, рекомендую избегать длительного воздействия прямых солнечных лучей.","icon":"sun"}],"productCategory":"Авторские картины","galleries":{"kartiny-s-zolotom":{"title":"Картины с золотом","description":"Золотистый свет на воде, в облаках и в кронах деревьев. Сравните картины при разном цвете стен.","slugs":["zolotoy-moment-lebedya","shepot-listev","zvuki-morya","hraniteli-doma","tanets-zhuravley","tishina-nad-lesom","solntsem-sogretoe","lebedi","golubki","vyshe-oblakov-110x90"]},"kartiny-s-ptitsami":{"title":"Картины с птицами","description":"Лебеди, аисты и ласточки на круглых, арочных и прямоугольных холстах. Выберите работы и примерьте их на своей стене.","slugs":["serebryanyy-polden","zolotoy-moment-lebedya","shepot-listev","schastlivyy-polet","lebedi","hraniteli-doma","golubki","tanets-zhuravley","vyshe-oblakov-70x90","vyshe-oblakov-110x90","vesna-prishla","bezmyatezhnost","solntsem-sogretoe","tishina-nad-lesom"]},"kartiny-dlya-gostinoy":{"title":"Картины для гостиной","description":"От арочных холстов до широких панорам над диваном. Загрузите фото гостиной и задайте масштаб по ширине мебели.","slugs":["shtorm","zvuki-morya","tsvetochnaya-kolybel","garmoniya","dyhanie-leta","tishina-nad-lesom","more","teploe-more","rodnye-kraya","vesna-prishla","silnee-vsego-na-svete","put","laskovoe-more"]}}}</script>
+<script type="application/json" id="site-data">{"siteTitle":"Ангелина Маевская | Картины в наличии и на заказ в Могилёве","brand":"Ангелина Маевская","telegram":"https://t.me/majewska_art","instagram":"https://www.instagram.com/majewska_art/","footerText":"© 2026 Ангелина Маевская","heroLabel":"Художник · Могилёв","heroTitle":"Картины, которые *звучат* в вашем доме","heroLead":"Вдохновляюсь природой, птицами, светом и тишиной. Пишу акрилом, добавляя фактуру и сияние золота.","heroCta":"Смотреть картины","heroImage":"media/hero-7a7d3aafa72073774377.jpg","heroCaption":"«Аисты» в интерьере","bigline1":"Птицы, природа","bigline2":"и золото на холсте","worksLabel":"Каталог","worksTitle":"Картины в наличии","worksSide":"Любую картину можно повторить под ваш размер. Каждая пишется заново, вручную.","archiveLabel":"Архив","archiveTitle":"Повторю под заказ","archiveText":"Эти картины уже нашли владельцев. Любую из них напишу для вас заново, под ваш размер, за 2–3 недели.","worksNote":"","works":[{"title":"Цветочная колыбель","w":50,"h":80,"shape":"arch","price":"900","material":"холст, акрил","status":"in","pos":"","slug":"tsvetochnaya-kolybel","shareImage":"media/share-327ac3d6a2afd423fce6.jpg","img":"media/work-11de44e2c63da673f4f5.webp","hd":true,"detailFocus":[[51,55,63],[33,29,43]],"story":"Пятнистый оленёнок спит среди полевых цветов на золотистом фоне арочного холста."},{"title":"Золотой момент лебедя","w":70,"h":70,"shape":"rect","price":"850","material":"холст","status":"in","pos":"","slug":"zolotoy-moment-lebedya","shareImage":"media/share-8cdcb057f2737e07fd47.jpg","img":"media/work-e0446ebac2432c30857f.webp","hd":true,"detailFocus":[[62,36,53],[36,51,54]],"story":"Белый лебедь расправляет крылья над водой. В брызгах и на перьях мерцает золотой свет."},{"title":"Шёпот листьев","w":80,"h":60,"shape":"rect","price":"800","material":"холст, акрил","status":"in","pos":"","slug":"shepot-listev","shareImage":"media/share-6fc5023d0e52a8210c5e.jpg","img":"media/work-a96967cd3f648fd61e13.webp","detailFocus":[[35,32,59],[69,60,56]],"story":"Маленькая птица сидит на ветке берёзы. Золотые листья выделяются на фоне серебристых стволов."},{"title":"Гармония","w":70,"h":70,"shape":"round","price":"1200","material":"холст","status":"archive","pos":"","slug":"garmoniya","shareImage":"media/share-12657bf81cc4525afc86.jpg","img":"media/work-88928dafaf1d44c3ea7c.webp","hd":true,"detailFocus":[[49,52,62],[61,30,38]],"story":"На круглой картине белая и вороная лошади касаются друг друга лбами."},{"title":"Танец журавлей","w":100,"h":70,"shape":"rect","price":"1200","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"tanets-zhuravley","shareImage":"media/share-41b807fa716173f52e86.jpg","img":"media/work-d9fcf388c5f47940c3c8.webp","detailFocus":[[55,36,52],[69,65,57]],"story":"Два журавля летят навстречу друг другу над розовыми облаками в золотистом небе."},{"title":"Путь","w":70,"h":70,"shape":"round","price":"850","material":"холст, акрил","status":"archive","pos":"","slug":"put","shareImage":"media/share-99cafc8a69dd74540384.jpg","img":"media/work-518ee58620babee63894.webp","detailFocus":[[53,57,61],[29,63,33]],"story":"Человек в белом идёт по цветущему лугу, а по узкой тропинке за ним следует ягнёнок."},{"title":"Хранители дома","w":50,"h":80,"shape":"arch","price":"850","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"hraniteli-doma","shareImage":"media/share-f15e4bbafd1fa36beec4.jpg","img":"media/work-d5aac471b8930e94bdc9.webp","hd":true,"detailFocus":[[50,31,66],[58,52,59]],"detailVideo":"media/hero-36b2773afd178f4b80cb.mp4","videoPoster":"media/hero-7a7d3aafa72073774377.jpg","videoLabel":"Видео в интерьере","story":"Два белых аиста стоят в гнезде, прижавшись друг к другу. Золотистое небо повторяет изгиб арки."},{"title":"Ласковое море","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"laskovoe-more","shareImage":"media/share-ffbe95f70e4c05ca39c9.jpg","img":"media/work-df118149bea297aebdb2.webp","wallImg":"media/wall-67aa24c4f97a6c519263.webp","detailFocus":[[55,36,51],[48,64,49]],"story":"На круглом холсте золотой свет пробивается сквозь облака над жемчужно-серым морем."},{"title":"Тишина над лесом","w":100,"h":50,"shape":"rect","price":"1100","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"tishina-nad-lesom","shareImage":"media/share-13cfa54d92fce5acfe5c.jpg","img":"media/work-b2667d0cfc7556e846f5.webp","detailFocus":[[30,49,70],[60,38,59]],"story":"Стая белых птиц летит над тихой водой вдоль тёмной кромки хвойного леса."},{"title":"Выше облаков","w":70,"h":90,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","photoFit":"clouds-vertical","slug":"vyshe-oblakov-70x90","shareImage":"media/share-b8b3087d858813dcc168.jpg","img":"media/work-e897341169fc2b52c6df.jpg","detailFocus":[[48,27,64],[58,65,59]],"story":"На вертикальном холсте три ласточки парят над облаками в розовых и золотистых лучах."},{"title":"Безмятежность","w":60,"h":80,"shape":"rect","price":"970","material":"холст, акрил","status":"archive","pos":"","slug":"bezmyatezhnost","shareImage":"media/share-c18db2c96058bef0ebe0.jpg","img":"media/work-99ec09a1001b9ee0efd5.webp","hd":true,"detailFocus":[[46,29,62],[52,68,60]],"story":"Небольшие волны набегают на песок. Над серо-голубым морем кружат птицы."},{"title":"Солнцем согретое","w":60,"h":80,"shape":"rect","price":"970","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"solntsem-sogretoe","shareImage":"media/share-a0fe1e3e1d2d3660e6e0.jpg","img":"media/work-d39251e23581294672a5.webp","detailFocus":[[55,37,60],[45,69,62]],"story":"Солнечная дорожка пересекает море от горизонта до берега. Над водой летят три птицы."},{"title":"Шторм","w":60,"h":80,"shape":"arch","price":"1000","material":"холст, акрил","status":"in","pos":"","slug":"shtorm","shareImage":"media/share-4782533a6822d333f1a3.jpg","img":"media/work-5ffb4b9b255896cd7f27.webp","hd":true,"detailFocus":[[49,65,67],[51,30,56]],"story":"Две тёмные лошади стоят в белой пене прибоя под грозовым небом на арочном холсте."},{"title":"Серебряный полдень","w":70,"h":70,"shape":"round","price":"800","material":"холст","status":"in","pos":"","slug":"serebryanyy-polden","shareImage":"media/share-b3920972a0c9bbaefcf6.jpg","img":"media/work-95b706cbf6addc5531d1.webp","wallImg":"media/wall-b2579b81092edae51a47.webp","detailFocus":[[42,52,53],[66,37,42]],"story":"Две ласточки кружат у ветки розовой магнолии на серебристом фоне круглого холста."},{"title":"Звуки моря","w":80,"h":100,"shape":"rect","price":"1200","material":"холст, акрил, текстура, розовое золото","status":"in","pos":"","slug":"zvuki-morya","shareImage":"media/share-0fc8c83e9452e5bf5139.jpg","img":"media/work-6886a7287606505e9efc.webp","detailFocus":[[49,48,66],[40,74,55]],"story":"Бирюзовая волна огибает песчаный берег. Над горизонтом плывут персиковые облака."},{"title":"Дыхание лета","w":100,"h":50,"shape":"rect","price":"1100","material":"натуральный холст, акрил","status":"archive","pos":"","slug":"dyhanie-leta","shareImage":"media/share-328b7580648e64c334e9.jpg","img":"media/work-5131c8da9e6d31e85d51.webp","detailFocus":[[26,56,65],[71,51,66]],"story":"Панорама летнего луга с ромашками и яркими полевыми цветами под золотистыми облаками."},{"title":"Родные края","w":70,"h":50,"shape":"rect","price":"800","material":"холст","status":"archive","pos":"","slug":"rodnye-kraya","shareImage":"media/share-0e499e0e15da2fa860fd.jpg","img":"media/work-296d0da3a97161751dbc.webp","hd":true,"detailFocus":[[47,47,64],[67,69,57]],"story":"Синие васильки растут среди колосьев, за которыми у самого горизонта светит солнце."},{"title":"Теплое море","w":110,"h":40,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"teploe-more","shareImage":"media/share-115572720ccfc49fd9f8.jpg","img":"media/work-eaec08aefb0abd09b6a8.webp","hd":true,"detailFocus":[[28,36,68],[70,65,68]],"story":"Полоса розового неба над морем, белая пена волны и тёплый песок на широком холсте."},{"title":"Море","w":110,"h":40,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"more","shareImage":"media/share-3bd7a4225173a6eae541.jpg","img":"media/work-7dcbe1245ce92f2d3840.webp","hd":true,"detailFocus":[[45,45,76],[74,67,61]],"story":"Серо-голубые волны ложатся на светлый песок вдоль берега. Вдали видна тонкая линия горизонта."},{"title":"Весна пришла","w":120,"h":50,"shape":"rect","price":"1200","material":"холст","status":"archive","pos":"","slug":"vesna-prishla","shareImage":"media/share-1118a0b93bb3c17aa10d.jpg","img":"media/work-01b8e3a0726253cc6462.webp","hd":true,"detailFocus":[[32,46,82],[85,52,68]],"story":"На бирюзовом фоне одна птица сидит среди белых цветов, а другая подлетает к ветке."},{"title":"Сильнее всего на свете","w":70,"h":70,"shape":"rect","price":"1200","material":"холст","status":"archive","pos":"","photoFit":"love-square","slug":"silnee-vsego-na-svete","shareImage":"media/share-09bc58e1713321aa1a4e.jpg","img":"media/work-a5ebcb46c702888b86da.webp","detailFocus":[[47,36,57],[54,66,53]],"story":"Две фигуры в объятиях написаны в серых и бежевых тонах с золотистыми акцентами."},{"title":"Счастливый полёт","w":80,"h":60,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"schastlivyy-polet","shareImage":"media/share-9c2d7212a2c6818ceaaa.jpg","img":"media/work-bb78278807d6b0906589.webp","hd":true,"detailFocus":[[41,43,62],[69,28,55]],"story":"Стая белых и золотистых птиц поднимается по дуге между облаками в голубом небе."},{"title":"Голубки","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"golubki","shareImage":"media/share-d96edf10b13c554a20ce.jpg","img":"media/work-0b4758ea4e45f5d66370.webp","hd":true,"detailFocus":[[51,51,65],[52,29,44]],"story":"Три белых голубя расправили крылья в золотом просвете между облаками на круглом холсте."},{"title":"Лебеди","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"lebedi","shareImage":"media/share-6ddac159587d42d07035.jpg","img":"media/work-b6399ae9b8f63f74afa0.webp","hd":true,"detailFocus":[[37,47,56],[56,58,45]],"story":"На круглой картине два белых лебедя летят сквозь золотой просвет в серебристых облаках."},{"title":"Выше облаков","w":110,"h":90,"shape":"rect","price":"1500","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"vyshe-oblakov-110x90","shareImage":"media/share-60e9c1a8df4c5336f23e.jpg","img":"media/work-bdecbe4710d5ab597554.webp","detailFocus":[[40,38,57],[60,63,54]],"story":"Три ласточки с длинными раздвоенными хвостами летят над сиреневыми облаками на широком холсте."}],"comLabel":"","comTitle":"Картина под ваш интерьер","comIntro":"Подберу сюжет, размер и оттенки под вашу комнату. Можно повторить картину из архива или придумать новую.","steps":[{"title":"Фото комнаты","text":"Стена и пара слов о том, что вам нравится"},{"title":"Эскиз и размер","text":"Покажу картину на вашей стене и назову цену"},{"title":"Предоплата 10%","text":"Через ЕРИП или на карту"},{"title":"2–3 недели работы","text":"Присылаю фото процесса"},{"title":"Доставка","text":"По Беларуси и России в деревянном кейсе. Оплата остатка при получении"}],"comCta":"Обсудить заказ","comImage":"media/com-88dfdc464bea5499012c.jpg","aboutLabel":"Обо мне","aboutImage":"media/about-069bc247f8ffd1874fab.webp","aboutQuote":"Я пишу картины, которые затрагивают глубокие струны души","aboutBody":"Меня зовут Ангелина Маевская, я художница из Могилёва. Пишу картины акрилом, уделяя особое внимание золотым акцентам, мягким оттенкам и тёплому свету.\n\nМеня вдохновляют птицы, животные, море и красота природы. Через свои работы я передаю чувства, любовь, нежность и душевное тепло.\n\nМне хочется, чтобы они не просто украшали интерьер, а наполняли дом уютом, гармонией и ощущением спокойствия.\n\nСоздаю картины на заказ и отправляю их по Беларуси и России.","aboutSign":"Ангелина Маевская","details":[{"title":"Доставка по Беларуси и России","items":"* Доставка оплачивается отдельно\nПо Беларуси — Европочтой или курьерской службой\nПо России — способ, цену и срок согласуем до заказа\nПо Могилёву — лично и бесплатно\nОплата через ЕРИП, картой или при встрече"},{"title":"Упаковка","items":"* Упаковка входит в стоимость картины\nНадёжный деревянный кейс\nВнутри кейса — подарочная упаковка\nЗащита от ударов в дороге"},{"title":"Уход","items":"* Каждая картина бережно покрывается защитным лаком.\nНе вешать над батареей\nПыль убирать сухой мягкой кистью\nКрепёж для подвеса уже установлен"}],"detailsImage":"media/details-6f042075ea049ef7f5d5.jpg","detailsCaption":"Подпись, дата и название на обороте","reviewsLabel":"Отзывы покупателей","reviews":[{"text":"«Спасибо Вам за эту прекрасную работу, просто не передать эмоциями то удивление, когда я увидела ее, какая же она красивая, спасибо Вам за Ваш талант🥰»","author":"","photo":""},{"text":"«Получила в подарок вашу картину)\nЯ в восторге от неё! На фото даже не передает всей красоты)) Она действительно будто бы залита солнечным светом))\nТеперь каждое утро просыпаясь, буду смотреть на море 😍»","author":"","photo":""},{"text":"«Картина очень понравилась!\nБоялась не подойдет, но нам нравится\nСпасибо огромное🫶»","author":"","photo":""},{"text":"«Заказ доставили, распаковала, все отлично 👍\nСпасибо Вам большое, картина волшебная)»","author":"","photo":""},{"text":"«Только сегодня получилось открыть, спасибо большое, всё доехало в целости) Очень красиво выглядит вживую, будет дожидаться переезда в новую квартиру и в новый интерьер)»","author":"","photo":""},{"text":"«Мы распаковали картину, она прекрасна 🥰\nВсе дошло целехонькое)»","author":"","photo":""},{"text":"«Спасибо огромное за картину, жена в восторге, очень понравилась)»","author":"","photo":""},{"text":"«Сегодня распаковали, все пришло в целости и сохранности, картина прекрасна, повесим на выходных - и пришлю фото в интерьере) отдельное спасибо за милую упаковку самой картины 😍»","author":"","photo":""}],"contactTitle":"Понравилась *картина?*","contactText":"Для начала напишите название картины и город. Отвечу в течение дня.","legal":"Продавец: Маевская Ангелина Василиевна\nКартины созданы и продаются самим автором\nг. Могилёв, Республика Беларусь\nТелефон: +375 (29) 722‑98‑30\nОплата: ЕРИП, банковская карта, наличными при получении в Могилёве\nДоставка по Беларуси и России оплачивается отдельно. По Могилёву — бесплатно.","heroVideo":"media/hero-36b2773afd178f4b80cb.mp4","heroVideoStart":"0","giftLabel":"Картина в подарок","giftTitle":"Картина, которая *хранит* память","giftIntro":"Напишу картину по вашему сюжету: место, где вы познакомились, кадр из любимого сериала или день, который хочется помнить. Это не фотореализм, а стилизованная картина: стиль, настроение и детали мы обсуждаем заранее, и я покажу эскиз до начала работы.","giftCta":"Обсудить подарок","gifts":[{"title":"Памятное место","text":"Дом детства, улица первого свидания, город, где вы встретились."},{"title":"Кадр из фильма или сериала","text":"Любимая сцена, которую вы пересматриваете вместе."},{"title":"Событие","text":"Свадьба, годовщина, рождение ребёнка, путешествие."},{"title":"По вашей фотографии","text":"Пейзаж с отпуска или вид из окна, который вы любите."}],"tryTitle":"Примерьте картину *у себя дома*","tryText":"Сравните картины в готовых интерьерах или загрузите фото своей стены.","faqTitle":"Вопросы *и ответы*","faq":[{"title":"Как купить готовую картину?","text":"Нажмите «Купить эту картину». В Telegram откроется сообщение с названием, размером и ценой. Отправьте его и укажите город. До оформления заказа я подтвержу наличие, итоговую сумму с доставкой и дату передачи картины.","icon":"bag","more":"terms"},{"title":"Как понять, какой размер подойдёт для моей стены?","text":"Сфотографируйте стену прямо перед собой, захватив в кадр диван или комод. Откройте картину, нажмите «Примерить на своей стене» и загрузите фото. В разделе «Масштаб по мебели» отметьте края предмета и укажите его ширину. Так вы увидите примерный размер картины в комнате. Фото для примерки остаётся на вашем устройстве.","icon":"ruler","more":"privacy"},{"title":"Можно сравнить несколько картин в одной комнате?","text":"Да. Нажмите на сердечко у каждой понравившейся работы, затем откройте избранное вверху страницы. Выберите «В интерьере» или «На своей стене» и переключайте картины. Комната останется той же.","icon":"compare"},{"title":"Можно заказать картину из архива в другом размере?","text":"Да, каждую картину я пишу заново вручную. Пришлите название работы и желаемый размер. Мы подберём оттенки под ваш интерьер, а я покажу, как картина будет выглядеть на стене, и назову стоимость.","icon":"archive"},{"title":"Сколько времени займёт работа над заказом?","text":"Обычно я пишу картину за 2–3 недели. Доставка занимает дополнительное время. До предоплаты согласуем дату готовности и дату, к которой вы получите работу. В процессе я пришлю фотографии. Если это подарок, сразу укажите нужную дату.","icon":"clock"},{"title":"Какая нужна предоплата?","text":"Для картины на заказ предоплата составляет 10% от согласованной стоимости. Внести её можно через ЕРИП или переводом на карту. Остаток вы оплачиваете при получении. Если планы изменились, свяжитесь со мной как можно раньше.","icon":"card","more":"returns"},{"title":"Как вы упаковываете и доставляете картины?","text":"Подарочная упаковка и деревянный кейс входят в стоимость картины. По Могилёву доставлю лично и бесплатно. В другие города по Беларуси и России отправляю за отдельную плату. По Беларуси можно выбрать Европочту или курьерскую службу. Для России вместе подберём перевозчика. До оформления заказа согласуем тариф, способ оплаты и дату получения.","icon":"box","more":"delivery"},{"title":"Как повесить картину и ухаживать за ней?","text":"Крепление для подвеса уже установлено на картине. Выберите место вдали от батареи. Пыль с поверхности аккуратно смахивайте сухой мягкой кистью.","icon":"hanging"},{"title":"Выгорает ли картина на солнце?","text":"Все свои картины я покрываю защитным акриловым лаком, который помогает сохранить насыщенность красок и защищает поверхность от пыли и небольших потёртостей. Картины прекрасно подходят для светлых помещений. Чтобы они радовали вас долгие годы, рекомендую избегать длительного воздействия прямых солнечных лучей.","icon":"sun"}],"productCategory":"Авторские картины","galleries":{"kartiny-s-zolotom":{"title":"Картины с золотом","description":"Золотистый свет на воде, в облаках и в кронах деревьев. Сравните картины при разном цвете стен.","slugs":["zolotoy-moment-lebedya","shepot-listev","zvuki-morya","hraniteli-doma","tanets-zhuravley","tishina-nad-lesom","solntsem-sogretoe","lebedi","golubki","vyshe-oblakov-110x90"]},"kartiny-s-ptitsami":{"title":"Картины с птицами","description":"Лебеди, аисты и ласточки на круглых, арочных и прямоугольных холстах. Выберите работы и примерьте их на своей стене.","slugs":["serebryanyy-polden","zolotoy-moment-lebedya","shepot-listev","schastlivyy-polet","lebedi","hraniteli-doma","golubki","tanets-zhuravley","vyshe-oblakov-70x90","vyshe-oblakov-110x90","vesna-prishla","bezmyatezhnost","solntsem-sogretoe","tishina-nad-lesom"]},"kartiny-dlya-gostinoy":{"title":"Картины для гостиной","description":"От арочных холстов до широких панорам над диваном. Загрузите фото гостиной и задайте масштаб по ширине мебели.","slugs":["shtorm","zvuki-morya","tsvetochnaya-kolybel","garmoniya","dyhanie-leta","tishina-nad-lesom","more","teploe-more","rodnye-kraya","vesna-prishla","silnee-vsego-na-svete","put","laskovoe-more"]}}}</script>
 <script id="app">(function () {
   // The page renders entirely from the JSON in #site-data. The editor changes that
   // data and publishes a new version of this same page with the data embedded.
@@ -4716,6 +4799,62 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     };
   }
 
+  function setupQuickTry(button) {
+    var key = "majewska-try-shortcut", state;
+    try { state = sessionStorage.getItem(key); } catch (e) {}
+    if (state === "hidden" || editing) return function () {};
+    var bar = button.parentElement, clip = $("video",button), notice = $("#stats-notice");
+    var size, visibility, hint, visible = false;
+    function remember(value) {
+      state = value;
+      try { sessionStorage.setItem(key,value); } catch (e) {}
+    }
+    function release() {
+      clearTimeout(hint);
+      if (size) size.disconnect();
+      if (visibility) visibility.disconnect();
+      document.removeEventListener("visibilitychange",play);
+      clip.pause();
+    }
+    $("#try-dismiss").onclick = function () {
+      remember("hidden");
+      bar.hidden = true;
+      release();
+    };
+    bar.hidden = false;
+    // The consent notice can wrap to several lines on small screens.
+    if (window.ResizeObserver) {
+      size = new ResizeObserver(function () {
+        var height = notice.offsetHeight;
+        bar.style.setProperty("--notice-space", (height ? height + 12 : 0) + "px");
+      });
+      size.observe(notice);
+    }
+    function play() {
+      if (!visible || document.hidden || bar.hidden) { clip.pause(); return; }
+      if (!state && matchMedia("(max-width:760px),(max-height:540px)").matches) {
+        remember("seen");
+        button.classList.add("show-label");
+        hint = setTimeout(function () { button.classList.remove("show-label"); }, 3000);
+      }
+      if (!clip.poster) clip.poster = clip.dataset.poster;
+      if (reduce || (navigator.connection && navigator.connection.saveData)) return;
+      if (!clip.src) clip.src = clip.dataset.video;
+      clip.muted = true;
+      var started = clip.play();
+      if (started) started.catch(function () {}); // Keep the poster in low power mode.
+    }
+    if (window.IntersectionObserver) {
+      visibility = new IntersectionObserver(function (entries) {
+        visible = entries[entries.length-1].isIntersecting;
+        play();
+      });
+      visibility.observe(bar);
+    } else clip.poster = clip.dataset.poster;
+    document.addEventListener("visibilitychange",play);
+    return release;
+  }
+
   function setupTry() {
     var video = $("#try-video"), control = $("#try-play"), dialog = $("#scale");
     var phone = video.parentElement, player = $("#try-player");
@@ -4755,12 +4894,13 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       phone.style.height = "";
       sync();
     };
-    $("#try-start").onclick = function () {
+    var quick = $("#try-quick"), releaseQuick = setupQuickTry(quick);
+    quick.onclick = $("#try-start").onclick = function () {
       var i = S.works.findIndex(function (w) { return w.slug === "tsvetochnaya-kolybel"; });
       if (i < 0) i = S.works.findIndex(function (w) { return dims(w).W && dims(w).H; });
       if (i < 0) return;
-      comparison = null; MODE = "room";
-      openScale(i); sync();
+      comparison = null; MODE = "wall";
+      openScale(i, {chooseSource:true}); sync();
     };
     if (window.IntersectionObserver) {
       if (!editing && !reduce) section.classList.add("try-waiting");
@@ -4779,6 +4919,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     dialog.addEventListener("close", sync);
     document.addEventListener("visibilitychange", sync);
     return function () {
+      releaseQuick();
       if (observer) observer.disconnect();
       dialog.removeEventListener("close", sync);
       document.removeEventListener("visibilitychange", sync);
@@ -5186,7 +5327,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   function setupFullPreview(dlg) {
     var room = $("#room",dlg), viewer = $("#sc-full"), stage = $("button",viewer);
     var frame = $(".room",stage), width, height, zoom, x, y, projection;
-    var points = new Map(), moved, start, tap;
+    var points = new Map(), moved, start, tap, swipe;
     function paint() {
       if (!viewer.open) return;
       var w = stage.clientWidth, h = stage.clientHeight, scale = Math.min(w/width,h/height)*zoom;
@@ -5204,25 +5345,59 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       }
     }
     var resize = new ResizeObserver(paint);
+    function copyLayer(layer) {
+      var copy = layer.cloneNode(true);
+      $$(".av-preview,.previous-room",copy).forEach(function (el) { el.remove(); });
+      $$("img",copy).forEach(function (img) {
+        img.style.opacity = "";
+        showArtPreview(img);
+        afterSelection(img);
+      });
+      return copy;
+    }
+    function showPainting(art,dir) {
+      var bounds = art.parentElement.getBoundingClientRect();
+      width = bounds.width; height = bounds.height;
+      projection = getComputedStyle(art).transform;
+      var previous = $(".art",frame), next = copyLayer(art);
+      if (previous) {
+        stopOriginal($("img",previous));
+        previous.replaceWith(next);
+      } else frame.appendChild(next);
+      paint();
+      if (dir && !reduce && next.animate) {
+        next.animate([{opacity:.15,translate:(dir*14)+"px 0"},{opacity:1,translate:"0 0"}],
+          {duration:230,easing:"ease-out"});
+      }
+    }
+    function step(dir) {
+      if (!viewer.open || workCount()<2) return;
+      // Let the editor update the URL, price, order link, comparison and wall scale.
+      // Keep the fullscreen background mounted while the new painting loads.
+      var before = cur;
+      stepScale(dir);
+      var art = $(".art",room);
+      if (!art || cur === before) return;
+      function ready() {
+        if (!art || !viewer.open || !room.contains(art)) return;
+        showPainting(art,dir);
+        art = null;
+      }
+      var images = $$("img",art);
+      if (images.some(function (img) { return img.complete && img.naturalWidth; })) ready();
+      else images.forEach(function (img) { img.addEventListener("load",ready,{once:true}); });
+    }
     function open() {
       var scene = $(".wall-scene",room) || room;
       var art = $(".art",scene), bg = $(".wallimg,.room-background",scene);
       if (!dlg.open || viewer.open || !art || !bg) return;
       // Reuse the same image sources without re-encoding the visitor's photo.
       loadOriginal($("img",art));
-      var bounds = scene.getBoundingClientRect();
-      width = bounds.width; height = bounds.height;
-      projection = getComputedStyle(art).transform;
       frame.classList.toggle("own",scene !== room);
-      frame.replaceChildren(bg.cloneNode(true),art.cloneNode(true));
-      $$(".av-preview,.previous-room",frame).forEach(function (el) { el.remove(); });
-      $$("img.photo,.art img",frame).forEach(function (img) {
-        img.style.opacity = "";
-        showArtPreview(img);
-      });
+      frame.replaceChildren(copyLayer(bg));
       x = y = 0; zoom = 1; moved = true;
       viewer.showModal();
-      paint();
+      showPainting(art);
       resize.observe(stage);
       // The viewport-sized dialog also works in iPhone browsers and embedded webviews.
       if (document.fullscreenEnabled && !document.fullscreenElement && stage.requestFullscreen) {
@@ -5241,7 +5416,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       exitNative();
       resize.disconnect();
       points.clear();
-      start = tap = null;
+      start = tap = swipe = null;
+      stopOriginal($(".art img",frame));
       frame.replaceChildren();
     });
     dlg.addEventListener("close",function () { if (viewer.open) viewer.close(); });
@@ -5274,7 +5450,10 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 
     // Pinch around the midpoint, then pan within the image without moving the painting.
     stage.onpointerdown = function (e) {
+      if (e.button!==0) return;
       moved = points.size > 0;
+      // Once a second finger touches, this gesture cannot switch paintings.
+      swipe = !moved && zoom===1 && e.isPrimary ? e : null;
       start = e;
       points.set(e.pointerId,e);
       stage.setPointerCapture(e.pointerId);
@@ -5298,8 +5477,22 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       } else return;
       paint();
     };
-    stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = function (e) {
-      points.delete(e.pointerId);
+    stage.onpointerup = function (e) {
+      if (!points.delete(e.pointerId) || !swipe) return;
+      var dx = e.clientX-swipe.clientX, dy = e.clientY-swipe.clientY;
+      var threshold = e.timeStamp-swipe.timeStamp < 250 ? 24 : Math.min(64,stage.clientWidth*.12);
+      swipe = null;
+      if (Math.hypot(dx,dy)>5) moved = true;
+      if (Math.abs(dx)>=threshold && Math.abs(dx)>Math.abs(dy)*1.4) step(dx<0 ? 1 : -1);
+    };
+    stage.onpointercancel = stage.onlostpointercapture = function (e) {
+      if (points.delete(e.pointerId)) { swipe = null; moved = true; }
+    };
+    stage.onkeydown = function (e) {
+      if (e.key!=="ArrowLeft" && e.key!=="ArrowRight") return;
+      e.preventDefault();
+      e.stopPropagation();
+      step(e.key==="ArrowRight" ? 1 : -1);
     };
     // Mobile browsers can suppress the next click immediately after a pinch.
     stage.addEventListener("touchend",function (e) {
@@ -5882,7 +6075,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         button.title=w.title+" · "+sizeText(w);
         button.setAttribute("aria-label",button.title);
         button.appendChild(favoriteThumb(w,1));
-        button.onclick=function () { if (i!==cur) openScale(i,true); };
+        button.onclick=function () { if (i!==cur) openScale(i, {keepRoom:true}); };
         strip.appendChild(button);
       });
     }
@@ -5904,7 +6097,14 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     return j;
   }
   function stepScale(dir) {
-    if (workCount()>1) openScale(nextWork(cur,dir),true);
+    if (workCount()<2) return;
+    var i = nextWork(cur,dir);
+    if (MODE === "room" && $("#sc-full").open) {
+      // A future oversize canvas must not silently change the room or colour.
+      var interior = allInteriors()[INTI];
+      while (i !== cur && !fitsWall(interior,ROOMI,dims(S.works[i]))) i = nextWork(i,dir);
+    }
+    if (i !== cur) openScale(i, {keepRoom:true});
   }
   // arrows beside the painting on the visitor's own wall; they follow it when it is dragged or resized
   function wallArrows(room) {
@@ -5925,19 +6125,19 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   }
   document.addEventListener("keydown", function (e) {
     var dlg = document.getElementById("scale");
-    if (!dlg || !dlg.open || !(MODE === "room" || (MODE === "wall" && WALL.src))) return;
+    if (!dlg || !dlg.open || dlg.classList.contains("only-upload") || $("#sc-full").open) return;
     if (e.target && e.target.matches && e.target.matches(".art,input,textarea,select,button:not(#sc-close),a,[contenteditable]")) return; // let focused controls handle their own arrows
     if (e.key === "ArrowRight") { e.preventDefault(); stepScale(1); }
     if (e.key === "ArrowLeft") { e.preventDefault(); stepScale(-1); }
   });
-  function openScale(i, keepRoom) {
+  function openScale(i, options) {
     var w = S.works[i], d = dims(w);
     if (!d.W || !d.H) return;
     if (!$("#scale").open) tried.clear();
     cur = i;
     if (!editing) setArtAddress(w);
     // opened from the catalog: start in the interior and colour chosen for this painting in the editor
-    if (!keepRoom) {
+    if (!options || !options.keepRoom) {
       var ALL = allInteriors(), ki = -1;
       if (w.room) ALL.forEach(function (it, k) { if ((it.key === "custom" ? "custom:" + it.custom.id : it.key) === w.room) ki = k; });
       INTI = ki >= 0 ? ki : 0; ROOMI = 0;
@@ -5983,7 +6183,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       applyLight();
     };
     lt.classList.toggle("on", WALL.light); lt.setAttribute("aria-pressed", WALL.light);
-    drawScale();
+    drawScale(options && options.chooseSource);
     var dlg = $("#scale");
     if (!dlg.open) {
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
@@ -6828,7 +7028,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     scale.addEventListener("close",finish);
     // Cancel a still-running wall scan before opening the device.
     wallRequest++;
-    if (WALL.src) wallHint();
+    if (scale.classList.contains("wall-ready")) wallHint();
     var upload=$("#room .upload .link");
     if (upload) upload.textContent="Загрузить фото стены";
     dlg.showModal();
@@ -6886,7 +7086,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         var cx=c.getContext("2d"); cx.drawImage(probe,0,0,c.width,c.height);
         WALL.px=cx.getImageData(0,0,c.width,c.height);
       } catch (e) { WALL.px=null; }
-      if (photo) openScale(photo.index,true);
+      if (photo) openScale(photo.index, {keepRoom:true});
       else drawScale();
       $("#scale .info").scrollTop = 0;
     };
@@ -6957,9 +7157,11 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     return layer;
   }
   var roomWarmup;
-  function drawScale() {
+  function drawScale(chooseSource) {
     wallViewport.disconnect();
-    $("#scale").classList.toggle("only-upload", MODE === "wall" && !WALL.src);
+    // The main try-on button always offers both sources, keeping a previous photo until replaced.
+    var wallReady = MODE === "wall" && !!WALL.src && !chooseSource;
+    $("#scale").classList.toggle("only-upload", MODE === "wall" && !wallReady);
     var w = S.works[cur], d = dims(w), room = $("#room");
     $$(".mode[data-mode]").forEach(function (b) { b.classList.toggle("on", b.dataset.mode === MODE); b.setAttribute("aria-pressed", b.dataset.mode === MODE); });
     var tools = $("#sc-tools");
@@ -6971,7 +7173,6 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     room.textContent = "";
     room.classList.toggle("own", MODE === "wall"); room.classList.remove("dark");
     room.style.aspectRatio = ""; room.style.removeProperty("--wall-ratio");
-    var wallReady = MODE === "wall" && !!WALL.src;
     // A settled selection warms small copies, never entire sets of originals.
     if (wallReady || MODE === "room") {
       roomWarmup = setTimeout(function () {
@@ -7019,7 +7220,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     perspective.hidden = !wallReady || !!WALL.plane;
     if (perspective.hidden || !scaleDialog.open) perspective.open = false;
     $("#sc-tones").hidden = $("#sc-ints").hidden = MODE !== "room";
-    if (MODE === "wall") return drawWall(w, d, room);
+    if (MODE === "wall") return drawWall(w, d, room, wallReady);
     var ALL = allInteriors(); if (INTI >= ALL.length) INTI = 0;
     var choices = ALL.map(function (it) {
       return it.variants ? it.variants.map(function (_, k) { return k; }).filter(function (k) {
@@ -7036,7 +7237,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     }
     $("#sc-ints").hidden = choices.filter(function (list) { return list.length; }).length < 2;
     var IN = ALL[INTI], available = choices[INTI];
-    var preferred = chosenTone === null ? ROOMI : chosenTone;
+    var preferred = chosenTone === null || $("#sc-full").open ? ROOMI : chosenTone;
     ROOMI = available.indexOf(preferred) >= 0 ? preferred : available[0];
     $("#sc-hint").textContent = IN.custom ? IN.hint : IN.hint.split(". ")[0].replace(/\d+ см/, (IN.variants[ROOMI].ref || IN.ref) + " см") + ". Масштаб примерный.";
     var ir = $("#sc-ints-row"); ir.textContent = "";
@@ -7339,8 +7540,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       : WALL.plane ? "Перетащите картину вдоль стены. Размер и наклон изменятся вместе с положением."
       : "Перетащите картину на место. Для снимка под углом отметьте четыре угла стены.";
   }
-  function drawWall(w, d, room) {
-    if (!WALL.src) {
+  function drawWall(w, d, room, wallReady) {
+    if (!wallReady) {
       $("#sc-hint").textContent = "После примерки вы сможете скачать фото или отправить его с помощью кнопки «Поделиться».";
       var up = h("div", "upload");
       up.appendChild(h("h4", "", "Примерьте картину на своей стене"));
