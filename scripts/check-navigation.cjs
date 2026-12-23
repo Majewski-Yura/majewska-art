@@ -35,11 +35,37 @@ const scene = path.resolve(__dirname,'../interiors/bed-wall.jpg');
       };
       const checkNote=async prefix=>{
         const note=q('#'+prefix+'-order-note');
+        const link=q(prefix==='av'?'#av-buy':'#sc-cta');
         assert.equal(await note.textContent(),'Откроется Telegram с готовым сообщением');
+        assert.equal(await link.getAttribute('aria-describedby'),prefix+'-order-note');
+        assert.equal(await note.getAttribute('role'),'tooltip');
+        await p.mouse.move(1,1);
+        await note.waitFor({state:'hidden'});
+        const buy=await link.boundingBox();
+        if(touch){
+          // Exercise the first tap without visiting Telegram.
+          await link.evaluate(a=>a.addEventListener('click',e=>{
+            e.preventDefault();a.dataset.tapped='yes';
+          },{once:true}));
+          await link.tap();
+          assert.equal(await link.getAttribute('data-tapped'),'yes');
+          assert(await note.isHidden());
+          return;
+        }
+        await link.hover();
+        await note.waitFor({state:'visible'});
         const rect=await note.boundingBox();
-        const buy=await q(prefix==='av'?'#av-buy':'#sc-cta').boundingBox();
-        assert(rect && rect.y>=buy.y+buy.height-1 && rect.y+rect.height<=height+1 && rect.x>=0 && rect.x+rect.width<=width+1,
+        assert(rect && rect.y>=0 && rect.y+rect.height<=buy.y && rect.x>=0 && rect.x+rect.width<=width+1 &&
+          rect.x<buy.x+buy.width && rect.x+rect.width>buy.x,
           JSON.stringify({prefix,width,height,rect,buy}));
+        assert.deepEqual(await link.boundingBox(),buy,'showing the tooltip moved the button');
+        await p.mouse.move(1,1);
+        await note.waitFor({state:'hidden'});
+        await p.keyboard.press('Tab');
+        await link.focus();
+        await note.waitFor({state:'visible'});
+        await link.blur();
+        await note.waitFor({state:'hidden'});
       };
       const checkControls=async name=>{
         await p.evaluate(()=>document.fonts.ready);
@@ -121,6 +147,7 @@ const scene = path.resolve(__dirname,'../interiors/bed-wall.jpg');
         await press('#av-room');
         await wait('#scale[open]');
         assert.equal(await q('#sc-cta').textContent(),'Заказать');
+        await checkNote('sc');
         await p.goBack();
         await hidden();
         assert.equal(p.url(),start);

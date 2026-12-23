@@ -926,7 +926,6 @@ dialog.art-viewer.desktop{
 .desktop #av-next{right:var(--edge)}
 .desktop .av-footer{justify-self:center;margin-inline:-52px}
 .desktop .av-actions{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1vw,12px)}
-.desktop #av-order-note{text-align:right}
 .desktop #av-media{
   position:absolute;z-index:1;top:50%;transform:translateY(-50%);
   left:calc(50% + var(--art-half,0px) + var(--thumb-gap));
@@ -974,7 +973,6 @@ dialog.art-viewer.desktop{
   .art-viewer .av-caption { --from:0 -56px }
   .art-viewer.desktop .av-caption { --from:-32px 76px }
   .art-viewer #av-buy { --from:44px 76px }
-  .art-viewer #av-order-note { --from:0 76px }
   .art-viewer .av-zoom { --from:0 54px }
   .art-viewer #av-room { --from:-32px 76px }
   .art-viewer #av-wall { --from:32px 76px }
@@ -984,12 +982,12 @@ dialog.art-viewer.desktop{
   dialog.art-viewer:is(.av-enter,.av-exit) .av-stage { overflow:visible }
   .av-enter::backdrop { animation:avFade .4s ease-out both }
   .av-exit::backdrop { animation:avOut .32s .06s ease-in both }
-  .av-enter :is(.av-head>*,.av-step,.av-zoom,.av-actions>*,#av-order-note,#av-media) {
+  .av-enter :is(.av-head>*,.av-step,.av-zoom,.av-actions>:not(.order-note),#av-media) {
     animation:avControls .36s .09s cubic-bezier(.18,.78,.26,1) both;
   }
   .av-enter :is(.av-step,.av-zoom) { animation-delay:.14s }
-  .av-enter .av-actions>* { animation-delay:.18s }
-  .av-exit :is(.av-head>*,.av-step,.av-zoom,.av-actions>*,#av-order-note,#av-media) {
+  .av-enter .av-actions>:not(.order-note) { animation-delay:.18s }
+  .av-exit :is(.av-head>*,.av-step,.av-zoom,.av-actions>:not(.order-note),#av-media) {
     animation:avControlsOut .23s ease-in both;
   }
   .av-exit { pointer-events:none }
@@ -1696,8 +1694,8 @@ html:has(#favorites[open]){overflow:hidden}
       <button type="button" id="av-room">В интерьере</button>
       <button type="button" id="av-wall">Примерить на своей стене</button>
       <a id="av-buy" target="_blank" rel="noopener" aria-describedby="av-order-note"></a>
+      <p class="order-note" id="av-order-note" role="tooltip">Откроется Telegram <span>с готовым сообщением</span></p>
     </div>
-    <p class="order-note" id="av-order-note">Откроется Telegram с готовым сообщением</p>
   </div>
 </dialog>
 <dialog class="scale" id="scale" aria-labelledby="sc-title">
@@ -1769,7 +1767,7 @@ html:has(#favorites[open]){overflow:hidden}
       <div class="sc-actions">
         <button type="button" class="mode" id="sc-download" hidden>Скачать фото</button>
         <a class="link" id="sc-cta" target="_blank" rel="noopener" aria-describedby="sc-order-note"></a>
-        <p class="order-note" id="sc-order-note">Откроется Telegram с готовым сообщением</p>
+        <p class="order-note" id="sc-order-note" role="tooltip">Откроется Telegram <span>с готовым сообщением</span></p>
       </div>
     </div>
   </div>
@@ -2509,13 +2507,23 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   --fit-h:calc(100dvh - max(16px,env(safe-area-inset-top)) - max(16px,env(safe-area-inset-bottom)));
   overscroll-behavior:contain;
 }
+.av-actions,.sc-actions {position:relative}
 .order-note {
-  margin:0;color:var(--muted);font:400 12px/1.35 var(--f-body);text-align:center;
-  letter-spacing:0;text-wrap:balance;
+  position:absolute;z-index:5;bottom:calc(100% + 9px);right:0;width:max-content;max-width:min(100%,220px);
+  margin:0;padding:9px 14px;border-radius:12px;background:var(--ink);color:var(--bg);
+  font:500 13px/1.4 var(--f-body);letter-spacing:0;text-align:center;text-wrap:balance;
+  pointer-events:none;visibility:hidden;opacity:0;
 }
-#scale .sc-actions {flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;row-gap:6px}
-#sc-order-note,#sc-download[hidden] + #sc-cta {grid-column:1/-1}
-@media(max-width:370px),(max-height:440px){.order-note{font-size:11px}}
+.order-note span {display:block}
+@media(prefers-reduced-motion:no-preference) {
+  .order-note {transition:opacity .16s ease,visibility .16s}
+}
+:is(#av-buy,#sc-cta):focus-visible + .order-note {visibility:visible;opacity:1}
+@media(hover:hover) and (pointer:fine) {
+  :is(#av-buy,#sc-cta):hover + .order-note {visibility:visible;opacity:1}
+}
+#scale .sc-actions {flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+#sc-download[hidden] + #sc-cta {grid-column:1/-1}
 #scale .sc-actions :is(#sc-cta,#sc-download) {
   display:flex;align-items:center;justify-content:center;flex:1 1 0;min-width:0;
   min-height:44px;margin:0;padding:9px 6px;align-self:stretch;border-radius:9px;
