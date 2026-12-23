@@ -90,10 +90,10 @@ const ios=process.env.WEBKIT==='1';
         await q('#try.try-visible').waitFor({state:'detached'});
         if (mobile && selector==='.work .ph') {
           // A fast swipe can jump to the last painting before another intersection event.
-          await p.waitForFunction(()=>Array.from(document.querySelectorAll('#works-list .pic img'))
-            .every(img=>img.complete && img.naturalWidth>0));
+          await p.waitForFunction(()=>Array.from(document.querySelectorAll('#works-list .pic'))
+            .every(pic=>Array.from(pic.children).some(img=>img.complete && img.naturalWidth>0)));
         }
-        await q(selector).locator('img').evaluate(n=>n.decode());
+        await q(selector).locator('img').first().evaluate(n=>n.decode());
         await p.waitForTimeout(550);
         await checkHover(selector);
         // Focus follows the close button. It must not pull the dialog sideways

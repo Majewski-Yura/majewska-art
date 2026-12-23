@@ -1,14 +1,15 @@
 // Run from the repository root after adding or replacing an artwork.
-// Use the viewer's source (including cut-outs), never the catalogue crop.
+// The catalogue photo and the cut-out in the viewer may have different crops.
 const fs = require('node:fs');
 const {createHash} = require('node:crypto');
 const sharp = require('sharp');
-const {works} = JSON.parse(fs.readFileSync('index.html', 'utf8')
+const html = fs.readFileSync('index.html', 'utf8');
+const {works} = JSON.parse(html
   .split('id="site-data">')[1].split('</script>')[0]);
 
 async function build() {
-  const entries = [];
-  for (const src of new Set(works.map(w => w.wallImg || w.img))) {
+  const entries = {};
+  for (const src of new Set(works.flatMap(w => [w.img, w.wallImg].filter(Boolean)))) {
     if (!/^media\/(work|wall)-[a-f0-9]{20}\.(webp|jpg|png)$/.test(src)) throw Error(src);
     const bytes = await sharp(src).autoOrient()
       .resize({width:360, height:360, fit:'inside', withoutEnlargement:true})
@@ -16,12 +17,11 @@ async function build() {
     const digest = createHash('sha256').update(bytes).digest('hex').slice(0,20);
     const path = 'media/quick-' + digest + '.webp';
     fs.writeFileSync(path, bytes);
-    entries.push("        '" + src + "' => '" + path + "',");
+    entries[src] = path;
     console.log(src, bytes.length);
   }
-  const php = fs.readFileSync('index.php','utf8');
-  const block = /(\/\/ artwork-previews:start\n)[\s\S]*?(    \/\/ artwork-previews:end)/;
-  if (!block.test(php)) throw Error('Missing preview map in index.php');
-  fs.writeFileSync('index.php', php.replace(block, '$1' + entries.sort().join('\n') + '\n$2'));
+  const block = /(<script type="application\/json" id="art-previews">)[\s\S]*?(<\/script>)/;
+  if (!block.test(html)) throw Error('Missing preview map in index.html');
+  fs.writeFileSync('index.html', html.replace(block, '$1' + JSON.stringify(entries, null, 2) + '$2'));
 }
 build().catch(error => { console.error(error); process.exitCode = 1; });

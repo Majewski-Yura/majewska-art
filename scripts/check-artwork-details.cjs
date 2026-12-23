@@ -17,8 +17,8 @@ const ios=process.env.WEBKIT==='1';
       p.setDefaultTimeout(12000);
       const loc=s=>p.locator(s);
       const press=s=>mobile?loc(s).tap():loc(s).click();
-      // Hold the original in flight: an incoming link must not compete with the
-      // covered page or neighbours. Closing early must restore a usable catalogue.
+      // Only lightweight mobile neighbours may accompany the requested original.
+      // Closing early must restore a usable catalogue.
       const requests = [];
       let release;
       const waiting = new Promise(resolve=>{release=resolve;});
@@ -26,7 +26,7 @@ const ios=process.env.WEBKIT==='1';
         const request=route.request();
         if (['image','media'].includes(request.resourceType())) {
           requests.push(request.url());
-          await waiting;
+          if (!request.url().includes('/media/quick-')) await waiting;
         }
         await route.continue();
       };
@@ -52,7 +52,33 @@ const ios=process.env.WEBKIT==='1';
               img.offsetWidth===full.offsetWidth && img.offsetHeight===full.offsetHeight;
           }));
         }
-        assert.deepEqual(requests,[original]);
+        assert.deepEqual(requests.filter(url=>!url.includes('/media/quick-')),[original]);
+        if (await loc('link[data-art-preload]').count()) {
+          const nearby=await p.evaluate(()=>{
+            const works=JSON.parse(document.querySelector('#site-data').textContent).works;
+            const previews=JSON.parse(document.querySelector('#art-previews').textContent);
+            const order=works.filter(w=>w.status!=='archive').concat(works.filter(w=>w.status==='archive'));
+            const index=order.findIndex(w=>w.slug===new URL(location.href).searchParams.get('art'));
+            return [-1,1].map(dir=>{
+              const w=order[(index+dir+order.length)%order.length];
+              return new URL(previews[w.wallImg||w.img],document.baseURI).href;
+            });
+          });
+          assert.deepEqual(requests.filter(url=>url.includes('/media/quick-')).sort(),mobile?[...nearby].sort():[]);
+          if (mobile) {
+            const stage=loc('#av-stage');
+            const pointer=(type,x)=>stage.dispatchEvent(type,{pointerType:'touch',pointerId:2,clientX:x,clientY:280});
+            await pointer('pointerdown',280);
+            await pointer('pointermove',96);
+            const incoming=loc('#av-move .av-side .av-preview');
+            await incoming.evaluate(img=>img.decode());
+            assert.equal(await incoming.evaluate(img=>img.src),nearby[1]);
+            const layer=await incoming.elementHandle();
+            await pointer('pointerup',72);
+            assert(await layer.evaluate(img=>img===document.querySelector('#av-move > .pic > .av-preview') &&
+              img.naturalWidth>0 && !img.previousElementSibling.complete));
+          }
+        }
         await press('#av-all');
         await loc('#works-list .work').first().waitFor();
         assert.equal(new URL(p.url()).hash,'#works');

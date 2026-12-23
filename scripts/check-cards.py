@@ -16,6 +16,7 @@ from xml.etree import ElementTree as ET
 HOME = 'https://majewska-art.by/'
 PAGE = Path('index.html').read_text(encoding='utf-8')
 DATA = json.loads(PAGE.split('id="site-data">')[1].split('</script>')[0])
+PREVIEWS = json.loads(PAGE.split('id="art-previews">')[1].split('</script>')[0])
 WORKS = DATA['works']
 GALLERIES = DATA['galleries']
 
@@ -217,7 +218,7 @@ def check(query, work):
         preview = base64.b64decode(previews[0].split(',', 1)[1], validate=True)
         assert preview[8:12] == b'WEBP' and len(preview) <= 32768, query
         digest = hashlib.sha256(preview).hexdigest()[:20]
-        assert Path(f'media/quick-{digest}.webp').read_bytes() == preview, query
+        assert PREVIEWS[work.get('wallImg') or work['img']] == f'media/quick-{digest}.webp', query
         expected.update({'image-preload': work.get('wallImg') or work['img'],
                          'og:title': work['title'], 'twitter:title': work['title'],
                          'og:image:width': '1200', 'og:image:height': '630'})
@@ -238,6 +239,10 @@ if __name__ == '__main__':
         assert len({w[field] for w in WORKS}) == len(WORKS), field
     for w in WORKS:
         assert Path(w['shareImage']).is_file() and Path(w['img']).is_file(), w['slug']
+    assert PREVIEWS.keys() == {src for w in WORKS for src in (w['img'], w.get('wallImg')) if src}
+    for path in PREVIEWS.values():
+        digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()[:20]
+        assert path == f'media/quick-{digest}.webp', path
     check_sitemap()
     check_information()
     check_selection()
