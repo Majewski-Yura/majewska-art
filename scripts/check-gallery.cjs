@@ -132,6 +132,34 @@ const ios=process.env.WEBKIT==='1';
         }
         await q(selector).locator('img').first().evaluate(n=>n.decode());
         await p.waitForTimeout(550);
+        if(mobile){
+          const section=selector.startsWith('.work')?'#works':'#archive';
+          const row=q(section+'-list');
+          const target=await row.evaluate(n=>n.children[1].offsetLeft-n.children[0].offsetLeft);
+          if(!ios){
+            const session=await p.context().newCDPSession(p);
+            const y=(await row.boundingBox()).y+100;
+            const touch=(type,x)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:x==null?[]:[{x,y}]});
+            await touch('touchStart',300);
+            for(let n=1;n<=6;n++) await touch('touchMove',300-target*.1*n);
+            assert(await row.evaluate(n=>n.scrollLeft>0 && +n.querySelector('.ph').style.scale<1 &&
+              n.querySelector('.art-tool').style.translate!==''));
+            await p.waitForTimeout(120);
+            await touch('touchEnd');
+            await session.detach();
+          } else await press(section+' [data-dir="1"]');
+          await p.waitForFunction(([s,x])=>{
+            const row=document.querySelector(s+'-list');
+            return Math.abs(row.scrollLeft-x)<2 && !row.style.scrollSnapType &&
+              !row.querySelector('.ph').style.scale && !row.querySelector('.art-tool').style.translate;
+          },[section,target]);
+          assert(await viewer.isHidden());
+          await press(section+' [data-dir="-1"]');
+          await p.waitForFunction(s=>{
+            const row=document.querySelector(s+'-list');
+            return row.scrollLeft<1 && !row.style.scrollSnapType;
+          },section);
+        }
         await checkHover(selector);
         // Focus follows the close button. It must not pull the dialog sideways
         // while the button slides into view, even on the very first frame.
