@@ -1685,7 +1685,7 @@ html:has(#favorites[open]){overflow:hidden}
         <div class="try-phone">
           <video width="546" height="1114" muted playsinline webkit-playsinline loop disablepictureinpicture preload="none"
             id="try-video" aria-label="Примерка картины через камеру и на фото комнаты с настройкой перспективы по четырём углам."
-            poster="media/preview-a9bfede30abd02af5533.webp" data-video="media/preview-eadcf536d4abfe741789.mp4"></video>
+            data-poster="media/preview-a9bfede30abd02af5533.webp" data-video="media/preview-eadcf536d4abfe741789.mp4"></video>
         </div>
         <div class="try-controls">
           <button type="button" id="try-play" aria-controls="try-video" aria-label="Воспроизвести видео примерки"></button>
@@ -3249,6 +3249,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var next = new Image();
     next.fetchPriority = "low";
     next.src = src;
+    return next;
   }
 
   function artUrl(w) {
@@ -3617,7 +3618,10 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     } catch (e) { /* Some webviews restrict history. The close button still works. */ }
   }
   function leaveArtwork(i, toCatalogue) {
-    if (!viewingArt || $("#art-viewer").open || $("#scale").open) return;
+    // Closing before the first image loads must still restore the correct card.
+    if ($("#art-viewer").open || $("#scale").open) return;
+    ensureCatalogue();
+    if (!viewingArt) return;
     if (history.state && history.state.majewskaViewer) {
       // A close button or Escape should also consume the entry created by opening.
       viewingArt = false;
@@ -3889,17 +3893,22 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       move.replaceChildren(prepared || picture(w));
       countView(w);
       fit();
-      // On a direct mobile visit let the requested canvas finish before its neighbours.
+      // On an incoming link, give the original first priority, followed by the
+      // neighbours for swiping. A faster swipe can supersede a pending load.
       var current = $("img", move);
-      function warmNeighbors() {
+      function prepareNext() {
         if (!move.contains(current) || i !== index) return;
-        warmPainting(S.works[neighbor(1)], true);
+        var next = warmPainting(S.works[neighbor(1)], true);
         warmPainting(S.works[neighbor(-1)], true);
+        if (cataloguePending) {
+          if (next && !next.complete) next.onload = next.onerror = queueCatalogue;
+          else queueCatalogue();
+        }
       }
-      if (!desktop && !dlg.open && landingArt === index && !current.complete) {
-        current.addEventListener("load", warmNeighbors, {once:true});
-        current.addEventListener("error", warmNeighbors, {once:true});
-      } else warmNeighbors();
+      if (cataloguePending && !current.complete) {
+        current.addEventListener("load", prepareNext, {once:true});
+        current.addEventListener("error", prepareNext, {once:true});
+      } else prepareNext();
     }
     function neighbor(dir) { return order[(order.indexOf(i) + dir + order.length) % order.length]; }
     function clamp(v,lo,hi) { return Math.max(lo,Math.min(hi,v)); }
@@ -4147,6 +4156,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     }
     function closeViewer() {
       if (!dlg.open || closing) return;
+      // A fast exit can reveal the page before the background work has started.
+      ensureCatalogue();
       closing = true;
       if (player) player.pause();
       if (reduce || !move.animate) { dlg.close(); return; }
@@ -4473,6 +4484,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var video = $("#try-video"), control = $("#try-play"), dialog = $("#scale");
     var phone = video.parentElement, player = $("#try-player");
     var section = $("#try");
+    video.poster = video.dataset.poster;
     var visible = false, paused = reduce || editing, observer;
     function update() {
       var playing = !video.paused;
@@ -4539,8 +4551,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   }
 
 
-  var paintingLoader, releaseHero, releaseTry;
-  function render() {
+  var paintingLoader, releaseHero, releaseTry, cataloguePending;
+  function render(waitForArtwork) {
     if (releaseHero) releaseHero();
     if (releaseTry) releaseTry();
     if (paintingLoader) paintingLoader.disconnect();
@@ -4548,9 +4560,26 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     if (window.ResizeObserver) cardSizes = new ResizeObserver(positionShares);
     root.textContent = "";
     root.appendChild(tpl.content.cloneNode(true));
-    setupFavorites();
-    releaseTry = setupTry();
     document.title = S.siteTitle || "";
+    setupFavorites();
+    setupScaleDialog();
+    // The viewer and the room controls work immediately on an incoming artwork
+    // link. Keep the covered page from requesting its own fonts, photos and videos.
+    cataloguePending = true;
+    if (waitForArtwork) {
+      $("header.top", root).hidden = $("#top", root).hidden = true;
+    } else ensureCatalogue();
+  }
+  function queueCatalogue() {
+    if (!cataloguePending) return;
+    if (window.requestIdleCallback) requestIdleCallback(ensureCatalogue, {timeout:1500});
+    else requestAnimationFrame(ensureCatalogue);
+  }
+  function ensureCatalogue() {
+    if (!cataloguePending) return;
+    cataloguePending = false;
+    $("header.top", root).hidden = $("#top", root).hidden = false;
+    releaseTry = setupTry();
     $$("[data-t]", root).forEach(function (el) { el.textContent = typo(S[el.dataset.t] || ""); });
     $$("[data-rich]", root).forEach(function (el) { rich(el, S[el.dataset.rich], el.hasAttribute("data-split")); });
     $$("[data-src]", root).forEach(function (el) { if (S[el.dataset.src]) el.src = S[el.dataset.src]; });
@@ -4893,10 +4922,14 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       questions.appendChild(row);
     });
     $("#faq", root).hidden = !questions.childElementCount;
+    motionSetup();
+  }
 
+  function setupScaleDialog() {
     var dlg = $("#scale", root);
     function closeScale() {
       if (!dlg.open || dlg.classList.contains("is-closing")) return;
+      ensureCatalogue();
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { dlg.close(); return; }
       dlg.classList.add("is-closing");
       var finished = false, timer;
@@ -4931,7 +4964,6 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       var active=document.activeElement;
       if(document.documentElement.classList.contains("art-pointer") && active && active.matches && active.matches(".arc .ph,.work .ph,.room .art")) active.blur();
     });
-    motionSetup();
   }
 
   // ---------- scale viewer: room in centimetres, 360 wide, 240 tall above an 8% floor
@@ -7098,7 +7130,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   window.addEventListener("scroll", req, { passive: true });
   window.addEventListener("resize", req);
 
-  render();
+  render(landingArt >= 0);
   setupStats();
   refreshRate();
   openSharedCollection();

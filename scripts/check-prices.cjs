@@ -46,6 +46,8 @@ const base=process.argv[2]||'http://localhost:8000/';
     await p.waitForFunction(value=>document.querySelector('#sc-spec').textContent.includes(value),dual(900,'22 500'));
     assert.equal(await p.locator('#rate-note, [data-byn][title]').count(),0);
     assert.doesNotMatch(await loc('#details').textContent(),/цены в российских рублях|по курсу Нацбанка/i);
+    // A direct artwork link builds the covered catalogue after the viewer.
+    await loc('#works-list .work').waitFor({state:'attached'});
     const rows=await p.evaluate(()=>{
       const prices=Array.from(document.querySelectorAll('[data-art-index]'),card=>{
         const cost=card.querySelector('.price');
@@ -67,6 +69,7 @@ const base=process.argv[2]||'http://localhost:8000/';
     await check(dual(900,'22 500'));
     assert.deepEqual(requests,['2026-12-29','2027-01-05']);
     assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('majewska-rub-week')).date),'2026-12-29');
+    await loc('#works-list .work').waitFor({state:'attached'});
     for(const selector of ['#details-cols','#faq','#legal','#about-body']){
       assert.match((await loc(selector).textContent()).replace(/\s+/g,' '),/по Беларуси и России/);
     }

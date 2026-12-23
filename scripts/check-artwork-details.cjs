@@ -17,6 +17,40 @@ const ios=process.env.WEBKIT==='1';
       p.setDefaultTimeout(12000);
       const loc=s=>p.locator(s);
       const press=s=>mobile?loc(s).tap():loc(s).click();
+      // Hold the original in flight: an incoming link must not compete with the
+      // covered page or neighbours. Closing early must restore a usable catalogue.
+      const requests = [];
+      let release;
+      const waiting = new Promise(resolve=>{release=resolve;});
+      const hold = async route=>{
+        const request=route.request();
+        if (['image','media'].includes(request.resourceType())) {
+          requests.push(request.url());
+          await waiting;
+        }
+        await route.continue();
+      };
+      const pattern='**/media/*';
+      await p.route(pattern,hold);
+      try {
+        await p.goto(new URL('?art=zolotoy-moment-lebedya',base).href,{waitUntil:'domcontentloaded'});
+        await loc('#av-all').waitFor();
+        await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        const original=await p.evaluate(()=>{
+          const work=JSON.parse(document.querySelector('#site-data').textContent).works
+            .find(w=>w.slug===new URL(location.href).searchParams.get('art'));
+          return new URL(work.wallImg||work.img,document.baseURI).href;
+        });
+        assert.equal(await loc('#av-move img').evaluate(img=>img.src),original);
+        assert.deepEqual(requests,[original]);
+        await press('#av-all');
+        await loc('#works-list .work').first().waitFor();
+        assert.equal(new URL(p.url()).hash,'#works');
+      } finally {
+        release();
+        await p.unrouteAll({behavior:"wait"});
+      }
+      await p.waitForFunction(()=>document.querySelector('#works-list img')?.naturalWidth>0);
       await p.goto(new URL('?art=hraniteli-doma',base).href,{waitUntil:'domcontentloaded'});
       await loc('#av-buy').waitFor();
       assert.equal(await loc('#av-link').count(),0);
