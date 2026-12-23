@@ -143,7 +143,7 @@ const scene = path.resolve(__dirname,'../interiors/bed-wall.jpg');
         await p.goBack();
         await hidden();
         assert.equal(p.url(),start);
-        await press('.arc-layout');
+        await press('#archive .arc-layout');
         await press('.arc .art-title-link');
         await press('#av-room');
         await wait('#scale[open]');

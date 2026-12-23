@@ -297,7 +297,7 @@ html:has(#try-player[open]) { overflow:hidden }
 .work:nth-child(even) { margin-top: clamp(0px, 12vw, 180px); }
 /* paintings stand on the bottom edge of their slot, so every caption sits the same distance below its painting */
 .work .ph { overflow: visible; background: none; aspect-ratio: 4 / 5; display: grid; place-items: end center; margin-bottom: 44px; }
-.work .pic { overflow: hidden; max-width: 100%; box-shadow: 0 22px 34px -20px rgba(43,38,34,.55); transition: box-shadow var(--theme-duration,0s) var(--theme-easing,ease); }
+.work .pic { width:var(--wall-width); overflow: hidden; max-width: 100%; box-shadow: 0 22px 34px -20px rgba(43,38,34,.55); transition: box-shadow var(--theme-duration,0s) var(--theme-easing,ease); }
 .work img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .work .cap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: baseline; }
 .work h3 { font-size: 30px; }
@@ -651,20 +651,9 @@ dialog.scale.interior {
   .reviews { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
-  .works { grid-template-columns: minmax(0, 1fr); row-gap: 67.2px; }
-  .work { gap: 16px; }
-  .work .ph { aspect-ratio: auto; margin-bottom: 8px; grid-template-columns: minmax(0, 1fr); }
   .room .sw::after { display: none; }
-  .work:nth-child(even) { margin-top: 0; transform: none !important; }
-  .motion .work .acts.pre, .motion .work .cap.pre { transform: none; }
-  header.top { padding-block: 12px; }
-  header.top::before { bottom: -34px; }
   .details { grid-template-columns: minmax(0, 1fr); }
   header.top .tg { display: none; }
-}
-
-@media (max-width: 400px) {
-  header.top .brand { font-size: calc(10vw - 10px); }
 }
 
 /* editor: visible only to people who can publish this page */
@@ -1088,8 +1077,29 @@ header.top .brand{font-family:"Great Vibes","Brand fallback","Segoe Script",curs
 #fav-count{position:absolute;right:0;top:0;min-width:17px;padding:0 4px;border-radius:12px;background:var(--gold);color:var(--on-gold,#201a11);font:600 10px/17px var(--f-body)}
 .favorite-button[aria-pressed="true"] svg{fill:currentColor}
 @media(max-width:900px){
+  /* Leave the middle clear for compact browser chrome. Keep controls in the safe area. */
+  header.top{
+    top:0;padding:calc(env(safe-area-inset-top,0px) + 5px) 0 5px;
+    --tool-width:clamp(32px,calc((100vw - 146px) / 6),44px);
+  }
+  header.top .wrap{
+    gap:0;padding-left:max(4vw,env(safe-area-inset-left,0px));
+    padding-right:max(8px,env(safe-area-inset-right,0px));
+  }
+  header.top::before{
+    bottom:-38px;
+    --fade:linear-gradient(to bottom,#000 calc(100% - 62px),rgba(0,0,0,.86) calc(100% - 48px),rgba(0,0,0,.45) calc(100% - 29px),rgba(0,0,0,.09) calc(100% - 10px),transparent);
+    -webkit-mask-image:var(--fade);mask-image:var(--fade);
+  }
   .head-tools{gap:0}
-  header.top .brand{font-size:min(30px,calc((100vw - 174px) / 7.5))}
+  header.top .brand{
+    display:flex;align-items:center;min-height:44px;white-space:nowrap;
+    font-size:clamp(13px,4vw,15px);
+  }
+  header.top :is(#fav-open,.theme-toggle,.burger){color:var(--muted);width:var(--tool-width)}
+  header.top :is(#fav-open,.theme-toggle) svg{width:19px;height:19px;stroke-width:1.5}
+  .burger span{left:calc(50% - 10px);width:20px;background:currentColor;height:1px}
+  .burger[aria-expanded="true"]{color:var(--ink)}
 }
 @media(max-width:370px){
   .av-head{gap:4px}
@@ -2060,6 +2070,53 @@ html:has(#favorites[open]){overflow:hidden}
 }
 .arc-strip {margin-inline:calc(-1 * clamp(16px, 3vw, 64px));padding-inline:clamp(16px, 3vw, 64px);scroll-padding-inline:clamp(16px, 3vw, 64px);scrollbar-width:none}
 .arc-strip::-webkit-scrollbar {display:none}
+
+/* Keep a single set of available paintings and their actions across breakpoints. */
+.works-controls {display:none}
+@media (max-width:760px), (hover:none) and (pointer:coarse) {
+  #works .head {margin-bottom:36px;row-gap:16px}
+  .works-controls {display:flex}
+  #works-list {--gutter:clamp(16px,5vw,64px);--height:clamp(240px,66vw,308px)}
+  #works-list:not(.is-grid) {
+    grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:max-content;
+    align-items:start;gap:12px 28px;overflow-x:auto;scroll-snap-type:x mandatory;
+    margin:-28px calc(-1 * var(--gutter)) 0;padding:28px var(--gutter) 12px;
+    scroll-padding-inline:var(--gutter);scrollbar-width:none;
+  }
+  #works-list::-webkit-scrollbar {display:none}
+  .work {gap:12px;min-width:0}
+  .work:nth-child(even) {margin-top:0;transform:none!important}
+  #works-list:not(.is-grid) .work {
+    width:min(max(150px,calc(var(--height) * var(--k))),100vw - 2 * var(--gutter));
+    scroll-snap-align:start;
+  }
+  .work .ph {aspect-ratio:auto;grid-template-columns:minmax(0,1fr);margin-bottom:4px}
+  .work .ph .pic {width:min(100%,calc(var(--height) * var(--k)));--halo-width:22px}
+  .work .cap {grid-template-columns:minmax(0,1fr);align-content:start;gap:3px}
+  .work h3 {font-size:22px;line-height:1.12;overflow-wrap:anywhere}
+  .work .spec {font-size:12px;line-height:1.5}
+  .work .state {display:none}
+  .work .price {order:1;white-space:normal;text-align:inherit;font-size:13px}
+  .work .price .price-secondary,.work .price-separator {display:inline;font-size:12px}
+  .work .acts {align-items:flex-start;flex-direction:column;gap:10px}
+  .work .link,.work .acts .try {font-size:11px;letter-spacing:.09em;gap:6px}
+  .work .acts .long-label {display:none}
+  .motion .work .acts.pre,.motion .work .cap.pre {transform:none}
+  .motion #works-list:not(.is-grid) .ph>.pic {animation-timeline:view(inline)}
+  #works-list.is-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:39px max(19px,5.6vw);
+    text-align:center;
+  }
+  #works-list.is-grid .ph {width:100%;align-self:center}
+  #works-list.is-grid .pic {width:min(100%,calc(100% * var(--k)))}
+  #works-list.is-grid h3 {font-size:clamp(18px,5vw,22px)}
+  #works-list.is-grid .acts {align-items:center}
+  #works-list.is-grid .art-tool {margin:5px;width:32px;height:32px}
+  #works-list.is-grid .art-tool svg {width:17px;height:17px}
+  @supports (grid-template-rows:subgrid) {
+    #works-list .work {display:grid;grid-template-rows:subgrid;grid-row:span 3;grid-template-columns:minmax(0,1fr)}
+  }
+}
 .arc .ph {background:transparent}
 .arc img {object-fit:contain}
 .arc {width:min(max(150px,calc(var(--arcH)*var(--k,.8))),calc(100vw - 2 * clamp(16px,3vw,64px)))}
@@ -3836,6 +3893,76 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     title.appendChild(link);
     return title;
   }
+  function setupStrip(strip, controls) {
+    var nav = $(".arc-nav", controls), arrows = $$("[data-dir]", controls);
+    var layout = $(".arc-layout", controls), stripLeft = 0;
+    var gridLabel = layout.title;
+    function syncStrip() {
+      var max = Math.max(0, strip.scrollWidth - strip.clientWidth);
+      nav.hidden = strip.classList.contains("is-grid") || max <= 4;
+      arrows.forEach(function(b) { b.disabled = +b.dataset.dir < 0 ? strip.scrollLeft < 2 : strip.scrollLeft >= max - 2; });
+    }
+    layout.onclick = function () {
+      var grid = !strip.classList.contains("is-grid");
+      if (grid) stripLeft = strip.scrollLeft;
+      strip.classList.remove("pre");
+      strip.classList.toggle("is-grid", grid);
+      strip.scrollLeft = grid ? 0 : stripLeft;
+      layout.setAttribute("aria-expanded", String(grid));
+      layout.title = grid ? "Вернуть горизонтальную ленту" : gridLabel;
+      layout.setAttribute("aria-label", layout.title);
+      syncStrip();
+      req(); // The portrait below the archive moved even if scrollY did not.
+    };
+    arrows.forEach(function (button) {
+      button.onclick = function () {
+        var dir = +button.dataset.dir, left = strip.scrollLeft;
+        var target = left + dir * strip.clientWidth * .8;
+        if (mobileArtwork() && strip.firstElementChild) {
+          // A fixed step can skip a narrow canvas between two wide ones.
+          var cards = Array.from(strip.children), start = cards[0].offsetLeft;
+          if (dir < 0) cards.reverse();
+          var next = cards.find(function (card) { return dir * (card.offsetLeft - start - left) > 2; });
+          if (next) target = next.offsetLeft - start;
+        }
+        strip.scrollTo({left:target, behavior:reduce ? "auto" : "smooth"});
+      };
+    });
+    strip.addEventListener("scroll", syncStrip, {passive:true});
+    if (window.ResizeObserver) new ResizeObserver(syncStrip).observe(strip);
+    requestAnimationFrame(syncStrip);
+
+    if (strip.children.length && !reduce && !editing && mobileArtwork()) {
+      var arcAnchor = strip, settled=false, queuedArc=false, hinted=false, activeArc=false, hintTimer;
+      strip.classList.add("arc-mobile-enter");
+      function doneArc(){
+        settled=true;
+        strip.style.setProperty("--arc-enter","0px");strip.style.setProperty("--arc-opacity","1");
+        window.removeEventListener("scroll",queueArc);window.removeEventListener("resize",queueArc);
+      }
+      function cancelHint(){activeArc=true;clearTimeout(hintTimer);strip.classList.remove("arc-swipe-hint");if(!settled)doneArc();}
+      strip.addEventListener("pointerdown",cancelHint,{passive:true});
+      strip.addEventListener("focusin",cancelHint);
+      controls.addEventListener("click",cancelHint);
+      strip.addEventListener("scroll",function(){if(strip.scrollLeft>3)cancelHint();},{passive:true});
+      function paintArc(){
+        queuedArc=false;
+        if(!strip.isConnected){window.removeEventListener("scroll",queueArc);window.removeEventListener("resize",queueArc);clearTimeout(hintTimer);return;}
+        if(settled)return;
+        var r=arcAnchor.getBoundingClientRect(),vh=window.innerHeight||800;
+        var p=Math.max(0,Math.min(1,(vh-r.top-vh*.08)/(vh*.49))),e=p*p*(3-2*p);
+        strip.style.setProperty("--arc-enter",((1-e)*Math.min(window.innerWidth*.68,360)).toFixed(1)+"px");
+        strip.style.setProperty("--arc-opacity",String(e));
+        if(p>=1){
+          doneArc();
+          if(!hinted&&!activeArc&&strip.scrollWidth>strip.clientWidth+5){hinted=true;hintTimer=setTimeout(function(){var v=strip.getBoundingClientRect();if(!activeArc&&v.top<window.innerHeight-40&&v.bottom>40){strip.classList.add("arc-swipe-hint");}},400);}
+        }
+      }
+      function queueArc(){if(!queuedArc){queuedArc=true;requestAnimationFrame(paintArc);}}
+      window.addEventListener("scroll",queueArc,{passive:true});window.addEventListener("resize",queueArc);paintArc();
+    }
+  }
+
   function archiveCard(w, i) {
     var f = h("figure", "arc");
     f.dataset.artIndex = i;
@@ -4182,13 +4309,21 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     // so that loading and the curtain animation never wait for each other.
     if (window.IntersectionObserver) {
       paintingLoader = new IntersectionObserver(function (entries, observer) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          observer.unobserve(entry.target);
-          var image = entry.target.querySelector("img[data-original]");
+        function loadCard(card) {
+          var image = card && card.querySelector("img[data-original]");
           if (!image) return;
+          observer.unobserve(card);
           image.src = image.dataset.original;
           delete image.dataset.original;
+        }
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          loadCard(entry.target);
+          // The horizontal viewport clips the observer's margin. Warm the next swipe.
+          if (mobileArtwork() && !list.classList.contains("is-grid")) {
+            loadCard(entry.target.previousElementSibling);
+            loadCard(entry.target.nextElementSibling);
+          }
         });
       }, {rootMargin: "1200px 0px"});
     }
@@ -4199,7 +4334,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       // the card is a 4:5 piece of wall; the painting hangs on it at its own proportions, so it is never cut to fit
       var ph = h("div", "ph"), fr = frameOf(w), pic = h("div", "pic");
       pic.style.aspectRatio = fr.ratio;
-      pic.style.width = (fr.k > 0.8 ? 82 : 82 * fr.k / 0.8).toFixed(2) + "%";
+      f.style.setProperty("--k", fr.k);
+      pic.style.setProperty("--wall-width", (fr.k > 0.8 ? 82 : 82 * fr.k / 0.8).toFixed(2) + "%");
       if (fr.radius) pic.style.borderRadius = fr.radius;
       ph.tabIndex = 0; ph.setAttribute("role", "button");
       ph.setAttribute("aria-label", "Посмотреть «" + (w.title || "") + "»");
@@ -4229,8 +4365,12 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       cap.appendChild(priceLabel(w));
       cap.appendChild(h("span", "spec", (w.material || "холст, акрил") + " · " + sizeText(w)));
       cap.appendChild(h("span", "state" + (w.status === "archive" ? " archive" : ""), stateText(w)));
-      var a = h("a", "link", ctaText(w)); setOrderHref(a,w); a.target = "_blank"; a.rel = "noopener";
-      var acts = h("div", "acts"), tr = h("button", "try", "Примерить на своей стене"); tr.type = "button";
+      var a = h("a", "link"), buyLabel = h("span", "", "Купить");
+      setOrderHref(a,w); a.target = "_blank"; a.rel = "noopener";
+      var acts = h("div", "acts"), tr = h("button", "try", "Примерить"); tr.type = "button";
+      buyLabel.appendChild(h("span", "long-label", " эту картину"));
+      a.appendChild(buyLabel);
+      tr.appendChild(h("span", "long-label", " на своей стене"));
       tr.addEventListener("click", function () { MODE = "wall"; TRY = true; openScale(i); });
       acts.appendChild(a); acts.appendChild(tr);
       f.appendChild(ph); f.appendChild(cap); f.appendChild(acts);
@@ -4238,58 +4378,21 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       addCardShare(f, w);
     });
     $("#archive", root).hidden = !archived;
-    var anav = $(".arc-nav", root), ab = $$(".arc-nav .arc-btn", root);
-    var layout = $(".arc-layout", root), stripLeft = 0;
-    function archiveControls() {
-      var max = Math.max(0, strip.scrollWidth - strip.clientWidth);
-      anav.hidden = strip.classList.contains("is-grid") || max <= 4;
-      ab.forEach(function(b) { b.disabled = +b.dataset.dir < 0 ? strip.scrollLeft < 2 : strip.scrollLeft >= max - 2; });
+    var archiveControls = $("#archive .arc-controls", root);
+    setupStrip(strip, archiveControls);
+    if (list.childElementCount > 1) {
+      var stockControls = archiveControls.cloneNode(true);
+      stockControls.classList.add("works-controls");
+      var gridButton = $(".arc-layout", stockControls);
+      gridButton.setAttribute("aria-controls", list.id);
+      gridButton.title = "Показать картины в наличии сеткой";
+      gridButton.setAttribute("aria-label", gridButton.title);
+      $$("[data-dir]", stockControls).forEach(function (button) {
+        button.setAttribute("aria-label", "Прокрутить картины в наличии " + (+button.dataset.dir < 0 ? "назад" : "вперёд"));
+      });
+      $("#works .head", root).appendChild(stockControls);
+      setupStrip(list, stockControls);
     }
-    layout.onclick = function () {
-      var grid = !strip.classList.contains("is-grid");
-      if (grid) stripLeft = strip.scrollLeft;
-      strip.classList.remove("pre");
-      strip.classList.toggle("is-grid", grid);
-      strip.scrollLeft = grid ? 0 : stripLeft;
-      layout.setAttribute("aria-expanded", String(grid));
-      layout.title = grid ? "Вернуть горизонтальную ленту" : "Показать архив сеткой";
-      layout.setAttribute("aria-label", layout.title);
-      archiveControls();
-      req(); // The portrait below the archive moved even if scrollY did not.
-    };
-    ab.forEach(function (b) {
-      b.onclick = function () { strip.scrollBy({ left: +b.dataset.dir * strip.clientWidth * .8, behavior: reduce ? "auto" : "smooth" }); };
-    });
-    strip.addEventListener("scroll", archiveControls, {passive:true});
-    if (window.ResizeObserver) new ResizeObserver(archiveControls).observe(strip);
-    requestAnimationFrame(archiveControls);
-
-    if (archived && !reduce && !editing && mobileArtwork()) {
-      var arcAnchor = strip, settled=false, queuedArc=false, hinted=false, activeArc=false, hintTimer;
-      strip.classList.add("arc-mobile-enter");
-      function doneArc(){settled=true;strip.style.setProperty("--arc-enter","0px");strip.style.setProperty("--arc-opacity","1");}
-      function cancelHint(){activeArc=true;clearTimeout(hintTimer);strip.classList.remove("arc-swipe-hint");if(!settled)doneArc();}
-      strip.addEventListener("pointerdown",cancelHint,{passive:true});
-      strip.addEventListener("focusin",cancelHint);
-      $(".arc-controls",root).addEventListener("click",cancelHint);
-      strip.addEventListener("scroll",function(){if(strip.scrollLeft>3)cancelHint();},{passive:true});
-      function paintArc(){
-        queuedArc=false;
-        if(!strip.isConnected){window.removeEventListener("scroll",queueArc);window.removeEventListener("resize",queueArc);clearTimeout(hintTimer);return;}
-        if(settled)return;
-        var r=arcAnchor.getBoundingClientRect(),vh=window.innerHeight||800;
-        var p=Math.max(0,Math.min(1,(vh-r.top-vh*.08)/(vh*.49))),e=p*p*(3-2*p);
-        strip.style.setProperty("--arc-enter",((1-e)*Math.min(window.innerWidth*.68,360)).toFixed(1)+"px");
-        strip.style.setProperty("--arc-opacity",String(e));
-        if(p>=1){
-          doneArc();
-          if(!hinted&&!activeArc&&strip.scrollWidth>strip.clientWidth+5){hinted=true;hintTimer=setTimeout(function(){var v=strip.getBoundingClientRect();if(!activeArc&&v.top<window.innerHeight-40&&v.bottom>40){strip.classList.add("arc-swipe-hint");}},400);}
-        }
-      }
-      function queueArc(){if(!queuedArc){queuedArc=true;requestAnimationFrame(paintArc);}}
-      window.addEventListener("scroll",queueArc,{passive:true});window.addEventListener("resize",queueArc);paintArc();
-    }
-
 
     var steps = $("#steps", root);
     (S.steps || []).forEach(function (s, i) {

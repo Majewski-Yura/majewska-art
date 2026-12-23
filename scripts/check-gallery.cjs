@@ -46,6 +46,7 @@ const ios=process.env.WEBKIT==='1';
       assert(copy.x+copy.width<=phone.x && phone.y<copy.y+copy.height);
       if(mobile) assert(section.height<410);
       const catalogLeft=(await q('#works .head h2').boundingBox()).x;
+      assert.equal(await q('.works-controls .arc-layout').isVisible(),mobile);
       for (const selector of ['#try-title', '#try .try-copy p', '#try-start']) {
         const left=(await q(selector).boundingBox()).x;
         assert(Math.abs(left-catalogLeft)<1, selector+' should align with the catalogue');
@@ -153,8 +154,8 @@ const ios=process.env.WEBKIT==='1';
         await p.mouse.move(1,1);
         await q('.work-previews').waitFor({state:'detached'});
       }
-      await center('.arc-layout');
-      await press('.arc-layout');
+      await center('#archive .arc-layout');
+      await press('#archive .arc-layout');
       await checkHover('#archive-list .ph');
       await press('#archive-list .ph');
       await press('#av-next');
@@ -162,15 +163,16 @@ const ios=process.env.WEBKIT==='1';
       await viewer.waitFor({state:'hidden'});
       assert.equal(await p.locator('.arc .ph[style*="visibility: hidden"]').count(),0);
       // Collapsing the tall grid without scrolling must not leave the portrait above its section.
-      await center('.arc-layout');
+      await center('#archive .arc-layout');
       await p.evaluate(()=>scrollBy(0,20));
       await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
-      await press('.arc-layout');
+      await press('#archive .arc-layout');
       await q('#archive-list:not(.is-grid)').waitFor();
       assert(await p.evaluate(()=>document.querySelector('.about .par').getBoundingClientRect().top >=
         document.querySelector('#archive-list').getBoundingClientRect().bottom));
-      assert.equal(await p.locator('#faq summary').count(),8);
-      assert.equal(await p.locator('#faq summary svg[aria-hidden=true]').count(),8);
+      const questionCount=await q('#site-data').evaluate(n=>JSON.parse(n.textContent).faq.length);
+      assert.equal(await p.locator('#faq summary').count(),questionCount);
+      assert.equal(await p.locator('#faq summary svg[aria-hidden=true]').count(),questionCount);
       assert.doesNotMatch(await q('#faq-list').innerText(),/по моей фотографии/i);
       if (mobile) {
         assert(await p.locator('#faq summary, #faq summary svg').evaluateAll(nodes =>

@@ -39,13 +39,13 @@ const base=process.argv[2] || 'http://localhost:8000/';
     assert.equal(await el('#av-fav').getAttribute('aria-pressed'),'false');
     await tap('#av-fav');
     await tap('#av-close');
-    await tap('.arc-layout');
+    await tap('#archive .arc-layout');
     const columns = p=>p.locator('#archive-list').evaluate(n=>getComputedStyle(n).gridTemplateColumns.split(' ').length);
     assert.equal(await columns(page),2);
     await tap(heart(4));
-    // Wait for the tap highlight to fade before measuring the resting opacity.
-    await page.waitForFunction(s=>getComputedStyle(document.querySelector(s)).opacity==="0.5",heart(4));
+    // Both strips can still be fading a tap highlight after the viewer closes.
     for (const i of [0,4]) {
+      await page.waitForFunction(s=>getComputedStyle(document.querySelector(s)).opacity==="0.5",heart(i));
       const opacity=await el('[data-art-index="'+i+'"] .art-tool').evaluateAll(els=>els.map(n=>getComputedStyle(n).opacity));
       assert.deepEqual(opacity,['0.5','0.5']);
     }
@@ -111,11 +111,11 @@ const base=process.argv[2] || 'http://localhost:8000/';
     assert.deepEqual(errors,[]);
     const desktop=await browser.newPage({viewport:{width:1600,height:950},reducedMotion:'reduce'});
     await desktop.goto(base,{waitUntil:'domcontentloaded'});
-    await desktop.locator('.arc-layout').click();
+    await desktop.locator('#archive .arc-layout').click();
     assert.equal(await columns(desktop),3);
     assert(await desktop.locator('#archive-list').evaluate(n=>n.clientWidth>innerWidth*.93));
-    await desktop.locator('.arc-layout').click();
-    assert(await desktop.locator('.arc-nav').isVisible());
+    await desktop.locator('#archive .arc-layout').click();
+    assert(await desktop.locator('#archive .arc-nav').isVisible());
     console.log('Favorites, reload, selected rooms, wall calibration, comparison controls and responsive archive passed.');
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
