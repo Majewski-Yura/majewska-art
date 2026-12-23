@@ -87,10 +87,22 @@ def check_search(page, work):
         title = unescape(page.split('<title>', 1)[1].split('</title>', 1)[0])
         assert work['title'] in title and size + ' см' in title, title
         assert size + ' см' in schema['description'], title
+        section = page.split('<main class="static wrap"', 1)[1].split('<section id="about">', 1)[0]
+        assert section.count('<figure class="work">') == 1, title
+        text = unescape(re.sub('<[^>]+>', ' ', section))
+        status = 'В наличии' if work['status'] == 'in' else 'Повтор на заказ'
+        for value in (work['title'], work['story'], status, work['material'], size + ' см', '₽'):
+            assert value in text, (title, value)
+        if work['price']:
+            assert str(work['price']) + ' BYN' in text, title
+        meta = Head(page).values
+        for tag in ('description', 'og:description', 'twitter:description'):
+            assert meta[tag] == [schema['description']], (title, tag)
     for w in ([work] if work else WORKS):
         url = HOME + '?art=' + w['slug']
         art = by_url[url]
         assert art['@type'] == 'VisualArtwork' and art['name'] == w['title'], url
+        assert w['story'] in art['description'], url
         assert art['@id'] == url + '#artwork' and art['image'] == HOME + w['img'], url
         assert (art['width']['value'], art['height']['value']) == (w['w'], w['h']), url
         if w['status'] == 'in' and w['price']:
@@ -101,13 +113,30 @@ def check_search(page, work):
             assert 'offers' not in art, url
 
 
-def check(query, work):
+def fetch(query):
     if args.url:
         cmd = ['curl', '-fsSL', '--compressed', '--max-time', '25', '--retry', '2',
                '-A', 'MajewskaArt-PreviewCheck/1.0', args.url + ('?' + query if query else '')]
     else:
         cmd = ['php', '-n', '-r', 'parse_str($argv[1], $_GET); include "index.php";', query]
-    page = subprocess.check_output(cmd).decode('utf-8')
+    return subprocess.check_output(cmd).decode('utf-8')
+
+
+def check_selection():
+    first, second = WORKS[-1], WORKS[0]
+    slugs = [first['slug'], second['slug']]
+    page = fetch('collection=' + ','.join([slugs[0], 'unknown', *slugs]) + '&utm_source=test')
+    head = Head(page).values
+    assert head['og:url'] == [HOME + '?collection=' + ','.join(slugs)]
+    assert head['og:image'] == head['twitter:image'] == [HOME + first['shareImage']]
+    assert head['robots'] == ['noindex,follow'] and head['canonical'] == [HOME]
+    assert 'Подборка' in head['og:title'][0]
+    assert all(w['title'] in head['og:description'][0] for w in (first, second))
+    assert re.findall(r'<a class="art-title-link" href="[?]art=([a-z0-9-]+)">', page) == slugs
+
+
+def check(query, work):
+    page = fetch(query)
     portrait_link = query == 'share=angelina'
     if not args.url and not work and not portrait_link:
         assert page == PAGE, query
@@ -134,16 +163,19 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if not args.url:
         check_currency_order()
-    for field in ('slug', 'shareImage'):
+    for field in ('slug', 'shareImage', 'story'):
         assert len({w[field] for w in WORKS}) == len(WORKS), field
     for w in WORKS:
         assert Path(w['shareImage']).is_file() and Path(w['img']).is_file(), w['slug']
     check_sitemap()
+    check_selection()
     cases = [('', None), ('share=angelina', None)] + [('art=' + w['slug'], w) for w in (WORKS[:1] if args.sample else WORKS)]
     if not args.sample:
         cases.extend([('utm_source=ig&art=' + WORKS[-1]['slug'], WORKS[-1]),
                       ('share=angelina&art=' + WORKS[0]['slug'], WORKS[0]),
-                      ('share=other', None), ('art=unknown-artwork', None), ('art%5B%5D=invalid', None)])
+                      ('share=other', None), ('art=unknown-artwork', None), ('art%5B%5D=invalid', None),
+                      ('collection=unknown', None), ('collection%5B%5D=invalid', None),
+                      ('collection=' + WORKS[0]['slug'] + '&art=' + WORKS[-1]['slug'], WORKS[-1])])
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(lambda case: check(*case), cases))
-    print(f'Checked {len(cases)} pages including the homepage portrait and artwork previews.')
+    print(f'Checked {len(cases)+1} pages including the homepage, artworks and shared collection.')
