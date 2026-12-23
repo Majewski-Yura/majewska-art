@@ -15,7 +15,18 @@ def pages(html):
             raise ValueError(f'Invalid or duplicate artwork slug: {slug}')
         if not re.fullmatch(r'media/work-[0-9a-f]{20}\.(webp|jpg|png)', work['img']):
             raise ValueError(f'Invalid painting image: {slug}')
-        result[HOME + '?art=' + slug] = work
+        item = work
+        if data.get('productCategory') and work.get('status') == 'in' and work.get('price'):
+            item = dict(work, productCategory=data['productCategory'])
+        result[HOME + '?art=' + slug] = item
     if len(result) < 2:
         raise ValueError('Empty catalogue')
+    # Only editorial lists have public URLs. Visitor selections never enter this map.
+    by_slug = {w['slug']: w for w in data['works']}
+    for key, gallery in data.get('galleries', {}).items():
+        if not re.fullmatch('[a-z0-9-]+', key):
+            raise ValueError(f'Invalid gallery slug: {key}')
+        members = [by_slug[s] for s in gallery['slugs'] if s in by_slug]
+        if members:
+            result[HOME + '?gallery=' + key] = {'gallery': gallery, 'works': members}
     return result

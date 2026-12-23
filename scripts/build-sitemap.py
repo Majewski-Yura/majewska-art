@@ -51,7 +51,7 @@ def sitemap(page, historical=False):
         ET.SubElement(node, 'loc').text = url
         if url in dates:
             ET.SubElement(node, 'lastmod').text = date.fromisoformat(dates[url]).isoformat()
-        if url != HOME:
+        if url.startswith(HOME + '?art='):
             ET.SubElement(ET.SubElement(node, 'image:image'), 'image:loc').text = HOME + item['img']
     ET.indent(root, space='  ')
     return ET.tostring(root, encoding='utf-8', xml_declaration=True) + b'\n'

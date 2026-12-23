@@ -13,7 +13,9 @@ from xml.etree import ElementTree as ET
 
 HOME = 'https://majewska-art.by/'
 PAGE = Path('index.html').read_text(encoding='utf-8')
-WORKS = json.loads(PAGE.split('id="site-data">')[1].split('</script>')[0])['works']
+DATA = json.loads(PAGE.split('id="site-data">')[1].split('</script>')[0])
+WORKS = DATA['works']
+GALLERIES = DATA['galleries']
 
 
 class Head(HTMLParser):
@@ -66,6 +68,7 @@ def check_sitemap():
           'i': 'http://www.google.com/schemas/sitemap-image/1.1'}
     expected = {HOME: None}
     expected.update({HOME + '?art=' + w['slug']: HOME + w['img'] for w in WORKS})
+    expected.update({HOME + '?gallery=' + key: None for key in GALLERIES})
     pairs = [(node.findtext('s:loc', namespaces=ns), node.findtext('i:image/i:loc', namespaces=ns))
              for node in root.findall('s:url', ns)]
     assert len(pairs) == len(expected) and dict(pairs) == expected, 'Incorrect sitemap links'
@@ -77,6 +80,9 @@ def check_search(page, work):
         links = re.findall(r'<a class="art-title-link" href="[?]art=([a-z0-9-]+)">([^<]+)</a>', page)
         assert sorted((slug, unescape(name)) for slug, name in links) == sorted(
             (w['slug'], w['title']) for w in WORKS), 'Incorrect no-script links'
+        website = next(item for item in schema['@graph'] if item['@type'] == 'WebSite')
+        assert {part['url']: part['name'] for part in website['hasPart']} == {
+            HOME + '?gallery=' + key: gallery['title'] for key, gallery in GALLERIES.items()}
         collection = next(item for item in schema['@graph'] if item['@type'] == 'CollectionPage')
         entries = collection['mainEntity']['itemListElement']
         assert len(entries) == len(WORKS)
@@ -101,7 +107,17 @@ def check_search(page, work):
     for w in ([work] if work else WORKS):
         url = HOME + '?art=' + w['slug']
         art = by_url[url]
-        assert art['@type'] == 'VisualArtwork' and art['name'] == w['title'], url
+        product = work is not None and w['status'] == 'in' and float(w['price'] or 0) > 0
+        expected_type = ['Product', 'VisualArtwork'] if product else 'VisualArtwork'
+        assert art['@type'] == expected_type and art['name'] == w['title'], url
+        if product:
+            assert art['material'] == w['material'] and art['category'] == DATA['productCategory']
+            assert meta['og:type'] == ['product']
+            assert meta['product:price:currency'] == ['BYN']
+            assert float(meta['product:price:amount'][0]) == float(w['price'])
+            assert meta['product:availability'] == ['in stock']
+        elif work:
+            assert meta['og:type'] == ['website'] and not any(k and k.startswith('product:') for k in meta)
         assert w['story'] in art['description'], url
         assert art['@id'] == url + '#artwork' and art['image'] == HOME + w['img'], url
         assert (art['width']['value'], art['height']['value']) == (w['w'], w['h']), url
@@ -133,6 +149,30 @@ def check_selection():
     assert 'Подборка' in head['og:title'][0]
     assert all(w['title'] in head['og:description'][0] for w in (first, second))
     assert re.findall(r'<a class="art-title-link" href="[?]art=([a-z0-9-]+)">', page) == slugs
+
+
+def check_gallery(key):
+    gallery = GALLERIES[key]
+    slugs = gallery['slugs']
+    works = {w['slug']: w for w in WORKS}
+    assert len(slugs) == len(set(slugs)) > 1 and set(slugs) <= works.keys()
+    url = HOME + '?gallery=' + key
+    page = fetch('gallery=' + key + '&utm_source=check')
+    meta = Head(page).values
+    assert meta['canonical'] == meta['og:url'] == [url]
+    assert meta['robots'][0].startswith('index,follow')
+    assert meta['og:image'] == [HOME + works[slugs[0]]['shareImage']]
+    assert meta['og:title'] == [gallery['title'] + ' — ' + DATA['brand']]
+    assert meta['description'] == [gallery['description']]
+    assert not any(k and k.startswith('product:') for k in meta)
+    schema = json.loads(page.split('<script type="application/ld+json">')[1].split('</script>')[0])
+    assert schema['@type'] == 'CollectionPage' and schema['url'] == url
+    assert schema['mainEntity']['numberOfItems'] == len(slugs)
+    assert [item['url'] for item in schema['mainEntity']['itemListElement']] == [
+        HOME + '?art=' + slug for slug in slugs]
+    section = page.split('<main class="static wrap"', 1)[1].split('<section id="about">', 1)[0]
+    assert gallery['title'] in section and gallery['description'] in section
+    assert re.findall(r'href="[?]art=([a-z0-9-]+)"', section) == slugs
 
 
 def check(query, work):
@@ -169,13 +209,17 @@ if __name__ == '__main__':
         assert Path(w['shareImage']).is_file() and Path(w['img']).is_file(), w['slug']
     check_sitemap()
     check_selection()
+    for key in GALLERIES:
+        check_gallery(key)
     cases = [('', None), ('share=angelina', None)] + [('art=' + w['slug'], w) for w in (WORKS[:1] if args.sample else WORKS)]
     if not args.sample:
         cases.extend([('utm_source=ig&art=' + WORKS[-1]['slug'], WORKS[-1]),
                       ('share=angelina&art=' + WORKS[0]['slug'], WORKS[0]),
                       ('share=other', None), ('art=unknown-artwork', None), ('art%5B%5D=invalid', None),
                       ('collection=unknown', None), ('collection%5B%5D=invalid', None),
+                      ('gallery=missing', None), ('gallery%5B%5D=invalid', None),
+                      ('gallery=' + next(iter(GALLERIES)) + '&art=' + WORKS[0]['slug'], WORKS[0]),
                       ('collection=' + WORKS[0]['slug'] + '&art=' + WORKS[-1]['slug'], WORKS[-1])])
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(lambda case: check(*case), cases))
-    print(f'Checked {len(cases)+1} pages including the homepage, artworks and shared collection.')
+    print(f'Checked {len(cases)+1+len(GALLERIES)} pages including artworks, galleries and shared collection.')

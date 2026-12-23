@@ -25,13 +25,16 @@ class Notifications(unittest.TestCase):
     def test_selection(self):
         self.assertEqual(indexnow.changed(CURRENT, {}), list(CURRENT))
         self.assertEqual(indexnow.changed(CURRENT, pages(PAGE + '<style></style>')), [])
+        galleries = [url for url, page in CURRENT.items() if '?gallery=' in url and
+                     CURRENT[ART]['slug'] in page['gallery']['slugs']]
+        self.assertTrue(galleries)
         for field in ('price', 'story', 'status', 'title', 'shareImage'):
             revised = edit(lambda works: works[0].update({field: 'changed'}))
-            self.assertEqual(indexnow.changed(pages(revised), CURRENT), [HOME, ART])
+            self.assertEqual(indexnow.changed(pages(revised), CURRENT), [HOME, ART, *galleries])
         new = edit(lambda works: works.append(dict(works[0], slug='new-art')))
         self.assertEqual(indexnow.changed(pages(new), CURRENT), [HOME, HOME + '?art=new-art'])
         removed = edit(lambda works: works.pop(0))
-        self.assertEqual(indexnow.changed(pages(removed), CURRENT), [HOME])
+        self.assertEqual(indexnow.changed(pages(removed), CURRENT), [HOME, *galleries])
 
     def test_lastmod(self):
         revised = edit(lambda works: works[0].update(price='changed'))
@@ -46,7 +49,7 @@ class Notifications(unittest.TestCase):
     @patch('subprocess.check_output')
     def test_guards(self, request):
         indexnow.submit(CURRENT, [])
-        for url in (HOME + '?collection=two', HOME + '?utm_source=ig', 'https://example.org/'):
+        for url in (HOME + '?collection=two', HOME + '?gallery=unknown', HOME + '?utm_source=ig', 'https://example.org/'):
             with self.assertRaises(ValueError):
                 indexnow.submit(CURRENT, [url])
         request.assert_not_called()
