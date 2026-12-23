@@ -32,3 +32,4 @@
 !sitemap.xml
 !scripts/build-sitemap.py
 !scripts/check-navigation.cjs
+!scripts/check-metrika.cjs

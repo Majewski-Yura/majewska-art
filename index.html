@@ -442,6 +442,31 @@ footer.site { border-top: 1px solid var(--line); padding-block: 32px; display: f
 footer.site .brand { font-size: 24px; color: var(--ink); }
 .legal { flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 4px 40px; padding-top: 20px; margin-top: 4px; border-top: 1px solid var(--line); font-size: 11px; line-height: 1.6; color: var(--muted); }
 .legal:empty { display: none; }
+#stats-settings { padding:10px 0; color:var(--ink); background:none; border:0; text-decoration:underline; text-underline-offset:4px; font:inherit }
+#stats-notice {
+  display:flex; align-items:center; gap:12px; width:min(680px,100%); margin-inline:auto; padding:12px 16px;
+  border:1px solid var(--line); border-radius:14px; color:var(--ink); background:var(--bg);
+  font:400 13px/1.5 var(--f-body); text-align:left;
+}
+#root > #stats-notice {
+  position:fixed; z-index:80; inset-inline:12px; bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  max-width:calc(100% - 24px); box-shadow:0 4px 26px #25180414;
+}
+#stats-notice a { color:inherit; text-decoration:underline; text-underline-offset:3px }
+#stats-notice div { display:flex; gap:8px }
+#stats-notice button {
+  flex:1; padding:0 15px; min-height:42px; border:1px solid var(--muted); border-radius:24px;
+  background:transparent; color:inherit; font:500 13px var(--f-body);
+}
+#stats-notice button:is(:focus-visible,:hover) { background:var(--soft) }
+@media(max-width:640px) {
+  #stats-notice { flex-direction:column; align-items:stretch; gap:8px; padding:10px 12px }
+  #art-viewer #stats-notice { font-size:12px; line-height:1.4 }
+}
+@media(max-height:480px) {
+  #art-viewer #stats-notice { flex-direction:row; align-items:center; font-size:11px; line-height:1.25; padding:4px 8px }
+  #art-viewer #stats-notice button { padding:0 8px; font-size:12px }
+}
 
 
 /* scale viewer */
@@ -1575,11 +1600,19 @@ html:has(#favorites[open]){overflow:hidden}
       <a class="brand" href="#top" data-t="brand"></a>
       <span data-t="footerText"></span>
       <button type="button" class="signature-toggle" hidden>Включить анимацию</button>
+      <button type="button" id="stats-settings" hidden>Настройки статистики</button>
       <div class="legal" id="legal"></div>
     </footer>
   </div>
 </main>
 
+<aside id="stats-notice" hidden aria-label="Статистика сайта">
+  <span>Разрешить <a href="https://yandex.ru/legal/confidential/" rel="noopener noreferrer" target="_blank">Яндекс Метрике</a> использовать cookie для статистики просмотров, примерок и нажатий на кнопки?</span>
+  <div>
+    <button type="button" id="stats-no">Отказаться</button>
+    <button type="button" id="stats-yes">Разрешить</button>
+  </div>
+</aside>
 <dialog id="try-player" aria-label="Видео примерки картины">
   <button type="button" aria-label="Закрыть видео" autofocus>×</button>
 </dialog>
@@ -2690,6 +2723,103 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   }
   function ctaText(w) { return w.status === "archive" ? "Заказать повтор" : "Купить эту картину"; }
 
+  // The parameter tree is usable even before any JavaScript goals are set up.
+  var counterId = 115357610, statsOn = false, tried = new Set();
+  var artActions = {art_view:"Просмотр", art_try:"Примерка", art_buy:"Купить", art_order:"Заказать"};
+  function metrika(method, ...args) {
+    try { window.ym(counterId, method, ...args); } catch (e) { /* Analytics is optional. */ }
+  }
+  function artEvent(action, work, source) {
+    if (!statsOn || editing || !work || !work.slug) return;
+    var name = work.title + " · " + sizeText(work);
+    // Keep the action and painting together even when a visitor compares many works.
+    metrika("params", {"Картины":{[artActions[action]]:{[name]:{[source]:{[work.slug]:1}}}}});
+    metrika("reachGoal", action, {"Картина":name, "Раздел":source, "Код картины":work.slug});
+  }
+  function setupStats() {
+    if (!/^https:\/\/(www\.)?majewska-art\.by$/.test(location.origin) || location.hash === "#edit") return;
+    var key = "majewska-analytics-v1", choice, notice = $("#stats-notice"), settings = $("#stats-settings");
+    try { choice = localStorage.getItem(key); } catch (e) {}
+    function enable(allowed) {
+      if (statsOn === allowed) return;
+      statsOn = allowed;
+      if (!allowed) { metrika("destruct"); return; }
+      if (!window.ym) {
+        var ym = window.ym = function () { (ym.a = ym.a || []).push(arguments); };
+        ym.l = Date.now();
+        var tag = document.createElement("script");
+        tag.async = true;
+        tag.src = "https://mc.yandex.ru/metrika/tag.js?id=" + counterId;
+        tag.onerror = function () {
+          statsOn = false;
+          if (window.ym === ym) delete window.ym;
+          tag.remove();
+        };
+        document.head.appendChild(tag);
+      }
+      metrika("init", {clickmap:false, trackLinks:false, trackHash:false, webvisor:false, disableYtm:true});
+      // A visitor can give consent while looking at a directly linked painting.
+      if ($("#art-viewer").open) countView(S.works[$("#av-buy").dataset.orderIndex]);
+    }
+    function choose(value) {
+      notice.hidden = true;
+      try { localStorage.setItem(key, value); } catch (e) {}
+      enable(value === "yes");
+    }
+    settings.hidden = false;
+    settings.onclick = function () { notice.hidden = false; $("#stats-no").focus({preventScroll:true}); };
+    $("#stats-yes").onclick = function () { choose("yes"); };
+    $("#stats-no").onclick = function () { choose("no"); };
+    window.addEventListener("storage", function (e) {
+      if (e.key !== key && e.key !== null) return;
+      notice.hidden = !!e.newValue;
+      enable(e.newValue === "yes");
+    });
+    notice.hidden = choice === "yes" || choice === "no";
+    enable(choice === "yes");
+
+    function purchaseClick(event) {
+      var link = event.target.closest("a[data-order-index]");
+      if (!link || (event.type === "auxclick" && event.button !== 1)) return;
+      var work = S.works[link.dataset.orderIndex], archive = work.status === "archive";
+      var source = link.id === "av-buy" ? "Крупный просмотр" :
+        link.id === "sc-cta" ? (MODE === "room" ? "В интерьере" : "На своей стене") :
+        archive ? "Архив" : "Каталог";
+      artEvent(archive ? "art_order" : "art_buy", work, source);
+    }
+    root.addEventListener("click", purchaseClick);
+    root.addEventListener("auxclick", purchaseClick);
+  }
+  // Ignore preloads, failed loads and slides that were left before their images arrived.
+  function whenShown(container, background, send) {
+    if (!statsOn) return;
+    var image = $("img", container);
+    if (!image) return;
+    var images = background ? [image, background] : [image];
+    function loaded() {
+      if (!statsOn || container.hidden || !container.contains(image) || !container.isConnected || image.closest(".av-side") ||
+          !container.closest("dialog[open]:not(.av-exit,.is-closing)")) return;
+      if (images.every(function (im) { return im.complete && im.naturalWidth; })) send();
+    }
+    // The dialog opens synchronously just after mounting its initial painting.
+    if (images.every(function (im) { return im.complete; })) queueMicrotask(loaded);
+    else images.forEach(function (im) {
+      if (!im.complete) im.addEventListener("load", loaded, {once:true});
+    });
+  }
+  function countView(work) {
+    whenShown($("#av-move"), null, function () { artEvent("art_view", work, "Крупный просмотр"); });
+  }
+  function countTry(work, mode, art, background) {
+    // Count each work once per mode until the fitting dialog closes.
+    var key = work.slug + "/" + mode;
+    whenShown(art, background, function () {
+      if (tried.has(key)) return;
+      tried.add(key);
+      artEvent("art_try", work, mode);
+    });
+  }
+
   // No hanging words: short words stick to the next one, a dash sticks to the word before it,
   // and the last word of a paragraph stays with the one before it (all via no-break spaces).
   var SHORT = "в|во|на|и|а|но|к|ко|с|со|у|о|об|обо|от|до|по|из|за|не|ни|для|без|при|что|как|или|ли|же|бы|над|под|про|я|мы|вы|он|она|их|его|её|ее|это|все|всё|под|через|чем|где|так|уже|ещё|еще|лишь|при|либо";
@@ -3279,6 +3409,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       updatePurchaseLink($("#av-buy"), w);
       buildGallery(w);
       move.replaceChildren(prepared || picture(w));
+      countView(w);
       fit();
       warmPainting(S.works[neighbor(1)], true);
       warmPainting(S.works[neighbor(-1)], true);
@@ -3549,12 +3680,13 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     $("#av-room").onclick = function () { select("room"); };
     $("#av-wall").onclick = function () { select("wall"); };
     dlg.onclick = function (e) {
-      if (!desktop || e.target.closest("button,a,.av-caption,.av-file,.av-fragment")) return;
+      if (!desktop || e.target.closest("button,a,.av-caption,.av-file,.av-fragment,#stats-notice")) return;
       if (e.target.closest(".pic")) { if (!flight) select("room"); }
       else closeViewer();
     };
     dlg.onwheel = desktop ? function (e) { if (!e.ctrlKey) closeViewer(); } : null;
     dlg.onclose = function () {
+      root.appendChild($("#stats-notice"));
       stopVideo();gallery.replaceChildren();
       clearFlight();
       stopSlide(); swipe = null; pts.clear();
@@ -3564,6 +3696,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       share.remove(); heart.remove();
       leaveArtwork(i, toCatalogue);
     };
+    $(".av-footer",dlg).appendChild($("#stats-notice"));
     showWork(i);
     dlg.showModal(); fit();
     if (initialMedia && media[initialMedia]) selectMedia(initialMedia);
@@ -4812,6 +4945,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   function openScale(i, keepRoom) {
     var w = S.works[i], d = dims(w);
     if (!d.W || !d.H) return;
+    if (!$("#scale").open) tried.clear();
     cur = i;
     if (!editing) setArtAddress(w);
     // opened from the catalog: start in the interior and colour chosen for this painting in the editor
@@ -5397,6 +5531,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       else pos.size=44*Math.min(1,stage.clientHeight/stage.clientWidth);
       if (pinStatus==="search") art.hidden=true;
       else place();
+      countTry(work, "Камера", art);
       if (!pixelsPerCm) rememberSize();
       if (tracking && anchor && tracker) {
         // Changing a work changes its width, never the wall it was fixed to.
@@ -5465,6 +5600,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       if (state===pinStatus) return;
       pinStatus=state;
       art.hidden=state==="search";
+      if (!art.hidden) countTry(S.works[index], "Камера", art);
       slider.disabled=level.disabled=art.hidden;
       updateShutter();
       if (state==="search") hint("Ищем стену. Верните камеру к месту закрепления.");
@@ -5737,6 +5873,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       if (stale()) return;
       if (WALL.src) URL.revokeObjectURL(WALL.src);
       WALL.src=url; WALL.scroll=null; WALL.ratio=probe.naturalWidth/probe.naturalHeight || 1.38;
+      WALL.fromCamera=!!photo;
       WALL.reference=null; WALL.plane=null; WALL.pose=null; WALL.size=30;
       $("#sc-persp").open=false;
       WALL.manualScale=null; WALL.anchor=null;
@@ -5895,6 +6032,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var ph = h("img", "photo"); ph.src = SRC; ph.alt = "Интерьер: " + IN.name.toLowerCase(); ph.draggable = false; room.appendChild(ph);
     var wpx = d.W * PX, hpx = d.H * PX, top = Math.max(8, BOTTOM - hpx);
     room.appendChild(artBox(w, d, "left:" + ((CX - wpx / 2) / PW * 100) + "%;width:" + (wpx / PW * 100) + "%;top:" + (top / PH * 100) + "%;height:" + (hpx / PH * 100) + "%;"));
+    countTry(w, "В интерьере", $(".art",room), ph);
     // arrows on either side of the painting switch to the previous / next painting right here
     if (workCount() > 1) {
       var midY = (top + hpx / 2) / PH * 100;
@@ -6196,6 +6334,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var art = artBox(w, d, "left:" + WALL.x + "%;top:" + WALL.y + "%;width:" + WALL.size + "%;aspect-ratio:" + d.W + " / " + d.H + ";", true);
     art.tabIndex = 0; art.setAttribute("role", "slider"); art.setAttribute("aria-label", "Положение картины, двигайте стрелками");
     scene.appendChild(art);
+    countTry(w, WALL.fromCamera ? "Камера" : "Фото стены", art, bg);
     if (WALL.plane) placeOnPlane(art,d);
     else art.style.transform = artTransform();
     wallArrows(scene);
@@ -6408,6 +6547,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   window.addEventListener("resize", req);
 
   render();
+  setupStats();
   refreshRate();
   if (window.majewskaIntro) window.majewskaIntro.contentReady(landingArt >= 0);
   if (landingArt >= 0) openArtwork(landingArt);
