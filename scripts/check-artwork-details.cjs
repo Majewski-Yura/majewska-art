@@ -76,7 +76,9 @@ const ios=process.env.WEBKIT==='1';
             const layer=await incoming.elementHandle();
             await pointer('pointerup',72);
             assert(await layer.evaluate(img=>img===document.querySelector('#av-move > .pic > .av-preview') &&
-              img.naturalWidth>0 && !img.previousElementSibling.complete));
+              img.naturalWidth>0 && !img.previousElementSibling.naturalWidth));
+            await p.waitForFunction(()=>document.querySelector('#av-move > .pic > img').hasAttribute('src'));
+            assert(await layer.evaluate(img=>!img.previousElementSibling.complete));
           }
         }
         await press('#av-all');

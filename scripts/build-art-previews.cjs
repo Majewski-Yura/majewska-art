@@ -7,10 +7,14 @@ const html = fs.readFileSync('index.html', 'utf8');
 const {works} = JSON.parse(html
   .split('id="site-data">')[1].split('</script>')[0]);
 
+const rooms = JSON.parse(html.match(/var INTERIORS = (.*);/)[1]);
+const photos = rooms.flatMap(room => room.variants.map(v => v.img));
+
 async function build() {
   const entries = {};
-  for (const src of new Set(works.flatMap(w => [w.img, w.wallImg].filter(Boolean)))) {
-    if (!/^media\/(work|wall)-[a-f0-9]{20}\.(webp|jpg|png)$/.test(src)) throw Error(src);
+  const paintings = works.flatMap(w => [w.img, w.wallImg].filter(Boolean));
+  for (const src of new Set([...paintings, ...photos])) {
+    if (!/^(media\/(work|wall|room)-[a-f0-9]{20}\.(webp|jpg|png)|interiors\/[a-z0-9-]+\.jpg)$/.test(src)) throw Error(src);
     const bytes = await sharp(src).autoOrient()
       .resize({width:360, height:360, fit:'inside', withoutEnlargement:true})
       .webp({quality:68, alphaQuality:80, effort:5}).toBuffer();

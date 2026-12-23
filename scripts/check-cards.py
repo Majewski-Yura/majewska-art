@@ -239,7 +239,9 @@ if __name__ == '__main__':
         assert len({w[field] for w in WORKS}) == len(WORKS), field
     for w in WORKS:
         assert Path(w['shareImage']).is_file() and Path(w['img']).is_file(), w['slug']
-    assert PREVIEWS.keys() == {src for w in WORKS for src in (w['img'], w.get('wallImg')) if src}
+    rooms = json.loads(re.search(r'var INTERIORS = (.*);', PAGE)[1])
+    photos = {v['img'] for room in rooms for v in room['variants']}
+    assert PREVIEWS.keys() == photos | {src for w in WORKS for src in (w['img'], w.get('wallImg')) if src}
     for path in PREVIEWS.values():
         digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()[:20]
         assert path == f'media/quick-{digest}.webp', path

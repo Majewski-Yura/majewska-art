@@ -734,7 +734,7 @@ dialog.scale[open].is-closing::backdrop { animation: dlgBackdropOut .28s ease fo
 .tone { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); cursor: pointer; padding: 0; box-shadow: inset 0 0 0 2px var(--bg); transition: transform .2s; }
 .tone:hover { transform: scale(1.1); }
 .tone.on { outline: 1.5px solid var(--ink); outline-offset: 2px; }
-.room .photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.room :is(.photo,.room-preview,.previous-room,.room-background) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .room .art { box-shadow: 0 10px 22px -10px rgba(0,0,0,.45), 0 2px 4px rgba(0,0,0,.12); }
 .room .tag { font-size: 11px; color: var(--muted); letter-spacing: .06em; white-space: nowrap; }
 .scale .info { padding: clamp(24px, 3vw, 40px); display: flex; flex-direction: column; gap: 14px; }
@@ -2916,7 +2916,43 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   "media/work-bb78278807d6b0906589.webp": "media/quick-16930107490cceb8b3ab.webp",
   "media/work-0b4758ea4e45f5d66370.webp": "media/quick-a0d7e6cf2a25a2eb5cf8.webp",
   "media/work-b6399ae9b8f63f74afa0.webp": "media/quick-d7dbc8c262482c9fea0e.webp",
-  "media/work-bdecbe4710d5ab597554.webp": "media/quick-806d21980274cd9113fe.webp"
+  "media/work-bdecbe4710d5ab597554.webp": "media/quick-806d21980274cd9113fe.webp",
+  "interiors/sofa-0.jpg": "media/quick-14347911460e8e3e4153.webp",
+  "interiors/sofa-1.jpg": "media/quick-2ad07af787be22d97109.webp",
+  "interiors/sofa-2.jpg": "media/quick-2776f3d14ef798752e35.webp",
+  "interiors/sofa-3.jpg": "media/quick-7cfb3d2f7225b194ab3c.webp",
+  "interiors/sofa-4.jpg": "media/quick-cb741c6774bbf014217c.webp",
+  "interiors/sofa-5.jpg": "media/quick-1a8e5e283b4295246b9a.webp",
+  "media/room-8f4ec3c8ecd336ba282e.webp": "media/quick-f90a17b5fad23ea3c275.webp",
+  "interiors/chair-wall.jpg": "media/quick-dbaf34a63050a0448a44.webp",
+  "interiors/chair-2.jpg": "media/quick-cccaeef44d7f9e22981c.webp",
+  "interiors/chair-3.jpg": "media/quick-b3150f1c8e9054024418.webp",
+  "interiors/chair-4.jpg": "media/quick-19504a48b1c7dff6bda9.webp",
+  "interiors/chair-5.jpg": "media/quick-701575283e60bc477b45.webp",
+  "interiors/bed-wall.jpg": "media/quick-dc0bd3903e579d0e6dde.webp",
+  "interiors/bed-1.jpg": "media/quick-43b28d493a5cae40a579.webp",
+  "interiors/bed-2.jpg": "media/quick-feefd5d98f0cd1bc5085.webp",
+  "interiors/bed-3.jpg": "media/quick-ea1a667b31e9e6681415.webp",
+  "interiors/bed-4.jpg": "media/quick-20b94a54f94802d2b643.webp",
+  "interiors/bed-5.jpg": "media/quick-93a6334dc23b01f4916a.webp",
+  "media/room-28d1990d4afcf3504efa.webp": "media/quick-7fd96210693f6d718f0b.webp",
+  "media/room-34bfa09f9c8fb0e5f3ad.webp": "media/quick-47561616f6d764a0ec5d.webp",
+  "media/room-fc5c4734eff3fab7531f.webp": "media/quick-8b5d055573c3f48f7490.webp",
+  "media/room-6f69508b3a459f6a4daa.webp": "media/quick-f9aee014fc2329667feb.webp",
+  "media/room-00d1928c1df1317498e0.webp": "media/quick-2dd04f9b149e08844a18.webp",
+  "media/room-e3bdd590519e07690a78.webp": "media/quick-a172cdeb926c5104a554.webp",
+  "media/room-8bb93d959b2389215272.webp": "media/quick-4dfcece7fb694aa9026e.webp",
+  "media/room-e98bc85c486592c68c62.webp": "media/quick-3bbbc56b6e4375afbac4.webp",
+  "media/room-4146313a4d76a880e778.webp": "media/quick-fa8275c370cc8937de8b.webp",
+  "media/room-698e3552e311d5cd6b0c.webp": "media/quick-ec70ddfa8774a5d570df.webp",
+  "media/room-703a89d3295379cea439.webp": "media/quick-fb266eec1e23fd42aefc.webp",
+  "media/room-639ac7058e2622d4f073.webp": "media/quick-b95b6b6fd92cc5ceada3.webp",
+  "media/room-3b1d012ad7f26a798f45.webp": "media/quick-2825832cfaa58b41f204.webp",
+  "media/room-118db9582665139de75a.webp": "media/quick-67937b106cab8c4476e5.webp",
+  "media/room-a09877606adbe37bfc23.webp": "media/quick-bd0eaa7f72e8cb04caf7.webp",
+  "media/room-971c3162c142c58ccc0a.webp": "media/quick-a3f30fd601b0634cec0b.webp",
+  "media/room-8de091889b3ebee94489.webp": "media/quick-3dde68fa8db1c3d8ec6d.webp",
+  "media/room-321f8fdab1fa3d4b7eec.webp": "media/quick-480b069afbab1e6e7d5a.webp"
 }</script>
 <script type="application/json" id="site-data">{"siteTitle":"Ангелина Маевская | Картины в наличии и на заказ в Могилёве","brand":"Ангелина Маевская","telegram":"https://t.me/majewska_art","instagram":"https://www.instagram.com/majewska_art/","footerText":"© 2026 Ангелина Маевская","heroLabel":"Художник · Могилёв","heroTitle":"Картины, которые *звучат* в вашем доме","heroLead":"Вдохновляюсь природой, светом и тишиной. Пишу акрилом, добавляя фактуру и сияние золота для большего тепла и спокойствия в доме.","heroCta":"Смотреть картины","heroImage":"media/hero-7a7d3aafa72073774377.jpg","heroCaption":"«Аисты» в интерьере","bigline1":"Птицы, природа","bigline2":"и золото на холсте","worksLabel":"Каталог","worksTitle":"Картины в наличии","worksSide":"Любую картину можно повторить под ваш размер. Каждая пишется заново, вручную.","archiveLabel":"Архив","archiveTitle":"Повторю под заказ","archiveText":"Эти картины уже нашли владельцев. Любую из них напишу для вас заново, под ваш размер, за 2–3 недели.","worksNote":"","works":[{"title":"Цветочная колыбель","w":50,"h":80,"shape":"arch","price":"900","material":"холст, акрил","status":"in","pos":"","slug":"tsvetochnaya-kolybel","shareImage":"media/share-327ac3d6a2afd423fce6.jpg","img":"media/work-11de44e2c63da673f4f5.webp","hd":true,"detailFocus":[[51,55,63],[33,29,43]],"story":"Пятнистый оленёнок спит среди полевых цветов на золотистом фоне арочного холста."},{"title":"Золотой момент лебедя","w":70,"h":70,"shape":"rect","price":"850","material":"холст","status":"in","pos":"","slug":"zolotoy-moment-lebedya","shareImage":"media/share-8cdcb057f2737e07fd47.jpg","img":"media/work-e0446ebac2432c30857f.webp","hd":true,"detailFocus":[[62,36,53],[36,51,54]],"story":"Белый лебедь расправляет крылья над водой. В брызгах и на перьях мерцает золотой свет."},{"title":"Шёпот листьев","w":80,"h":60,"shape":"rect","price":"800","material":"холст, акрил","status":"in","pos":"","slug":"shepot-listev","shareImage":"media/share-6fc5023d0e52a8210c5e.jpg","img":"media/work-a96967cd3f648fd61e13.webp","detailFocus":[[35,32,59],[69,60,56]],"story":"Маленькая птица сидит на ветке берёзы. Золотые листья выделяются на фоне серебристых стволов."},{"title":"Гармония","w":70,"h":70,"shape":"round","price":"1200","material":"холст","status":"archive","pos":"","slug":"garmoniya","shareImage":"media/share-12657bf81cc4525afc86.jpg","img":"media/work-88928dafaf1d44c3ea7c.webp","hd":true,"detailFocus":[[49,52,62],[61,30,38]],"story":"На круглой картине белая и вороная лошади касаются друг друга лбами."},{"title":"Танец журавлей","w":100,"h":70,"shape":"rect","price":"1200","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"tanets-zhuravley","shareImage":"media/share-41b807fa716173f52e86.jpg","img":"media/work-d9fcf388c5f47940c3c8.webp","detailFocus":[[55,36,52],[69,65,57]],"story":"Два журавля летят навстречу друг другу над розовыми облаками в золотистом небе."},{"title":"Путь","w":70,"h":70,"shape":"round","price":"850","material":"холст, акрил","status":"archive","pos":"","slug":"put","shareImage":"media/share-99cafc8a69dd74540384.jpg","img":"media/work-518ee58620babee63894.webp","detailFocus":[[53,57,61],[29,63,33]],"story":"Человек в белом идёт по цветущему лугу, а по узкой тропинке за ним следует ягнёнок."},{"title":"Хранители дома","w":50,"h":80,"shape":"arch","price":"850","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"hraniteli-doma","shareImage":"media/share-f15e4bbafd1fa36beec4.jpg","img":"media/work-d5aac471b8930e94bdc9.webp","hd":true,"detailFocus":[[50,31,66],[58,52,59]],"detailVideo":"media/hero-36b2773afd178f4b80cb.mp4","videoPoster":"media/hero-7a7d3aafa72073774377.jpg","videoLabel":"Видео в интерьере","story":"Два белых аиста стоят в гнезде, прижавшись друг к другу. Золотистое небо повторяет изгиб арки."},{"title":"Ласковое море","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"laskovoe-more","shareImage":"media/share-ffbe95f70e4c05ca39c9.jpg","img":"media/work-df118149bea297aebdb2.webp","wallImg":"media/wall-67aa24c4f97a6c519263.webp","detailFocus":[[55,36,51],[48,64,49]],"story":"На круглом холсте золотой свет пробивается сквозь облака над жемчужно-серым морем."},{"title":"Тишина над лесом","w":100,"h":50,"shape":"rect","price":"1100","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"tishina-nad-lesom","shareImage":"media/share-13cfa54d92fce5acfe5c.jpg","img":"media/work-b2667d0cfc7556e846f5.webp","detailFocus":[[30,49,70],[60,38,59]],"story":"Стая белых птиц летит над тихой водой вдоль тёмной кромки хвойного леса."},{"title":"Выше облаков","w":70,"h":90,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","photoFit":"clouds-vertical","slug":"vyshe-oblakov-70x90","shareImage":"media/share-b8b3087d858813dcc168.jpg","img":"media/work-e897341169fc2b52c6df.jpg","detailFocus":[[48,27,64],[58,65,59]],"story":"На вертикальном холсте три ласточки парят над облаками в розовых и золотистых лучах."},{"title":"Безмятежность","w":60,"h":80,"shape":"rect","price":"970","material":"холст, акрил","status":"archive","pos":"","slug":"bezmyatezhnost","shareImage":"media/share-c18db2c96058bef0ebe0.jpg","img":"media/work-99ec09a1001b9ee0efd5.webp","hd":true,"detailFocus":[[46,29,62],[52,68,60]],"story":"Небольшие волны набегают на песок. Над серо-голубым морем кружат птицы."},{"title":"Солнцем согретое","w":60,"h":80,"shape":"rect","price":"970","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"solntsem-sogretoe","shareImage":"media/share-a0fe1e3e1d2d3660e6e0.jpg","img":"media/work-d39251e23581294672a5.webp","detailFocus":[[55,37,60],[45,69,62]],"story":"Солнечная дорожка пересекает море от горизонта до берега. Над водой летят три птицы."},{"title":"Шторм","w":60,"h":80,"shape":"arch","price":"1000","material":"холст, акрил","status":"in","pos":"","slug":"shtorm","shareImage":"media/share-4782533a6822d333f1a3.jpg","img":"media/work-5ffb4b9b255896cd7f27.webp","hd":true,"detailFocus":[[49,65,67],[51,30,56]],"story":"Две тёмные лошади стоят в белой пене прибоя под грозовым небом на арочном холсте."},{"title":"Серебряный полдень","w":70,"h":70,"shape":"round","price":"800","material":"холст","status":"in","pos":"","slug":"serebryanyy-polden","shareImage":"media/share-b3920972a0c9bbaefcf6.jpg","img":"media/work-95b706cbf6addc5531d1.webp","wallImg":"media/wall-b2579b81092edae51a47.webp","detailFocus":[[42,52,53],[66,37,42]],"story":"Две ласточки кружат у ветки розовой магнолии на серебристом фоне круглого холста."},{"title":"Звуки моря","w":80,"h":100,"shape":"rect","price":"1200","material":"холст, акрил, текстура, розовое золото","status":"in","pos":"","slug":"zvuki-morya","shareImage":"media/share-0fc8c83e9452e5bf5139.jpg","img":"media/work-6886a7287606505e9efc.webp","detailFocus":[[49,48,66],[40,74,55]],"story":"Бирюзовая волна огибает песчаный берег. Над горизонтом плывут персиковые облака."},{"title":"Дыхание лета","w":100,"h":50,"shape":"rect","price":"1100","material":"натуральный холст, акрил","status":"archive","pos":"","slug":"dyhanie-leta","shareImage":"media/share-328b7580648e64c334e9.jpg","img":"media/work-5131c8da9e6d31e85d51.webp","detailFocus":[[26,56,65],[71,51,66]],"story":"Панорама летнего луга с ромашками и яркими полевыми цветами под золотистыми облаками."},{"title":"Родные края","w":70,"h":50,"shape":"rect","price":"800","material":"холст","status":"archive","pos":"","slug":"rodnye-kraya","shareImage":"media/share-0e499e0e15da2fa860fd.jpg","img":"media/work-296d0da3a97161751dbc.webp","hd":true,"detailFocus":[[47,47,64],[67,69,57]],"story":"Синие васильки растут среди колосьев, за которыми у самого горизонта светит солнце."},{"title":"Теплое море","w":110,"h":40,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"teploe-more","shareImage":"media/share-115572720ccfc49fd9f8.jpg","img":"media/work-eaec08aefb0abd09b6a8.webp","hd":true,"detailFocus":[[28,36,68],[70,65,68]],"story":"Полоса розового неба над морем, белая пена волны и тёплый песок на широком холсте."},{"title":"Море","w":110,"h":40,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"more","shareImage":"media/share-3bd7a4225173a6eae541.jpg","img":"media/work-7dcbe1245ce92f2d3840.webp","hd":true,"detailFocus":[[45,45,76],[74,67,61]],"story":"Серо-голубые волны ложатся на светлый песок вдоль берега. Вдали видна тонкая линия горизонта."},{"title":"Весна пришла","w":120,"h":50,"shape":"rect","price":"1200","material":"холст","status":"archive","pos":"","slug":"vesna-prishla","shareImage":"media/share-1118a0b93bb3c17aa10d.jpg","img":"media/work-01b8e3a0726253cc6462.webp","hd":true,"detailFocus":[[32,46,82],[85,52,68]],"story":"На бирюзовом фоне одна птица сидит среди белых цветов, а другая подлетает к ветке."},{"title":"Сильнее всего на свете","w":70,"h":70,"shape":"rect","price":"1200","material":"холст","status":"archive","pos":"","photoFit":"love-square","slug":"silnee-vsego-na-svete","shareImage":"media/share-09bc58e1713321aa1a4e.jpg","img":"media/work-a5ebcb46c702888b86da.webp","detailFocus":[[47,36,57],[54,66,53]],"story":"Две фигуры в объятиях написаны в серых и бежевых тонах с золотистыми акцентами."},{"title":"Счастливый полёт","w":80,"h":60,"shape":"rect","price":"900","material":"холст","status":"archive","pos":"","slug":"schastlivyy-polet","shareImage":"media/share-9c2d7212a2c6818ceaaa.jpg","img":"media/work-bb78278807d6b0906589.webp","hd":true,"detailFocus":[[41,43,62],[69,28,55]],"story":"Стая белых и золотистых птиц поднимается по дуге между облаками в голубом небе."},{"title":"Голубки","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"golubki","shareImage":"media/share-d96edf10b13c554a20ce.jpg","img":"media/work-0b4758ea4e45f5d66370.webp","hd":true,"detailFocus":[[51,51,65],[52,29,44]],"story":"Три белых голубя расправили крылья в золотом просвете между облаками на круглом холсте."},{"title":"Лебеди","w":60,"h":60,"shape":"round","price":"750","material":"холст","status":"archive","pos":"","slug":"lebedi","shareImage":"media/share-6ddac159587d42d07035.jpg","img":"media/work-b6399ae9b8f63f74afa0.webp","hd":true,"detailFocus":[[37,47,56],[56,58,45]],"story":"На круглой картине два белых лебедя летят сквозь золотой просвет в серебристых облаках."},{"title":"Выше облаков","w":110,"h":90,"shape":"rect","price":"1500","material":"холст, акрил, розовое золото","status":"archive","pos":"","slug":"vyshe-oblakov-110x90","shareImage":"media/share-60e9c1a8df4c5336f23e.jpg","img":"media/work-bdecbe4710d5ab597554.webp","detailFocus":[[40,38,57],[60,63,54]],"story":"Три ласточки с длинными раздвоенными хвостами летят над сиреневыми облаками на широком холсте."}],"comLabel":"","comTitle":"Картина под ваш интерьер","comIntro":"Подберу сюжет, размер и оттенки под вашу комнату. Можно повторить картину из архива или придумать новую.","steps":[{"title":"Фото комнаты","text":"Стена и пара слов о том, что вам нравится"},{"title":"Эскиз и размер","text":"Покажу картину на вашей стене и назову цену"},{"title":"Предоплата 10%","text":"Через ЕРИП или на карту"},{"title":"2–3 недели работы","text":"Присылаю фото процесса"},{"title":"Доставка","text":"По Беларуси и России в деревянном кейсе. Оплата остатка при получении"}],"comCta":"Обсудить заказ","comImage":"media/com-88dfdc464bea5499012c.jpg","aboutLabel":"Обо мне","aboutImage":"media/about-069bc247f8ffd1874fab.webp","aboutQuote":"Я пишу картины, которые затрагивают глубокие струны души","aboutBody":"Меня зовут Ангелина Маевская, я художница из Могилёва. Пишу картины акрилом, уделяя особое внимание золотым акцентам, мягким оттенкам и тёплому свету.\n\nМеня вдохновляют птицы, животные, море и красота природы. Через свои работы я передаю чувства, любовь, нежность и душевное тепло.\n\nМне хочется, чтобы они не просто украшали интерьер, а наполняли дом уютом, гармонией и ощущением спокойствия.\n\nСоздаю картины на заказ и отправляю их по Беларуси и России.","aboutSign":"Ангелина Маевская","details":[{"title":"Доставка по Беларуси и России","items":"* Доставка оплачивается отдельно\nПо Беларуси — Европочтой или курьерской службой\nПо России — способ, цену и срок согласуем до заказа\nПо Могилёву — лично и бесплатно\nОплата через ЕРИП, картой или при встрече"},{"title":"Упаковка","items":"* Упаковка входит в стоимость картины\nНадёжный деревянный кейс\nВнутри кейса — подарочная упаковка\nЗащита от ударов в дороге"},{"title":"Уход","items":"* Все картины покрыты защитным лаком от истирания. Берегите их от прямого солнца.\nНе вешать над батареей\nПыль убирать сухой мягкой кистью\nКрепёж для подвеса уже установлен"}],"detailsImage":"media/details-6f042075ea049ef7f5d5.jpg","detailsCaption":"Подпись, дата и название на обороте","reviewsLabel":"Отзывы покупателей","reviews":[{"text":"«Спасибо Вам за эту прекрасную работу, просто не передать эмоциями то удивление, когда я увидела ее, какая же она красивая, спасибо Вам за Ваш талант🥰»","author":"","photo":""},{"text":"«Получила в подарок вашу картину)\nЯ в восторге от неё! На фото даже не передает всей красоты)) Она действительно будто бы залита солнечным светом))\nТеперь каждое утро просыпаясь, буду смотреть на море 😍»","author":"","photo":""},{"text":"«Картина очень понравилась!\nБоялась не подойдет, но нам нравится\nСпасибо огромное🫶»","author":"","photo":""},{"text":"«Заказ доставили, распаковала, все отлично 👍\nСпасибо Вам большое, картина волшебная)»","author":"","photo":""},{"text":"«Только сегодня получилось открыть, спасибо большое, всё доехало в целости) Очень красиво выглядит вживую, будет дожидаться переезда в новую квартиру и в новый интерьер)»","author":"","photo":""},{"text":"«Мы распаковали картину, она прекрасна 🥰\nВсе дошло целехонькое)»","author":"","photo":""},{"text":"«Спасибо огромное за картину, жена в восторге, очень понравилась)»","author":"","photo":""},{"text":"«Сегодня распаковали, все пришло в целости и сохранности, картина прекрасна, повесим на выходных - и пришлю фото в интерьере) отдельное спасибо за милую упаковку самой картины 😍»","author":"","photo":""}],"contactTitle":"Понравилась *картина?*","contactText":"Для начала напишите название картины и город. Отвечу в течение дня.","legal":"Продавец: Маевская Ангелина Василиевна\nКартины созданы и продаются самим автором\nг. Могилёв, Республика Беларусь\nТелефон: +375 (29) 722‑98‑30\nОплата: ЕРИП, банковская карта, наличными при получении в Могилёве\nДоставка по Беларуси и России оплачивается отдельно. По Могилёву — бесплатно.","heroVideo":"media/hero-36b2773afd178f4b80cb.mp4","heroVideoStart":"0","giftLabel":"Картина в подарок","giftTitle":"Картина, которая *хранит* память","giftIntro":"Напишу картину по вашему сюжету: место, где вы познакомились, кадр из любимого сериала или день, который хочется помнить. Это не фотореализм, а стилизованная картина: стиль, настроение и детали мы обсуждаем заранее, и я покажу эскиз до начала работы.","giftCta":"Обсудить подарок","gifts":[{"title":"Памятное место","text":"Дом детства, улица первого свидания, город, где вы встретились."},{"title":"Кадр из фильма или сериала","text":"Любимая сцена, которую вы пересматриваете вместе."},{"title":"Событие","text":"Свадьба, годовщина, рождение ребёнка, путешествие."},{"title":"По вашей фотографии","text":"Пейзаж с отпуска или вид из окна, который вы любите."}],"tryTitle":"Примерьте картину *у себя дома*","tryText":"Сравните картины в готовых интерьерах или загрузите фото своей стены.","faqTitle":"Вопросы *и ответы*","faq":[{"title":"Как купить готовую картину?","text":"Нажмите «Купить эту картину». В Telegram откроется сообщение с названием, размером и ценой. Отправьте его и укажите город. До оформления заказа я подтвержу наличие, итоговую сумму с доставкой и дату передачи картины.","icon":"bag","more":"terms"},{"title":"Как понять, какой размер подойдёт для моей стены?","text":"Сфотографируйте стену прямо перед собой, захватив в кадр диван или комод. Откройте картину, нажмите «Примерить на своей стене» и загрузите фото. В разделе «Масштаб по мебели» отметьте края предмета и укажите его ширину. Так вы увидите примерный размер картины в комнате. Фото для примерки остаётся на вашем устройстве.","icon":"ruler","more":"privacy"},{"title":"Можно сравнить несколько картин в одной комнате?","text":"Да. Нажмите на сердечко у каждой понравившейся работы, затем откройте избранное вверху страницы. Выберите «В интерьере» или «На своей стене» и переключайте картины. Комната останется той же.","icon":"compare"},{"title":"Можно заказать картину из архива в другом размере?","text":"Да, каждую картину я пишу заново вручную. Пришлите название работы и желаемый размер. Мы подберём оттенки под ваш интерьер, а я покажу, как картина будет выглядеть на стене, и назову стоимость.","icon":"archive"},{"title":"Сколько времени займёт работа над заказом?","text":"Обычно я пишу картину за 2–3 недели. Доставка занимает дополнительное время. До предоплаты согласуем дату готовности и дату, к которой вы получите работу. В процессе я пришлю фотографии. Если это подарок, сразу укажите нужную дату.","icon":"clock"},{"title":"Какая нужна предоплата?","text":"Для картины на заказ предоплата составляет 10% от согласованной стоимости. Внести её можно через ЕРИП или переводом на карту. Остаток вы оплачиваете при получении. Если планы изменились, свяжитесь со мной как можно раньше.","icon":"card","more":"returns"},{"title":"Как вы упаковываете и доставляете картины?","text":"Подарочная упаковка и деревянный кейс входят в стоимость картины. По Могилёву доставлю лично и бесплатно. В другие города по Беларуси и России отправляю за отдельную плату. По Беларуси можно выбрать Европочту или курьерскую службу. Для России вместе подберём перевозчика. До оформления заказа согласуем тариф, способ оплаты и дату получения.","icon":"box","more":"delivery"},{"title":"Как повесить картину и ухаживать за ней?","text":"Крепление для подвеса уже установлено на картине. Выберите место вдали от батареи. Пыль с поверхности аккуратно смахивайте сухой мягкой кистью.","icon":"hanging"},{"title":"Выгорает ли картина на солнце?","text":"Все свои картины я покрываю защитным акриловым лаком, который помогает сохранить насыщенность красок и защищает поверхность от пыли и небольших потёртостей. Картины прекрасно подходят для светлых помещений. Чтобы они радовали вас долгие годы, рекомендую избегать длительного воздействия прямых солнечных лучей.","icon":"sun"}],"productCategory":"Авторские картины","galleries":{"kartiny-s-zolotom":{"title":"Картины с золотом","description":"Золотистый свет на воде, в облаках и в кронах деревьев. Сравните картины при разном цвете стен.","slugs":["zolotoy-moment-lebedya","shepot-listev","zvuki-morya","hraniteli-doma","tanets-zhuravley","tishina-nad-lesom","solntsem-sogretoe","lebedi","golubki","vyshe-oblakov-110x90"]},"kartiny-s-ptitsami":{"title":"Картины с птицами","description":"Лебеди, аисты и ласточки на круглых, арочных и прямоугольных холстах. Выберите работы и примерьте их на своей стене.","slugs":["serebryanyy-polden","zolotoy-moment-lebedya","shepot-listev","schastlivyy-polet","lebedi","hraniteli-doma","golubki","tanets-zhuravley","vyshe-oblakov-70x90","vyshe-oblakov-110x90","vesna-prishla","bezmyatezhnost","solntsem-sogretoe","tishina-nad-lesom"]},"kartiny-dlya-gostinoy":{"title":"Картины для гостиной","description":"От арочных холстов до широких панорам над диваном. Загрузите фото гостиной и задайте масштаб по ширине мебели.","slugs":["shtorm","zvuki-morya","tsvetochnaya-kolybel","garmoniya","dyhanie-leta","tishina-nad-lesom","more","teploe-more","rodnye-kraya","vesna-prishla","silnee-vsego-na-svete","put","laskovoe-more"]}}}</script>
 <script id="app">(function () {
@@ -3223,14 +3259,14 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     if (!image) return;
     var images = background ? [image, background] : [image];
     function loaded() {
-      if (!statsOn || container.hidden || !container.contains(image) || !container.isConnected || image.closest(".av-side") ||
+      if (!statsOn || (background && !background.isConnected) || container.hidden || !container.contains(image) || !container.isConnected || image.closest(".av-side") ||
           !container.closest("dialog[open]:not(.av-exit,.is-closing)")) return;
       if (images.every(function (im) { return im.complete && im.naturalWidth; })) send();
     }
     // The dialog opens synchronously just after mounting its initial painting.
-    if (images.every(function (im) { return im.complete; })) queueMicrotask(loaded);
+    if (images.every(function (im) { return im.complete && !im.dataset.original; })) queueMicrotask(loaded);
     else images.forEach(function (im) {
-      if (!im.complete) im.addEventListener("load", loaded, {once:true});
+      if (!im.complete || im.dataset.original) im.addEventListener("load", loaded, {once:true});
     });
   }
   function countView(work) {
@@ -3278,14 +3314,44 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     if (split) el.classList.add("words");
   }
 
-  // Fetch only the two adjacent originals ahead of a swipe or arrow press.
-  function warmPainting(work, useCutout) {
-    var src = (useCutout && work.wallImg) || work.img;
-    if (!src || src.indexOf("media/") !== 0) return;
-    var next = new Image();
-    next.fetchPriority = "low";
-    next.src = src;
-    return next;
+  // Only small copies are speculative. Keep the high-priority slot for the
+  // selected painting, even when a swipe is reversed or an arrow is held down.
+  var loadedArt = new Set();
+  function warmPreview(src) {
+    var url = artPreviews[src];
+    if (!url || url.startsWith("data:") || loadedArt.has(src)) return;
+    var preview = new Image();
+    preview.fetchPriority = "low";
+    preview.src = url;
+  }
+  function setPaintingSource(img, src, defer) {
+    if (!src) return;
+    if (artPreviews[src]) img.addEventListener("load", function () { loadedArt.add(src); }, {once:true});
+    if (defer && artPreviews[src] && !loadedArt.has(src)) img.dataset.original = src;
+    else img.src = src;
+  }
+  function loadOriginal(img) {
+    if (!img || !img.dataset.original) return;
+    clearTimeout(img.pendingLoad);
+    img.fetchPriority = "high";
+    img.src = img.dataset.original;
+    delete img.dataset.original;
+  }
+  function afterSelection(img) {
+    if (!img || !img.dataset.original) return;
+    clearTimeout(img.pendingLoad);
+    img.pendingLoad = setTimeout(function () {
+      if (img.isConnected && img.closest("dialog[open]") && !img.closest(".av-side")) loadOriginal(img);
+    }, 160);
+  }
+  function stopOriginal(img) {
+    if (!img) return;
+    clearTimeout(img.pendingLoad);
+    // A returning slide may reuse this element while it is still moving.
+    if (!img.complete && img.nextElementSibling && img.nextElementSibling.classList.contains("av-preview")) {
+      img.dataset.original = img.getAttribute("src");
+      img.removeAttribute("src");
+    }
   }
 
   function artUrl(w) {
@@ -3385,21 +3451,30 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     dlg.showModal();
   }
 
-  function picture(w, thumbnail) {
+  function picture(w, thumbnail, defer) {
     var pic = h(thumbnail ? "span" : "div", "pic " + shapeOf(w)), im = h("img");
     pic.style.borderRadius = frameOf(w).radius;
     im.alt = w.title || ""; im.draggable = false;
     pinArtwork(im, w);
     if (thumbnail) im.loading = "lazy";
-    if (w.wallImg) { im.dataset.viewCut = "1"; im.src = w.wallImg; }
+    if (w.wallImg) im.dataset.viewCut = "1";
     else {
       if (w.photoFit) im.dataset.rectify = w.photoFit;
       if (w.hd) im.dataset.hd = "1";
       if (w.pos) im.style.objectPosition = w.pos;
-      im.src = w.img || "";
     }
+    setPaintingSource(im, w.wallImg || w.img, defer);
     pic.appendChild(im);
     return pic;
+  }
+
+  function fadeLayer(layer) {
+    if (reduce || !layer.isConnected || !layer.animate || !layer.naturalWidth) {
+      layer.remove();
+      return;
+    }
+    var fade = layer.animate([{opacity:1}, {opacity:0}], {duration:280, easing:"ease-out", fill:"forwards"});
+    fade.onfinish = fade.oncancel = function () { layer.remove(); };
   }
 
   // Keep the original first for analytics and sharing. The temporary layer
@@ -3409,10 +3484,12 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     if (!src || (original.complete && original.naturalWidth)) return;
     var preview = original.cloneNode(false);
     delete preview.dataset.original;
-    preview.className = "av-preview";
+    preview.className = original.classList.contains("photo") ? "av-preview room-preview" : "av-preview";
+    if (original.loading !== "lazy") preview.fetchPriority = "high";
     preview.setAttribute("aria-hidden", "true");
     preview.dataset.pinNopin = "true";
     preview.onerror = function () {
+      if (original.isConnected) loadOriginal(original);
       original.style.opacity = "";
       preview.remove();
     };
@@ -3421,12 +3498,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     original.after(preview);
     function reveal() {
       original.style.opacity = "";
-      if (reduce || !preview.isConnected || !preview.animate || !preview.naturalWidth) {
-        preview.remove();
-        return;
-      }
-      var fade = preview.animate([{opacity:1}, {opacity:0}], {duration:280, easing:"ease-out", fill:"forwards"});
-      fade.onfinish = fade.oncancel = function () { preview.remove(); };
+      fadeLayer(preview);
     }
     // Leave the preview in place if the full file fails to load.
     original.addEventListener("load", function () {
@@ -3947,16 +4019,9 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     // Mount both layers before the painting comes into view under the finger.
     // On release showWork moves the same element, preserving any fade in progress.
     function viewerPicture(work) {
-      var pic = picture(work);
-      if (!desktop || (cataloguePending && !dlg.open && i === landingArt)) showArtPreview(pic.firstChild);
+      var pic = picture(work, false, dlg.open);
+      if (dlg.open || !desktop || (cataloguePending && i === landingArt)) showArtPreview(pic.firstChild);
       return pic;
-    }
-    function warmPreview(index) {
-      var work = S.works[index], src = artPreviews[work.wallImg || work.img];
-      if (!src || index === i || src.startsWith("data:")) return;
-      var image = new Image();
-      image.fetchPriority = "low";
-      image.src = src;
     }
     function showWork(index, prepared) {
       stopSlide();
@@ -3974,28 +4039,23 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       showPrice($("#av-price"), w.price);
       updatePurchaseLink($("#av-buy"), w);
       buildGallery(w);
+      stopOriginal($("img", move));
       move.replaceChildren(prepared || viewerPicture(w));
+      afterSelection($("img", move));
       countView(w);
       fit();
-      // Fetch only small neighbours while the current original is in flight.
       var current = $("img", move);
-      if (!desktop) {
-        warmPreview(neighbor(1));
-        warmPreview(neighbor(-1));
+      if (!desktop || dlg.open) [-1,1].forEach(function (dir) {
+        var work = S.works[neighbor(dir)];
+        if (work !== w) warmPreview(work.wallImg || work.img);
+      });
+      function preparePage() {
+        if (cataloguePending && move.firstChild === current.parentElement && i === index) queueCatalogue();
       }
-      function prepareNext() {
-        if (!move.contains(current) || i !== index) return;
-        var next = warmPainting(S.works[neighbor(1)], true);
-        warmPainting(S.works[neighbor(-1)], true);
-        if (cataloguePending) {
-          if (next && !next.complete) next.onload = next.onerror = queueCatalogue;
-          else queueCatalogue();
-        }
-      }
-      if ((cataloguePending || !desktop) && !current.complete) {
-        current.addEventListener("load", prepareNext, {once:true});
-        current.addEventListener("error", prepareNext, {once:true});
-      } else prepareNext();
+      if (cataloguePending && (current.dataset.original || !current.complete)) {
+        current.addEventListener("load", preparePage, {once:true});
+        current.addEventListener("error", preparePage, {once:true});
+      } else preparePage();
     }
     function neighbor(dir) { return order[(order.indexOf(i) + dir + order.length) % order.length]; }
     function clamp(v,lo,hi) { return Math.max(lo,Math.min(hi,v)); }
@@ -4272,6 +4332,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     dlg.onwheel = desktop ? function (e) { if (!e.ctrlKey) closeViewer(); } : null;
     dlg.onclose = function () {
       root.appendChild($("#stats-notice"));
+      stopOriginal($("img",move));
       stopVideo();gallery.replaceChildren();
       clearFlight();
       stopSlide(); swipe = null; pts.clear();
@@ -4739,20 +4800,20 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     function readyPainting(ph) {
       requestAnimationFrame(function () { requestAnimationFrame(function () { ph.classList.remove("image-pending"); }); });
     }
-    function loadOriginal(image) {
-      image.src = image.dataset.original;
-      delete image.dataset.original;
-    }
     function prepareStrip(row) {
       // WebKit may defer intersection callbacks while the strip is moving.
       // Prepare light copies ahead of the swipe, and full files near the viewport.
       var nearby = new IntersectionObserver(function (entries, observer) {
         entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          observer.unobserve(entry.target);
-          loadOriginal(entry.target);
+          var image = entry.target;
+          clearTimeout(image.pendingLoad);
+          if (!entry.isIntersecting || entry.intersectionRatio < .1) return;
+          image.pendingLoad = setTimeout(function () {
+            observer.unobserve(image);
+            if (image.isConnected) loadOriginal(image);
+          }, 160);
         });
-      }, {root:row, rootMargin:"0px 75%"});
+      }, {root:row, threshold:.1});
       $$(".pic > img, .arc .ph > img", row).forEach(function (image) {
         var preview = showArtPreview(image);
         if (preview && row === list) {
@@ -5065,6 +5126,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     dlg.addEventListener("cancel", function (e) { e.preventDefault(); closeScale(); });
     dlg.addEventListener("close", function(){
       wallRequest++;
+      clearTimeout(roomWarmup);
+      stopOriginal($("#room .art img"));
       if (!dlg.open) {
         comparison=null;
         $("#compare-strip").replaceChildren();
@@ -5132,11 +5195,12 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   function applyLight() {
     var art = $("#room .art"); if (!art) return;
     var img = $("img", art), tint = $(".tint", art), shade = $(".shade", art), glare = $(".glare", art), lamp = $("#room .lamp");
+    var preview = $(".av-preview", art);
     var s = WALL.light && sampleWall();
     if (s && !WALL.lamp) WALL.lamp = findLamp();
     if (lamp) { lamp.hidden = !s; if (WALL.lamp) { lamp.style.left = "clamp(23px, "+WALL.lamp.x+"%, 100% - 23px)"; lamp.style.top = "clamp(23px, "+WALL.lamp.y+"%, 100% - 23px)"; } }
     if (!s) {
-      img.style.filter = ""; applyShadow(art);
+      img.style.filter = ""; if (preview) preview.style.filter = ""; applyShadow(art);
       [tint, shade, glare].forEach(function (e) { if (e) e.style.opacity = 0; });
       return;
     }
@@ -5144,6 +5208,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var bright = Math.min(1.1, Math.max(.4, .35 + l * .95));
     var m = Math.max(s.r, s.g, s.b, 1), tone = Math.round(s.r / m * 255) + "," + Math.round(s.g / m * 255) + "," + Math.round(s.b / m * 255);
     img.style.filter = "var(--art-tone,) brightness(" + bright.toFixed(2) + ") contrast(" + (.85 + l * .15).toFixed(2) + ") saturate(" + (.8 + l * .2).toFixed(2) + ")";
+    if (preview) preview.style.filter = img.style.filter;
     if (tint) { tint.style.background = "rgb(" + tone + ")"; tint.style.opacity = .45; }
     var light=lightDirection(WALL.lamp), ux=light.x, uy=light.y, near=light.near;
     // lit side towards the lamp, shaded side away from it
@@ -5166,7 +5231,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     return "translate(-50%, -50%) perspective(1200px) rotateY(" + WALL.ry + "deg) rotateX(" + WALL.rx + "deg) rotateZ(" + WALL.rz + "deg)";
   }
   function dims(w) { var shape = shapeOf(w), W = num(w.w); return { shape: shape, W: W, H: shape === "round" ? W : num(w.h) }; }
-  function artBox(w, d, st, wallMode) {
+  function artBox(w, d, st, wallMode, progressive) {
     var art = h("div", wallMode ? "art wall-art" : "art");
     var radius = frameOf(w, true).radius;
     art.setAttribute("style", st + "border-radius:" + radius + ";");
@@ -5180,14 +5245,19 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     }
     var im = h("img"); im.alt = w.title || ""; im.draggable = false;
     if (wallMode && w.wallImg) {
-      im.dataset.wallCropped = "1"; im.src = w.wallImg;
+      im.dataset.wallCropped = "1";
     } else {
       if(w.photoFit) im.dataset.rectify=w.photoFit;
       if(w.hd) im.dataset.hd="1";
-      if(w.img) im.src=w.img;
       if(w.pos) im.style.objectPosition=w.pos;
     }
+    if (progressive) im.fetchPriority = "high";
+    setPaintingSource(im, (wallMode && w.wallImg) || w.img, progressive && $("#scale").open);
     face.appendChild(im);
+    if (progressive) {
+      showArtPreview(im);
+      afterSelection(im);
+    }
     return art;
   }
   // woman silhouettes for the scale view: [mask image, width / height]; each is 170 cm tall
@@ -6627,20 +6697,73 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var center = Math.min(modes.offsetTop / 2, Math.max(view.clientHeight * .38, $(".wall-art", view).offsetHeight / 2 + 8));
     view.scrollTop = view.scrollHeight * WALL.y / 100 - center;
   });
+  // Keep one visible background until the next preview or full photo is ready.
+  // Only the selected full photo has the .photo class used for JPEG export.
+  function roomBackground(old, src, name) {
+    var last = old && $(".photo",old);
+    if (last && last.getAttribute("src") === src && (!last.complete || last.naturalWidth)) return old;
+    var layer = h("div","room-background"), photo = h("img","photo");
+    photo.alt = "Интерьер: " + name.toLowerCase();
+    photo.draggable = false;
+    photo.fetchPriority = "high";
+    photo.src = src;
+    layer.appendChild(photo);
+    var quick = showArtPreview(photo);
+    if (old) {
+      var visible = $$(".photo,.room-preview,.previous-room",old).find(function (im) { return im.complete && im.naturalWidth; });
+      if (last && !last.complete) last.removeAttribute("src");
+      if (visible && !photo.complete && !(quick && quick.complete && quick.naturalWidth)) {
+        var cover = visible.cloneNode(false);
+        cover.className = "previous-room";
+        cover.style.opacity = "";
+        cover.setAttribute("aria-hidden","true");
+        layer.appendChild(cover);
+        var fading = false;
+        function ready() {
+          if (!fading && layer.isConnected) { fading = true; fadeLayer(cover); }
+        }
+        [quick,photo].forEach(function (im) {
+          if (im) im.addEventListener("load", function () {
+            if (im.decode) im.decode().then(ready,function () { if (im.naturalWidth) ready(); });
+            else ready();
+          },{once:true});
+        });
+      }
+    }
+    return layer;
+  }
+  var roomWarmup;
   function drawScale() {
     wallViewport.disconnect();
     $("#scale").classList.toggle("only-upload", (TRY || mobileArtwork()) && MODE === "wall" && !WALL.src);
     var w = S.works[cur], d = dims(w), room = $("#room");
     $$(".mode[data-mode]").forEach(function (b) { b.classList.toggle("on", b.dataset.mode === MODE); b.setAttribute("aria-pressed", b.dataset.mode === MODE); });
     var modeBar = $(".modes", room);
+    clearTimeout(roomWarmup);
+    var oldBackground = $(".room-background",room), oldArt = $(".art",room);
+    var sameWork = MODE === "room" && oldArt && oldArt.dataset.work === String(cur);
+    if (oldArt && !sameWork) stopOriginal($("img",oldArt));
     room.textContent = "";
     if (modeBar) room.appendChild(modeBar);
     room.classList.toggle("own", MODE === "wall"); room.classList.remove("dark");
     room.style.aspectRatio = ""; room.style.removeProperty("--wall-ratio");
     var wallReady = MODE === "wall" && !!WALL.src;
+    // A settled selection warms small copies, never entire sets of originals.
     if (wallReady || MODE === "room") {
-      warmPainting(S.works[nextWork(cur,1)], wallReady);
-      warmPainting(S.works[nextWork(cur,-1)], wallReady);
+      roomWarmup = setTimeout(function () {
+        if (!scaleDialog.open) return;
+        [-1,1].forEach(function (dir) {
+          var other = S.works[nextWork(cur,dir)];
+          if (other !== w) warmPreview((wallReady && other.wallImg) || other.img);
+        });
+        if (MODE !== "room" || !IN || !IN.variants) return;
+        IN.variants.forEach(function (variant,k) {
+          if (k !== ROOMI && available.includes(k)) warmPreview(variant.img);
+        });
+        ALL.forEach(function (it,k) {
+          if (k !== INTI && it.variants && choices[k].includes(ROOMI)) warmPreview(it.variants[ROOMI].img);
+        });
+      }, 400);
     }
     var scaleDialog = $("#scale");
     if (!scaleDialog.open || scaleDialog.classList.contains("interior") !== (MODE === "room") ||
@@ -6719,12 +6842,19 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     }
     room.style.aspectRatio = PW + " / " + PH;
     room.style.setProperty("--wall-ratio", PW / PH);
-    // room photos are separate files, fetched only now; the other colours of this interior are prefetched quietly
-    if (IN.variants && !IN.warm) { IN.warm = true; setTimeout(function () { IN.variants.forEach(function (vv) { var pi = new Image(); pi.src = vv.img; }); }, 400); }
-    var ph = h("img", "photo"); ph.src = SRC; ph.alt = "Интерьер: " + IN.name.toLowerCase(); ph.draggable = false; room.appendChild(ph);
+    var backdrop = roomBackground(oldBackground, SRC, IN.name);
+    room.appendChild(backdrop);
     var wpx = d.W * PX, hpx = d.H * PX, top = Math.max(8, BOTTOM - hpx);
-    room.appendChild(artBox(w, d, "left:" + ((CX - wpx / 2) / PW * 100) + "%;width:" + (wpx / PW * 100) + "%;top:" + (top / PH * 100) + "%;height:" + (hpx / PH * 100) + "%;"));
-    countTry(w, "В интерьере", $(".art",room), ph);
+    var placement = "left:" + ((CX - wpx / 2) / PW * 100) + "%;width:" + (wpx / PW * 100) + "%;top:" + (top / PH * 100) + "%;height:" + (hpx / PH * 100) + "%;";
+    var painting = sameWork ? oldArt : artBox(w, d, placement, false, true);
+    if (sameWork) {
+      painting.style.cssText = placement;
+      painting.style.borderRadius = frameOf(w, true).radius;
+      afterSelection($("img",painting));
+    }
+    painting.dataset.work = cur;
+    room.appendChild(painting);
+    countTry(w, "В интерьере", painting, $(".photo",backdrop));
     // arrows on either side of the painting switch to the previous / next painting right here
     if (workCount() > 1) {
       var midY = (top + hpx / 2) / PH * 100;
@@ -6899,6 +7029,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       if (!$("#scale").open || !art.isConnected || previewKey(scene) !== key)
         throw new DOMException("Scene changed", "AbortError");
     }
+    loadOriginal(img); // An immediate download bypasses the swipe delay.
     await Promise.all([bg, img].map(function (im) { return im.decode ? im.decode() : Promise.resolve(); }));
     checkSelection();
     if (!bg.naturalWidth || !img.naturalWidth || !art.offsetWidth || !scene.clientWidth) throw Error("Image not ready");
@@ -7023,7 +7154,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     });
     wallViewport.observe(view);
     var bg = h("img", "wallimg"); bg.dataset.pinNopin = "true"; bg.src = WALL.src; bg.alt = "Ваша стена"; bg.draggable = false; scene.appendChild(bg);
-    var art = artBox(w, d, "left:" + WALL.x + "%;top:" + WALL.y + "%;width:" + WALL.size + "%;aspect-ratio:" + d.W + " / " + d.H + ";", true);
+    var art = artBox(w, d, "left:" + WALL.x + "%;top:" + WALL.y + "%;width:" + WALL.size + "%;aspect-ratio:" + d.W + " / " + d.H + ";", true, true);
     art.tabIndex = 0; art.setAttribute("role", "slider"); art.setAttribute("aria-label", "Положение картины, двигайте стрелками");
     scene.appendChild(art);
     countTry(w, WALL.fromCamera ? "Камера" : "Фото стены", art, bg);
