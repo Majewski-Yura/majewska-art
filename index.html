@@ -2006,6 +2006,11 @@ html:has(#favorites[open]){overflow:hidden}
     </div>
   </div>
 </dialog>
+<dialog id="sc-full" aria-label="Примерка на весь экран">
+  <button type="button" aria-label="Вернуться к настройкам примерки" autofocus>
+    <span class="room" aria-hidden="true" inert></span>
+  </button>
+</dialog>
 <dialog id="camera-preview" aria-label="Примерка через камеру">
   <div id="cam-stage" class="room own" tabindex="0" aria-label="Положение картины. Перетащите её или двигайте стрелками.">
     <video muted autoplay playsinline webkit-playsinline disablepictureinpicture aria-hidden="true"></video>
@@ -2694,6 +2699,27 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 }
 @media(min-width:568px) and (max-width:620px) and (max-height:540px) {
   #scale .sc-bar :is(.x,.art-tool) {width:36px}
+}
+</style>
+<style id="scene-viewer">
+#scale:is(.interior,.wall-ready) #room {cursor:zoom-in}
+#room :is(.room-background,.wallimg):focus-visible {outline:2px solid var(--gold);outline-offset:-3px}
+#sc-full,#sc-full button {
+  position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;
+  width:100%;height:100%;height:100dvh;max-width:none;max-height:none;
+  overflow:hidden;background:#12110f;overscroll-behavior:contain;
+}
+#sc-full::backdrop {background:#12110f}
+#sc-full button {
+  cursor:zoom-out;outline:none;touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+#sc-full .room {
+  position:absolute;top:50%;left:50%;transform-origin:0 0;max-width:none;
+  pointer-events:none;border-radius:0;margin:0;
+}
+@media(prefers-reduced-motion:no-preference) {
+  #sc-full[open] .room {animation:avFade .18s ease-out}
 }
 </style>
 <style id="camera-style">
@@ -3867,7 +3893,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     viewingArt = false;
     landingArt = -1;
     document.title = sharedIndices ? selectionTitle() : S.siteTitle;
-    ["#share-options", "#wall-measure", "#camera-preview"].forEach(function (id) {
+    ["#sc-full", "#share-options", "#wall-measure", "#camera-preview"].forEach(function (id) {
       var overlay = $(id);
       if (overlay.open) overlay.close();
     });
@@ -5156,8 +5182,143 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     motionSetup();
   }
 
+  // Keep the controls, wall scroll position and original scene intact behind the viewer.
+  function setupFullPreview(dlg) {
+    var room = $("#room",dlg), viewer = $("#sc-full"), stage = $("button",viewer);
+    var frame = $(".room",stage), width, height, zoom, x, y, projection;
+    var points = new Map(), moved, start, tap;
+    function paint() {
+      if (!viewer.open) return;
+      var w = stage.clientWidth, h = stage.clientHeight, scale = Math.min(w/width,h/height)*zoom;
+      var mx = Math.max(0,(width*scale-w)/2), my = Math.max(0,(height*scale-h)/2);
+      x = Math.max(-mx,Math.min(mx,x));
+      y = Math.max(-my,Math.min(my,y));
+      // Size the layers at their displayed resolution. Scaling the small composited
+      // preview instead can leave a blurry painting in Safari after rotating.
+      frame.style.width = width*scale+"px";
+      frame.style.height = height*scale+"px";
+      frame.style.transform = "translate(-50%,-50%) translate("+x+"px,"+y+"px)";
+      if (projection !== "none") {
+        // The projection uses pixels in the editor's coordinate system.
+        $(".art",frame).style.transform = "scale("+scale+") "+projection+" scale("+(1/scale)+")";
+      }
+    }
+    var resize = new ResizeObserver(paint);
+    function open() {
+      var scene = $(".wall-scene",room) || room;
+      var art = $(".art",scene), bg = $(".wallimg,.room-background",scene);
+      if (!dlg.open || viewer.open || !art || !bg) return;
+      // Reuse the same image sources without re-encoding the visitor's photo.
+      loadOriginal($("img",art));
+      var bounds = scene.getBoundingClientRect();
+      width = bounds.width; height = bounds.height;
+      projection = getComputedStyle(art).transform;
+      frame.classList.toggle("own",scene !== room);
+      frame.replaceChildren(bg.cloneNode(true),art.cloneNode(true));
+      $$(".av-preview,.previous-room",frame).forEach(function (el) { el.remove(); });
+      $$("img.photo,.art img",frame).forEach(function (img) {
+        img.style.opacity = "";
+        showArtPreview(img);
+      });
+      x = y = 0; zoom = 1; moved = true;
+      viewer.showModal();
+      paint();
+      resize.observe(stage);
+      // The viewport-sized dialog also works in iPhone browsers and embedded webviews.
+      if (document.fullscreenEnabled && !document.fullscreenElement && stage.requestFullscreen) {
+        stage.requestFullscreen({navigationUI:"hide"}).catch(function () {});
+      }
+    }
+    function exitNative() {
+      if (document.fullscreenElement === stage) document.exitFullscreen().catch(function () {});
+    }
+    stage.addEventListener("fullscreenchange",function () {
+      if (!viewer.open) exitNative();
+      else if (document.fullscreenElement !== stage) viewer.close();
+    });
+    viewer.addEventListener("close",function () {
+      if (viewer.open) return;
+      exitNative();
+      resize.disconnect();
+      points.clear();
+      start = tap = null;
+      frame.replaceChildren();
+    });
+    dlg.addEventListener("close",function () { if (viewer.open) viewer.close(); });
+
+    // A drag, scroll, light adjustment or arrow press is never a request to enlarge.
+    room.addEventListener("pointerdown",function (e) {
+      tap = e.isPrimary && e.button===0 && !e.target.closest("button,.lamp,.upload") ? e : null;
+    });
+    room.addEventListener("pointermove",function (e) {
+      if (tap && Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>5) tap = null;
+    });
+    room.addEventListener("pointercancel",function () { tap = null; });
+    room.addEventListener("pointerup",function (e) {
+      // WebKit omits click after the draggable painting captured the touch.
+      if (tap && tap.pointerId===e.pointerId && e.target.closest(".wall-art")) {
+        tap = null;
+        open();
+      }
+    });
+    room.addEventListener("click",function (e) {
+      if ((tap || !e.detail) && !e.target.closest("button,.lamp,.upload,.share-error")) open();
+      tap = null;
+    });
+    room.addEventListener("keydown",function (e) {
+      if (e.target.matches(".room-background,.wallimg") && (e.key==="Enter" || e.key===" ")) {
+        e.preventDefault();
+        open();
+      }
+    });
+
+    // Pinch around the midpoint, then pan within the image without moving the painting.
+    stage.onpointerdown = function (e) {
+      moved = points.size > 0;
+      start = e;
+      points.set(e.pointerId,e);
+      stage.setPointerCapture(e.pointerId);
+    };
+    stage.onpointermove = function (e) {
+      var old = points.get(e.pointerId);
+      if (!old) return;
+      if (Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)>5) moved = true;
+      points.set(e.pointerId,e);
+      var dx = e.clientX-old.clientX, dy = e.clientY-old.clientY;
+      if (points.size===2) {
+        var other = Array.from(points.values()).find(function (p) { return p.pointerId !== e.pointerId; });
+        var distance = Math.hypot(old.clientX-other.clientX,old.clientY-other.clientY);
+        if (!distance) return;
+        var next = Math.max(1,Math.min(5,zoom*Math.hypot(e.clientX-other.clientX,e.clientY-other.clientY)/distance));
+        x += dx/2 + (1-next/zoom)*((old.clientX+other.clientX-stage.clientWidth)/2-x);
+        y += dy/2 + (1-next/zoom)*((old.clientY+other.clientY-stage.clientHeight)/2-y);
+        zoom = next;
+      } else if (points.size===1 && zoom>1) {
+        x += dx; y += dy;
+      } else return;
+      paint();
+    };
+    stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = function (e) {
+      points.delete(e.pointerId);
+    };
+    // Mobile browsers can suppress the next click immediately after a pinch.
+    stage.addEventListener("touchend",function (e) {
+      e.preventDefault();
+      if (!e.touches.length && !moved) viewer.close();
+    },{passive:false});
+    stage.onclick = function (e) { if (!e.detail || !moved) viewer.close(); };
+  }
+
+  function fullPreviewTrigger(el) {
+    el.tabIndex = 0;
+    el.setAttribute("role","button");
+    el.setAttribute("aria-haspopup","dialog");
+    el.setAttribute("aria-label","Открыть примерку на весь экран");
+  }
+
   function setupScaleDialog() {
     var dlg = $("#scale", root);
+    setupFullPreview(dlg);
     function closeScale() {
       if (!dlg.open || dlg.classList.contains("is-closing")) return;
       ensureCatalogue();
@@ -6765,6 +6926,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var last = old && $(".photo",old);
     if (last && last.getAttribute("src") === src && (!last.complete || last.naturalWidth)) return old;
     var layer = h("div","room-background"), photo = h("img","photo");
+    fullPreviewTrigger(layer);
     photo.alt = "Интерьер: " + name.toLowerCase();
     photo.draggable = false;
     photo.fetchPriority = "high";
@@ -7216,6 +7378,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     });
     wallViewport.observe(view);
     var bg = h("img", "wallimg"); bg.dataset.pinNopin = "true"; bg.src = WALL.src; bg.alt = "Ваша стена"; bg.draggable = false; scene.appendChild(bg);
+    fullPreviewTrigger(bg);
     var art = artBox(w, d, "left:" + WALL.x + "%;top:" + WALL.y + "%;width:" + WALL.size + "%;aspect-ratio:" + d.W + " / " + d.H + ";", true, true);
     art.tabIndex = 0; art.setAttribute("role", "slider"); art.setAttribute("aria-label", "Положение картины, двигайте стрелками");
     scene.appendChild(art);
@@ -7264,6 +7427,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     });
     art.addEventListener("pointermove", function (e) {
       if (!drag) return;
+      if (!drag.moved && Math.hypot(e.clientX-drag.px,e.clientY-drag.py)<=5) return;
+      drag.moved = true;
       if (WALL.plane) {
         var pos=cursorOnWall(e);
         if (pos && drag.start && drag.center) moveArt({x:drag.center.x+pos.x-drag.start.x,y:drag.center.y+pos.y-drag.start.y});

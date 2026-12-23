@@ -23,6 +23,7 @@
 !scripts/check-wall-plane.cjs
 !scripts/check-camera.cjs
 !scripts/check-wall-options.cjs
+!scripts/check-full-preview.cjs
 !scripts/check-scroll-lines.cjs
 !scripts/check-favorites.cjs
 !scripts/check-gallery.cjs

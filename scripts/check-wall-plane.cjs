@@ -37,8 +37,8 @@ const path = require('node:path');
     const scene = await p.locator('.wall-scene').boundingBox();
     // Independently invert the test trapezoid. Check actual CSS, including
     // perspective division, against all four catalog corners in centimetres.
-    async function check(w,h) {
-      const corners = await p.locator('.wall-art').evaluate(el => {
+    async function check(w,h,root='#room') {
+      const corners = await p.locator(root+' .wall-art').evaluate(el => {
         const rect = el.parentElement.getBoundingClientRect();
         const style = getComputedStyle(el);
         const mat = new DOMMatrix(style.transform);
@@ -63,7 +63,15 @@ const path = require('node:path');
     await p.mouse.down();
     await p.mouse.move(scene.x+.73*scene.width, scene.y+.38*scene.height, {steps: 6});
     await p.mouse.up();
-    assert((await check(70,70)).width < initial.width*.9, 'far end must look smaller');
+    const moved = await check(70,70);
+    assert(moved.width < initial.width*.9, 'far end must look smaller');
+    await tap('#room .wall-art');
+    const full = await check(70,70,'#sc-full');
+    assert(Math.abs(full.width-moved.width)<.001 && Math.abs(full.mid.x-moved.mid.x)<.001 &&
+      Math.abs(full.mid.y-moved.mid.y)<.001, 'projection changed in full screen');
+    await tap('#sc-full button');
+    await p.locator('#sc-full').waitFor({state:'hidden'});
+    assert.deepEqual(await check(70,70),moved);
     await tap('#room .sw-next');
     await check(80,60);
     await tap('#sc-plane');
