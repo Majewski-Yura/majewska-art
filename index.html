@@ -436,10 +436,17 @@ nav a:hover { color: var(--ink); }
 html:has(#try-player[open]) { overflow:hidden }
 /* Keep the shortcut outside the catalogue and any open viewer. */
 #try-shortcut {
+  --shortcut-bg:#fffaf2;--shortcut-hover:#795827;
   position:fixed;z-index:25;right:calc(24px + env(safe-area-inset-right,0px));
   bottom:calc(24px + env(safe-area-inset-bottom,0px) + var(--lift,0px));
   display:flex;align-items:center;border:1px solid #d6b47c85;border-radius:48px;
-  background:#2b2622;color:#fffaf2;box-shadow:0 4px 20px #28170726;
+  background:var(--shortcut-bg);color:#2b2622;box-shadow:0 4px 20px #28170726;
+}
+:root[data-theme="dark"] #try-shortcut {
+  --shortcut-bg:#2b2622;--shortcut-hover:#edce98;color:#fffaf2;
+}
+@media(prefers-reduced-motion:no-preference) {
+  #try-shortcut,#try-quick svg {transition:background-color var(--theme-duration) var(--theme-easing),color var(--theme-duration) var(--theme-easing)}
 }
 #try-shortcut button {
   display:flex;align-items:center;justify-content:center;border:0;background:transparent;
@@ -453,10 +460,10 @@ html:has(#try-player[open]) { overflow:hidden }
 }
 #try-quick svg {display:none}
 #try-dismiss {position:relative;width:44px;height:44px;padding:0 4px 0 0}
-#try-dismiss::before {content:"";position:absolute;left:0;height:22px;border-left:1px solid #fffaf23b}
+#try-dismiss::before {content:"";position:absolute;left:0;height:22px;border-left:1px solid currentColor;opacity:.23}
 #try-dismiss svg {width:18px;height:18px}
 @media(hover:hover) {
-  #try-shortcut button:hover {color:#edce98}
+  #try-shortcut button:hover {color:var(--shortcut-hover)}
 }
 @media(max-width:1220px) {
   #try-shortcut {--lift:var(--notice-space,0px)}
@@ -466,20 +473,11 @@ html:has(#try-player[open]) { overflow:hidden }
     right:calc(20px + env(safe-area-inset-right,0px));
     bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--lift,0px));
   }
-  #try-quick {padding:2px}
-  #try-quick video {width:44px;height:44px}
+  #try-quick {gap:8px;padding:3px 15px 3px 3px;font-size:12px}
+  #try-quick video {width:40px;height:40px}
   #try-quick svg {
     display:block;position:absolute;bottom:-2px;left:-2px;width:22px;height:22px;
-    background:#2b2622;color:#fffaf2;border-radius:50%;padding:4px;
-  }
-  #try-quick span {
-    position:absolute;right:calc(100% + 9px);white-space:nowrap;background:#2b2622;
-    padding:7px 13px;border-radius:16px;font-size:12px;box-shadow:0 2px 12px #28170720;
-    opacity:0;visibility:hidden;pointer-events:none;
-  }
-  #try-quick:is(.show-label,:focus-visible) span {opacity:1;visibility:visible;pointer-events:auto}
-  @media(prefers-reduced-motion:no-preference) {
-    #try-quick span {transition:opacity .25s,visibility .25s}
+    background:var(--shortcut-bg);border-radius:50%;padding:4px;
   }
   #try-dismiss {position:absolute;right:-18px;top:-18px;width:36px;height:36px;padding:0}
   #try-dismiss::before {display:none}
@@ -1341,6 +1339,12 @@ header.top .brand{font-family:"Great Vibes","Brand fallback","Segoe Script",curs
     top:0;padding:calc(env(safe-area-inset-top,0px) + 5px) 0 5px;
     --tool-width:clamp(32px,calc((100vw - 146px) / 6),44px);
   }
+  @media(prefers-reduced-motion:no-preference) {
+    header.top {transition:transform .24s ease-out}
+  }
+  /* Move the fading edge with the controls. Keep the open menu fixed to the viewport. */
+  header.top.is-away {transform:translateY(calc(-100% - 38px));pointer-events:none}
+  header.top:has(:focus-visible,.mnav:not([hidden])) {transform:none;transition:none;pointer-events:auto}
   header.top .wrap{
     gap:0;padding-left:max(4vw,env(safe-area-inset-left,0px));
     padding-right:max(8px,env(safe-area-inset-right,0px));
@@ -2013,7 +2017,7 @@ html:has(#favorites[open]){overflow:hidden}
     <div class="sc-bar">
       <button class="x" id="sc-close" aria-label="Закрыть">×</button>
       <div class="modes" role="group" aria-label="Где примерить">
-        <button type="button" class="mode" data-mode="room">Интерьер</button>
+        <button type="button" class="mode" data-mode="room">Примеры</button>
         <button type="button" class="mode" data-mode="wall">Своя стена</button>
       </div>
       <div id="sc-tools"></div>
@@ -2780,7 +2784,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 }
 </style>
 <style id="scene-viewer">
-#scale:is(.interior,.wall-ready) #room {cursor:zoom-in}
+#scale:is(.interior,.wall-ready) #room {cursor:zoom-in;touch-action:pan-y pinch-zoom}
+#room .wall-scroll {touch-action:pan-y pinch-zoom}
 #room :is(.room-background,.wallimg):focus-visible {outline:2px solid var(--gold);outline-offset:-3px}
 #sc-full,#sc-full button {
   position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;
@@ -4804,20 +4809,15 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     try { state = sessionStorage.getItem(key); } catch (e) {}
     if (state === "hidden" || editing) return function () {};
     var bar = button.parentElement, clip = $("video",button), notice = $("#stats-notice");
-    var size, visibility, hint, visible = false;
-    function remember(value) {
-      state = value;
-      try { sessionStorage.setItem(key,value); } catch (e) {}
-    }
+    var size, visibility, visible = false;
     function release() {
-      clearTimeout(hint);
       if (size) size.disconnect();
       if (visibility) visibility.disconnect();
       document.removeEventListener("visibilitychange",play);
       clip.pause();
     }
     $("#try-dismiss").onclick = function () {
-      remember("hidden");
+      try { sessionStorage.setItem(key,"hidden"); } catch (e) {}
       bar.hidden = true;
       release();
     };
@@ -4832,11 +4832,6 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     }
     function play() {
       if (!visible || document.hidden || bar.hidden) { clip.pause(); return; }
-      if (!state && matchMedia("(max-width:760px),(max-height:540px)").matches) {
-        remember("seen");
-        button.classList.add("show-label");
-        hint = setTimeout(function () { button.classList.remove("show-label"); }, 3000);
-      }
       if (!clip.poster) clip.poster = clip.dataset.poster;
       if (reduce || (navigator.connection && navigator.connection.saveData)) return;
       if (!clip.src) clip.src = clip.dataset.video;
@@ -4985,6 +4980,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     };
 
     var bg = $(".burger", root), mn = $("#mnav", root);
+    M.header = $("header.top",root);
+    M.headerY = window.scrollY;
     function menu(open) {
       bg.setAttribute("aria-expanded", open); bg.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
       mn.hidden = !open; document.documentElement.style.overflow = open ? "hidden" : "";
@@ -5327,7 +5324,13 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   function setupFullPreview(dlg) {
     var room = $("#room",dlg), viewer = $("#sc-full"), stage = $("button",viewer);
     var frame = $(".room",stage), width, height, zoom, x, y, projection;
-    var points = new Map(), moved, start, tap, swipe;
+    var points = new Map(), moved, start, tap, swipe, roomSwipe;
+    function swipeDirection(from,to,area) {
+      var dx = to.clientX-from.clientX, dy = to.clientY-from.clientY;
+      var threshold = to.timeStamp-from.timeStamp < 250 ? 24 : Math.min(64,area.clientWidth*.12);
+      if (Math.abs(dx)<threshold || Math.abs(dx)<=Math.abs(dy)*1.4) return 0;
+      return dx<0 ? 1 : -1;
+    }
     function paint() {
       if (!viewer.open) return;
       var w = stage.clientWidth, h = stage.clientHeight, scale = Math.min(w/width,h/height)*zoom;
@@ -5365,19 +5368,23 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         previous.replaceWith(next);
       } else frame.appendChild(next);
       paint();
+      animatePainting(next,dir);
+    }
+    function animatePainting(next,dir) {
       if (dir && !reduce && next.animate) {
         next.animate([{opacity:.15,translate:(dir*14)+"px 0"},{opacity:1,translate:"0 0"}],
           {duration:230,easing:"ease-out"});
       }
     }
     function step(dir) {
-      if (!viewer.open || workCount()<2) return;
+      if (!dir || !dlg.open || workCount()<2) return;
       // Let the editor update the URL, price, order link, comparison and wall scale.
       // Keep the fullscreen background mounted while the new painting loads.
       var before = cur;
-      stepScale(dir);
+      stepScale(dir,true);
       var art = $(".art",room);
       if (!art || cur === before) return;
+      if (!viewer.open) return animatePainting(art,dir);
       function ready() {
         if (!art || !viewer.open || !room.contains(art)) return;
         showPainting(art,dir);
@@ -5404,19 +5411,23 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         stage.requestFullscreen({navigationUI:"hide"}).catch(function () {});
       }
     }
+    var nativeActive = false;
     function exitNative() {
+      nativeActive = false;
       if (document.fullscreenElement === stage) document.exitFullscreen().catch(function () {});
     }
     stage.addEventListener("fullscreenchange",function () {
+      // An exit from the last view can arrive after the next tap.
       if (!viewer.open) exitNative();
-      else if (document.fullscreenElement !== stage) viewer.close();
+      else if (document.fullscreenElement === stage) nativeActive = true;
+      else if (nativeActive) viewer.close();
     });
     viewer.addEventListener("close",function () {
       if (viewer.open) return;
       exitNative();
       resize.disconnect();
       points.clear();
-      start = tap = swipe = null;
+      start = tap = swipe = roomSwipe = null;
       stopOriginal($(".art img",frame));
       frame.replaceChildren();
     });
@@ -5424,22 +5435,32 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 
     // A drag, scroll, light adjustment or arrow press is never a request to enlarge.
     room.addEventListener("pointerdown",function (e) {
-      tap = e.isPrimary && e.button===0 && !e.target.closest("button,.lamp,.upload") ? e : null;
+      tap = e.isPrimary && e.button===0 && !e.target.closest("button,.lamp,.upload,.share-error,.only-upload") ? e : null;
+      // On a personal wall the canvas itself remains draggable. Swipe the surrounding photo.
+      roomSwipe = tap && !e.target.closest(".wall-art") ? e : null;
+      if (roomSwipe) room.setPointerCapture(e.pointerId);
     });
     room.addEventListener("pointermove",function (e) {
       if (tap && Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>5) tap = null;
     });
-    room.addEventListener("pointercancel",function () { tap = null; });
+    room.addEventListener("pointercancel",function () { tap = roomSwipe = null; });
     room.addEventListener("pointerup",function (e) {
-      // WebKit omits click after the draggable painting captured the touch.
-      if (tap && tap.pointerId===e.pointerId && e.target.closest(".wall-art")) {
-        tap = null;
-        open();
+      if (roomSwipe && roomSwipe.pointerId===e.pointerId) {
+        var dir = swipeDirection(roomSwipe,e,room);
+        roomSwipe = null;
+        if (dir) {
+          tap = null;
+          step(dir);
+          return;
+        }
       }
+      // A browser may suppress click after a fast swipe or pointer capture.
+      var singleTap = tap && tap.pointerId===e.pointerId && Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)<=5;
+      tap = null;
+      if (singleTap) open();
     });
     room.addEventListener("click",function (e) {
-      if ((tap || !e.detail) && !e.target.closest("button,.lamp,.upload,.share-error")) open();
-      tap = null;
+      if (!e.detail && !e.target.closest("button,.lamp,.upload,.share-error")) open();
     });
     room.addEventListener("keydown",function (e) {
       if (e.target.matches(".room-background,.wallimg") && (e.key==="Enter" || e.key===" ")) {
@@ -5479,11 +5500,10 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     };
     stage.onpointerup = function (e) {
       if (!points.delete(e.pointerId) || !swipe) return;
-      var dx = e.clientX-swipe.clientX, dy = e.clientY-swipe.clientY;
-      var threshold = e.timeStamp-swipe.timeStamp < 250 ? 24 : Math.min(64,stage.clientWidth*.12);
+      var dir = swipeDirection(swipe,e,stage);
+      if (Math.hypot(e.clientX-swipe.clientX,e.clientY-swipe.clientY)>5) moved = true;
       swipe = null;
-      if (Math.hypot(dx,dy)>5) moved = true;
-      if (Math.abs(dx)>=threshold && Math.abs(dx)>Math.abs(dy)*1.4) step(dx<0 ? 1 : -1);
+      step(dir);
     };
     stage.onpointercancel = stage.onlostpointercapture = function (e) {
       if (points.delete(e.pointerId)) { swipe = null; moved = true; }
@@ -5496,7 +5516,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     };
     // Mobile browsers can suppress the next click immediately after a pinch.
     stage.addEventListener("touchend",function (e) {
-      e.preventDefault();
+      if (e.cancelable) e.preventDefault();
       if (!e.touches.length && !moved) viewer.close();
     },{passive:false});
     stage.onclick = function (e) { if (!e.detail || !moved) viewer.close(); };
@@ -6096,10 +6116,10 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     }
     return j;
   }
-  function stepScale(dir) {
+  function stepScale(dir, fixedRoom) {
     if (workCount()<2) return;
     var i = nextWork(cur,dir);
-    if (MODE === "room" && $("#sc-full").open) {
+    if (MODE === "room" && fixedRoom) {
       // A future oversize canvas must not silently change the room or colour.
       var interior = allInteriors()[INTI];
       while (i !== cur && !fitsWall(interior,ROOMI,dims(S.works[i]))) i = nextWork(i,dir);
@@ -7735,10 +7755,28 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       M.driftFrame = requestAnimationFrame(easeLines);
     }
   }
+  function updateHeader(sy,height) {
+    var header = M.header;
+    if (!header || editing) return;
+    if (window.innerWidth > 900) {
+      header.classList.remove("is-away");
+      M.headerY = sy;
+      return;
+    }
+    // Ignore elastic overscroll and measure from the last change of direction,
+    // so even a slow swipe works without reacting to a few pixels of jitter.
+    var y = Math.max(0, Math.min(sy,document.documentElement.scrollHeight-height));
+    var away = header.classList.contains("is-away");
+    if (y <= 12 || y < M.headerY - 10) away = false;
+    else if (y > M.headerY + 20) away = true;
+    M.headerY = away ? Math.max(y,M.headerY) : Math.min(y,M.headerY);
+    header.classList.toggle("is-away",away);
+  }
   var ticking = false;
   function frame(now) {
     ticking = false;
     var sy = window.scrollY, VH = window.innerHeight || 800;
+    updateHeader(sy,VH);
     updateLineScroll(VH, now);
     if (!M.on) return;
     if (M.heroText) M.heroText.style.transform = "translateY(" + (sy * -.18) + "px)";

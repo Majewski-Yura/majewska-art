@@ -49,6 +49,17 @@ const ios=process.env.WEBKIT==='1';
       assert(motion.opposed && motion.tilted);
       assert.deepEqual(motion.rings,['tryRipple','tryRipple']);
       await p.waitForFunction(()=>document.querySelector('#try-video').currentTime>.08);
+      const checkHeader=shown=>p.waitForFunction(visible=>{
+        const box=document.querySelector('header.top').getBoundingClientRect();
+        return visible ? Math.abs(box.top)<1 : box.bottom<=0;
+      },shown);
+      await checkHeader(!mobile);
+      if (mobile) {
+        await p.evaluate(()=>window.scrollBy(0,-60));
+        await checkHeader(true);
+        await center('#try');
+        await checkHeader(false);
+      }
       const section=await q('#try').boundingBox();
       const phone=await q('.try-phone').boundingBox();
       const copy=await q('.try-copy').boundingBox();
@@ -75,10 +86,9 @@ const ios=process.env.WEBKIT==='1';
       await press('#try-play');
       await p.waitForFunction(()=>!document.querySelector('#try-video').paused);
       assert.deepEqual(await shortcut.boundingBox(),corner);
-      if (mobile) {
-        assert(corner.width<=50 && corner.height<=50);
-        await q('#try-quick span').waitFor({state:'hidden'});
-      }
+      if (mobile) assert(corner.width<=170 && corner.height<=50);
+      assert(await q('#try-quick span').isVisible());
+      assert.equal((await q('#try-quick span').innerText()).replace(/\s+/g,' '),'Примерить на своей стене');
       await press('#try-quick');
       await q('#scale.only-upload[open] .upload .cam-open').waitFor();
       assert(await shortcut.isHidden());
@@ -91,6 +101,7 @@ const ios=process.env.WEBKIT==='1';
       assert(await q('#try-quick video').evaluate(v=>v.paused));
       await press('#try-start');
       await q('#scale.only-upload[open]').waitFor();
+      assert.equal(await q('#scale [data-mode=room]').textContent(),'Примеры');
       assert.equal(await q('#scale [data-mode=wall]').getAttribute('aria-pressed'),'true');
       assert(await q('#room .upload .cam-open').isVisible());
       assert(await q('#room .upload .link').isVisible());

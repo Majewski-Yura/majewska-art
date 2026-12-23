@@ -21,8 +21,7 @@ const ios=process.env.WEBKIT==='1';
       const touch=(type,xy)=>session.send('Input.dispatchTouchEvent',{
         type,touchPoints:xy.map(([x,y],id)=>({x,y,id}))
       });
-      const swipe=async(dx,dy=0)=>{
-        const x=width/2,y=height/2;
+      const swipe=async(dx,dy=0,x=width/2,y=height/2)=>{
         if (session) {
           await touch('touchStart',[[x,y]]);
           await touch('touchMove',[[x+dx,y+dy]]);
@@ -64,6 +63,21 @@ const ios=process.env.WEBKIT==='1';
         }));
       };
       const nextUrl=new URL('?art=shepot-listev',url).href;
+      const editorRoundTrip=async()=>{
+        const room=await el('#room').boundingBox(),x=room.x+room.width/2,y=room.y+room.height*.82;
+        const src=()=>el('#room .photo,#room .wallimg').getAttribute('src');
+        const initial=await src();
+        const art=await el('#room .art').boundingBox();
+        if (await el('#room .wallimg').count()) await swipe(-125,0,x,y);
+        else await swipe(-125,0,art.x+art.width/2,art.y+art.height/2);
+        await closed(nextUrl);
+        assert.equal(await el('#sc-title').textContent(),'Шёпот листьев');
+        assert.equal(await src(),initial);
+        await swipe(125,0,x,y);
+        await closed();
+        assert.equal(await el('#sc-title').textContent(),'Золотой момент лебедя');
+        assert.equal(await src(),initial);
+      };
       const selected=async(next)=>{
         const title=next?'Шёпот листьев':'Золотой момент лебедя';
         await page.waitForFunction(name=>['#room','#sc-full[open]'].every(s=>{
@@ -90,6 +104,7 @@ const ios=process.env.WEBKIT==='1';
       const gap=(await el('#room').boundingBox()).x-(await el('#scale').boundingBox()).x;
       if (mobile) assert.equal(gap,0);
       else assert(gap>=16);
+      await editorRoundTrip();
       await tap('#room .art');
       await checkFrame();
       await swipe(12,110);
@@ -136,11 +151,13 @@ const ios=process.env.WEBKIT==='1';
       const r=await art.boundingBox(), x=r.x+r.width/2, y=r.y+r.height/2;
       await page.mouse.move(x,y);
       await page.mouse.down();
-      await page.mouse.move(x+30,y+24,{steps:5});
+      await page.mouse.move(x+60,y+12,{steps:5});
       await page.mouse.up();
       assert(await el('#sc-full').isHidden());
       const moved=await art.boundingBox();
       assert(moved.x>r.x+25);
+      await closed();
+      await editorRoundTrip();
       await tap('#room .art');
       await checkFrame();
       await roundTrip();
