@@ -2694,7 +2694,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 @media(max-width:760px),(hover:none) and (pointer:coarse){
   .scale .room .modes{
     bottom:8px;width:min(calc(100% - 12px),330px);gap:3px;padding:3px;
-    border:1px solid #fff;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;
+    border:1px solid #fff;background:rgba(25,24,22,.60);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;
   }
   .scale .room .modes .mode[data-mode],.scale .room .modes .mode[data-mode].on{
     min-height:38px;font-size:11px;padding:5px;border:1px solid transparent;-webkit-tap-highlight-color:transparent;
@@ -2851,6 +2851,15 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   padding:4px;gap:12px;
 }
 #scale.interior .info > * {flex-shrink:0}
+@media(max-width:760px),(hover:none) and (pointer:coarse) {
+  /* The local layer covers the scroll hint at the bottom, or whenever everything fits. */
+  #scale.interior .info {
+    background:
+      linear-gradient(to top,var(--bg) 50%,transparent) center bottom / 100% 28px no-repeat local,
+      radial-gradient(ellipse farthest-side at 50% 100%,color-mix(in srgb,var(--ink) 16%,transparent),transparent)
+        center bottom / 100% 14px no-repeat scroll;
+  }
+}
 @media(min-width:761px){
   #scale.interior .inner {grid-template-columns:minmax(0,2.2fr) minmax(288px,1fr);grid-template-rows:minmax(0,1fr)}
   #scale.interior .sc-preview {min-height:0;align-self:center}
@@ -3817,7 +3826,14 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     if ($("#art-viewer").open) $("#av-close").click();
   });
 
-  // The enlarged view follows the catalog order, with available works before the archive.
+  // Both viewers follow the two catalogue rows without changing the underlying indices.
+  function catalogueOrder() {
+    var available = [], archived = [];
+    S.works.forEach(function (w, index) {
+      (w.status === "archive" ? archived : available).push(index);
+    });
+    return available.concat(archived);
+  }
   function mobileArtwork() { return window.matchMedia("(max-width: 760px), (hover: none) and (pointer: coarse)").matches; }
   // Keep each fragment in the same colour, perspective and framing as the original.
   function detailCrop(work, focus) {
@@ -3938,11 +3954,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       closeViewer();
     };
     var frame, z = 1, x = 0, y = 0, bw = 0, bh = 0, pts = new Map(), observer;
-    var available = [], archived = [];
-    S.works.forEach(function (w, index) {
-      (w.status === "archive" ? archived : available).push(index);
-    });
-    var order = $("#favorites").open ? displayedFavorites() : available.concat(archived);
+    var order = $("#favorites").open ? displayedFavorites() : catalogueOrder();
     var swipe = null, slide = null, previous, caption = $(".av-caption",dlg);
     var gallery=$("#av-media"), media=[], selectedMedia=0, player=null;
     $(desktop ? ".av-actions" : ".av-head",dlg).prepend(caption);
@@ -5673,8 +5685,12 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   function workCount() {return comparison ? comparison.length : S.works.length;}
   function nextWork(j,dir) {
     if (comparison) return comparison[(comparison.indexOf(j)+dir+comparison.length)%comparison.length];
-    var n = S.works.length;
-    for (var k = 0; k < n; k++) { j = (j + dir + n) % n; if (num(S.works[j].w) && (shapeOf(S.works[j]) === "round" || num(S.works[j].h))) break; }
+    var order = catalogueOrder(), pos = order.indexOf(j);
+    for (var k = 0; k < order.length; k++) {
+      pos = (pos + dir + order.length) % order.length;
+      var d = dims(S.works[order[pos]]);
+      if (d.W && d.H) return order[pos];
+    }
     return j;
   }
   function stepScale(dir) {

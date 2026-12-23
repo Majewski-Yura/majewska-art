@@ -17,7 +17,13 @@ const ios=process.env.WEBKIT==='1';
     await p.locator('#room .photo').waitFor();
     const result=await p.evaluate(async()=>{
       const q=s=>document.querySelector(s);
-      const works=JSON.parse(q('#site-data').textContent).works;
+      const catalogue=JSON.parse(q('#site-data').textContent).works;
+      const works=catalogue.slice().sort((a,b)=>(a.status==='archive')-(b.status==='archive'));
+      // A direct link to the first available work must wrap to the last archive
+      // work and back, just like the enlarged view.
+      q('#room .sw-prev').click();
+      if(q('#sc-title').textContent!==works.at(-1).title) throw new Error('Previous work did not wrap');
+      q('#room .sw-next').click();
       const names=['Светлый беж','Шалфей','Терракота','Графит','Голубой','Пудровый'];
       const rooms=['Диван','Кресло','Спальня','Камин','Консоль','Обеденный стол'];
       const images=new Set();
@@ -34,7 +40,11 @@ const ios=process.env.WEBKIT==='1';
             const x=parseFloat(art.style.left), y=parseFloat(art.style.top);
             const width=parseFloat(art.style.width),height=parseFloat(art.style.height);
             const btns=Array.from(q('#sc-tones-row').children);
-            if(q('#sc-title').textContent!==w.title || btns.map(b=>b.title).join()!==names.join() ||
+            // WebKit throttles replaceState during this 900-click stress test.
+            // Check the address for one full cycle and the order link on every step.
+            if(q('#sc-title').textContent!==w.title || catalogue[q('#sc-cta').dataset.orderIndex]!==w ||
+               (checks<works.length && new URL(location).searchParams.get('art')!==w.slug) ||
+               btns.map(b=>b.title).join()!==names.join() ||
                btns.filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.title).join()!==tone ||
                q('#sc-ints-row [aria-pressed=true]').textContent!==room || photo.src!==src ||
                !(x>0 && y>4 && x+width<100 && y+height<100) ||

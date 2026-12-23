@@ -15,6 +15,7 @@ const { chromium } = require('playwright');
     base.searchParams.set('art', 'zolotoy-moment-lebedya');
     await page.goto(base.href, {waitUntil: 'domcontentloaded'});
     const works = await page.locator('#site-data').evaluate(el => JSON.parse(el.textContent).works);
+    works.sort((a,b) => (a.status === 'archive') - (b.status === 'archive'));
     const first = works.findIndex(w => w.slug === 'zolotoy-moment-lebedya');
     assert(first >= 0);
     const photo = path.join(__dirname, '../interiors/bed-wall.jpg');

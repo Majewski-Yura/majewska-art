@@ -81,6 +81,16 @@ const scene = path.resolve(__dirname,'../interiors/bed-wall.jpg');
           });
         });
         await checkNote('sc');
+        if(touch && (name==='room'||name==='wall')){
+          // The lightest possible backdrop for the white mode labels is a white wall.
+          const contrast=await q('#room .modes').evaluate(el=>{
+            const [r,g,b,a=1]=getComputedStyle(el).backgroundColor.match(/[\d.]+/g).map(Number);
+            const luminance=[r,g,b].map(v=>1-a+a*v/255)
+              .map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+            return 1.05/(.2126*luminance[0]+.7152*luminance[1]+.0722*luminance[2]+.05);
+          });
+          assert(contrast>=4.5,'mode labels on a white wall: '+contrast);
+        }
         if(name==='wall'){
           assert(await q('#sc-title').evaluate(el=>{
             const bounds=el.parentElement.getBoundingClientRect(), r=el.getBoundingClientRect();
@@ -93,6 +103,12 @@ const scene = path.resolve(__dirname,'../interiors/bed-wall.jpg');
         await p.locator('#scale .info').evaluate(el=>el.scrollTop=el.scrollHeight);
         const after=await read();
         assert.deepEqual(after,before,'actions moved with settings on '+width);
+        if(name==='room' && touch){
+          assert(await q('#sc-tones-row').evaluate(el=>{
+            const pane=el.closest('.info').getBoundingClientRect(), row=el.getBoundingClientRect();
+            return row.height>0 && row.top>=pane.top-1 && row.bottom<=pane.bottom+1;
+          }),'palette not reachable above fixed buttons on '+width);
+        }
         if(name==='wall')await snap('tools');
       };
       if(width===390 || width===1168){
