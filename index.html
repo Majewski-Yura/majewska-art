@@ -742,8 +742,6 @@ dialog.scale[open].is-closing::backdrop { animation: dlgBackdropOut .28s ease fo
 .scale .info .spec { color: var(--muted); font-size: 14px; }
 .scale .info .hint { color: var(--muted); font-size: 13px; margin-top: 8px; }
 .scale .info .link { align-self: flex-start; margin-top: auto; }
-.scale .x { position: absolute; top: 12px; right: 12px; z-index: 2; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--bg); color: var(--ink); font-size: 22px; font-weight: 300; cursor: pointer; }
-.modes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .mode { font: 400 12px var(--f-body); letter-spacing: .06em; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--ink); cursor: pointer; }
 .mode.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .sizer { display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
@@ -810,10 +808,6 @@ dialog.scale.interior {
   border-radius:0;background:transparent;
 }
 .scale.interior .inner {border-radius:14px;overflow:hidden;background:var(--bg)}
-.scale.interior .x {
-  position:sticky;top:env(safe-area-inset-top,0px);display:grid;place-items:center;
-  margin:0 12px -40px auto;padding:0;transform:translateY(12px);line-height:1;
-}
 .par > img { will-change: transform; }
 .motion .pre { opacity: 0; transform: translateY(90px); }
 .motion .fx { transition: opacity 1.3s cubic-bezier(.16,.8,.2,1), transform 1.3s cubic-bezier(.16,.8,.2,1), clip-path 1.6s cubic-bezier(.16,.8,.2,1); }
@@ -1203,8 +1197,7 @@ dialog.art-viewer.desktop{
   .scale.only-upload .inner{display:block;height:auto;padding:0}
   .scale.only-upload .sc-preview{display:block;padding:0;background:transparent}
   .scale.only-upload .room.own{width:100%!important;aspect-ratio:auto;min-height:0;height:auto;padding:0;background:transparent;border:none;box-shadow:none}
-  .scale.only-upload .room .modes{display:none!important}
-  .scale.only-upload .room.own .upload{position:relative;inset:auto;display:grid;padding:54px 22px 32px;gap:14px;width:100%;box-sizing:border-box}
+  .scale.only-upload .room.own .upload{position:relative;inset:auto;display:grid;padding:18px 22px 32px;gap:14px;width:100%;box-sizing:border-box}
   .scale.only-upload .upload h4{font-size:30px;line-height:1.12}
   .scale.only-upload .upload p{font-size:15px;margin:0;line-height:1.5}
   .scale.only-upload .upload .link{width:100%}
@@ -1250,12 +1243,6 @@ dialog.art-viewer.desktop{
   }
 }
 .av-head .art-tool{position:static}
-#sc-share,#sc-fav{z-index:8}
-#sc-fav{right:60px}
-.room.own:has(.wall-art:active,.lamp:active) .art-tool{visibility:hidden}
-@media(max-width:760px){
-  .scale.interior .x{margin:0 auto -40px 12px}
-}
 .share-error{inset:auto 12px 64px;z-index:10;padding:10px;font-size:14px;text-align:center;background:var(--bg);color:var(--ink);border-radius:10px}
 #share-options{background:var(--bg);color:var(--ink);width:min(420px,calc(100% - 32px));max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:none;border-radius:16px;padding:0}
 #share-options::backdrop{background:rgb(30 26 22 / 48%);backdrop-filter:blur(4px)}
@@ -1944,14 +1931,16 @@ html:has(#favorites[open]){overflow:hidden}
   </div>
 </dialog>
 <dialog class="scale" id="scale" aria-labelledby="sc-title">
-  <button class="x" id="sc-close" aria-label="Закрыть">×</button>
   <div class="inner">
-    <div class="sc-preview"><div class="room" id="room">
+    <div class="sc-bar">
+      <button class="x" id="sc-close" aria-label="Закрыть">×</button>
       <div class="modes" role="group" aria-label="Где примерить">
-        <button type="button" class="mode" data-mode="room">В интерьере</button>
-        <button type="button" class="mode" data-mode="wall">Примерить на своей стене</button>
+        <button type="button" class="mode" data-mode="room">Интерьер</button>
+        <button type="button" class="mode" data-mode="wall">Своя стена</button>
       </div>
-    </div></div>
+      <div id="sc-tools"></div>
+    </div>
+    <div class="sc-preview"><div class="room" id="room"></div></div>
     <div class="sc-panel">
     <div class="info">
       <div id="sc-compare" hidden>
@@ -2420,12 +2409,11 @@ html:has(#favorites[open]){overflow:hidden}
     border-radius:8px;box-shadow:none;border:0;outline:0;background:transparent;
   }
   .scale.wall-ready .room.own .wallimg{object-fit:contain;}
-  .scale.wall-ready .x{top:17px;right:17px;z-index:5;width:36px;height:36px;box-shadow:0 2px 12px #251d1a20;}
   .scale.wall-ready .room .sw{width:44px;height:48px;font-size:46px;}
   .scale.wall-ready .sc-panel{display:contents;}
   .scale.wall-ready .info{
     display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-    grid-template-areas:"title state" "spec spec" "hint hint" "modes modes" "size size" "light swap";
+    grid-template-areas:"title state" "spec spec" "hint hint" "size size" "light swap";
     gap:5px 8px;padding:0 2px;min-height:0;max-height:min(62dvh,490px);overflow:auto;overscroll-behavior:contain;align-items:center;align-content:start;line-height:1.25;scrollbar-width:thin;
   }
   .scale.wall-ready #sc-title{grid-area:title;font-size:clamp(22px,6vw,30px);text-wrap:initial;grid-column:1/3;padding-right:76px;}
@@ -2433,7 +2421,6 @@ html:has(#favorites[open]){overflow:hidden}
   .scale.wall-ready #sc-spec{grid-area:spec;font-size:11px;line-height:1.25;}
   .scale.wall-ready #sc-hint{display:none;}
   .scale.wall-ready #sc-mobile-hint{display:block;grid-area:hint;font-size:11px;color:var(--muted);margin:0;}
-  .scale.wall-ready .modes{grid-area:modes;display:grid;grid-template-columns:1fr 1fr;margin:0;gap:6px;}
   .scale.wall-ready .mode{min-height:36px;min-width:0;font-size:11px;letter-spacing:0;padding:5px 8px;line-height:1.15;}
   .scale.wall-ready #sc-sizer{grid-area:size;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;min-height:34px;}
   .scale.wall-ready .sizer{font-size:11px;gap:2px;line-height:1.2;}
@@ -2637,7 +2624,6 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   }
   .scale.wall-ready .room .wallimg{object-fit:contain}
   .scale.wall-ready .sc-panel{display:contents}
-  .scale.wall-ready .x{top:12px;left:12px;right:auto;width:40px;height:40px;z-index:9;box-shadow:none}
   .scale.wall-ready .info{flex:1 1 auto;min-height:0;max-height:min(55dvh,440px);overflow:auto;overscroll-behavior:contain;padding:0 12px;gap:7px;line-height:1.25}
   .scale.wall-ready #sc-title{font-size:clamp(22px,6vw,30px)}
   .scale.wall-ready #sc-spec{font-size:11px}
@@ -2657,12 +2643,12 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     width:calc(100% - 2 * max(16px,env(safe-area-inset-left),env(safe-area-inset-right)));
   }
   .scale.wall-ready .inner{
-    display:grid;grid-template-columns:minmax(0,1fr) minmax(274px,47%);grid-template-rows:minmax(0,1fr) auto;
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(274px,47%);grid-template-rows:auto minmax(0,1fr) auto;
     height:var(--wall-dialog-h);gap:8px 0;padding:0;
   }
-  .scale.wall-ready .sc-preview{grid-row:1/3;align-items:center}
+  .scale.wall-ready .sc-preview{align-items:center}
   .scale.wall-ready .room.own{align-self:center}
-  .scale.wall-ready .info{max-height:none;padding-top:10px}
+  .scale.wall-ready .info{max-height:none;row-gap:3px}
   .scale.wall-ready #sc-title{font-size:clamp(20px,3.5vw,26px);line-height:1.05;padding-right:66px}
   .scale.wall-ready #sc-calibrate button{gap:5px;padding-inline:6px}
   @media(max-height:360px){
@@ -2674,34 +2660,40 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   }
   .scale.wall-ready .sc-actions{padding-bottom:10px}
 }
-/* Identical switching controls attached to the bottom of each actual photo. */
-.scale .room .modes{
-  position:absolute;top:auto;right:auto;bottom:12px;left:50%;transform:translateX(-50%);
-  z-index:7;width:min(calc(100% - 20px),350px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);
-  gap:4px;padding:4px;margin:0;pointer-events:none;border-radius:24px;background:color-mix(in srgb,var(--bg) 90%,transparent);
-  box-shadow:0 3px 16px rgba(0,0,0,.12);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+/* The switch and actions have their own row outside the image and export area. */
+#scale .sc-bar {
+  display:flex;align-items:center;gap:4px;flex:none;min-width:0;
+  padding:9px 12px;background:var(--bg);
 }
-.scale .room .modes .mode[data-mode]{
-  width:100%;min-width:0;min-height:40px;padding:5px 8px;border-radius:20px;letter-spacing:0;line-height:1.15;
-  pointer-events:auto;font-size:12px;text-align:center;color:var(--ink);border:0;background:transparent;
+#scale .sc-bar :is(.x,.art-tool) {
+  position:static;flex:none;transform:none;margin:0;padding:0;width:40px;height:40px;
+  display:grid;place-items:center;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
 }
-.scale .room .modes .mode[data-mode].on{background:var(--ink);color:var(--bg)}
-.scale .room .modes .mode:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
-.scale .room.own:has(.wall-art:active,.lamp:active) .modes{visibility:hidden}
-.scale .x{z-index:9}
-.scale .room.own .upload{padding-bottom:68px}
-.scale.only-upload .room{min-height:240px}
-@media(max-width:760px),(hover:none) and (pointer:coarse){
-  .scale .room .modes{
-    bottom:8px;width:min(calc(100% - 12px),330px);gap:3px;padding:3px;
-    border:1px solid #fff;background:rgba(25,24,22,.60);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;
-  }
-  .scale .room .modes .mode[data-mode],.scale .room .modes .mode[data-mode].on{
-    min-height:38px;font-size:11px;padding:5px;border:1px solid transparent;-webkit-tap-highlight-color:transparent;
-    color:#fff;background:transparent;box-shadow:none;text-shadow:none;
-  }
-  .scale .room .modes .mode[data-mode].on{border-color:#fff;font-weight:500}
-  .scale .room .modes .mode:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#scale .sc-bar .x {order:1;font:400 24px/1 var(--f-body);border:0;border-radius:50%;color:var(--ink);background:transparent;cursor:pointer}
+#sc-tools {display:contents}
+#scale .modes {
+  display:grid;grid-template-columns:1fr 1.12fr;gap:2px;
+  flex:1;min-width:0;max-width:280px;margin:0 auto 0 0;
+  background:var(--soft);padding:3px;border-radius:24px;
+}
+#scale .modes .mode {
+  padding:5px 3px;border:0;border-radius:20px;min-height:40px;line-height:1.2;
+  font-size:13px;font-weight:500;letter-spacing:0;color:var(--ink);background:transparent;
+}
+#scale .modes .mode.on {background:var(--ink);color:var(--bg)}
+#scale .sc-bar button:focus-visible {outline:2px solid var(--gold);outline-offset:1px}
+#scale.only-upload .modes {margin-inline:auto}
+@media(max-width:760px) {
+  #scale .sc-bar {padding:6px 8px;gap:2px}
+  #scale .sc-bar .x {order:-1}
+  #scale .modes {margin-inline:auto}
+}
+@media(max-width:360px),(min-width:761px) and (max-width:1070px),(min-width:568px) and (max-height:540px) {
+  #scale .sc-bar {gap:0;padding:6px}
+  #scale .modes .mode {font-size:12px}
+}
+@media(min-width:568px) and (max-width:620px) and (max-height:540px) {
+  #scale .sc-bar :is(.x,.art-tool) {width:36px}
 }
 </style>
 <style id="camera-style">
@@ -2726,12 +2718,12 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 #sc-swap button:active{transform:scale(.97)}
 @media(min-width:761px) and (hover:hover){
   .scale .room.own:has(.upload){min-height:392px}
-  .scale .room.own .upload{gap:10px;padding:44px 24px 76px}
+  .scale .room.own .upload{gap:10px;padding:24px}
 }
 @media(max-width:760px),(hover:none) and (pointer:coarse){
   .scale.only-upload .room .upload .cam-open{width:100%}
   @media(max-height:430px) {
-    .scale.only-upload .room.own .upload{padding:40px 22px 16px;gap:8px}
+    .scale.only-upload .room.own .upload{padding:4px 22px 16px;gap:8px}
     .scale.only-upload .upload h4{font-size:24px}
     .scale.only-upload .upload p{font-size:13px;line-height:1.35}
     .scale.only-upload .upload :is(.cam-open,.link){min-height:44px}
@@ -2841,7 +2833,6 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 }
 #scale.interior, #scale.wall-ready {overflow:hidden}
 #scale.interior {padding:0;max-height:var(--fit-h);border-radius:14px;background:var(--bg)}
-#scale.interior .x {position:absolute;top:12px;margin:0;transform:none}
 #scale.interior .inner {max-height:var(--fit-h)}
 #scale.interior .sc-panel {
   min-height:0;gap:12px;padding:18px clamp(16px,2vw,28px);
@@ -2853,7 +2844,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 #scale.interior .info > * {flex-shrink:0}
 @media(max-width:760px),(hover:none) and (pointer:coarse) {
   /* The local layer covers the scroll hint at the bottom, or whenever everything fits. */
-  #scale.interior .info {
+  #scale:is(.interior,.wall-ready) .info {
     background:
       linear-gradient(to top,var(--bg) 50%,transparent) center bottom / 100% 28px no-repeat local,
       radial-gradient(ellipse farthest-side at 50% 100%,color-mix(in srgb,var(--ink) 16%,transparent),transparent)
@@ -2861,20 +2852,20 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   }
 }
 @media(min-width:761px){
-  #scale.interior .inner {grid-template-columns:minmax(0,2.2fr) minmax(288px,1fr);grid-template-rows:minmax(0,1fr)}
+  #scale.interior .inner {grid-template-columns:minmax(0,2.2fr) minmax(288px,1fr)}
   #scale.interior .sc-preview {min-height:0;align-self:center}
   #scale.interior .room {width:min(100%,calc(var(--fit-h) * var(--wall-ratio,1.49)));margin-inline:auto}
-  #scale.interior .sc-panel {max-height:var(--fit-h);padding-top:52px}
+  #scale.interior .sc-panel {padding-top:4px}
 }
 @media(min-width:761px) and (min-height:541px), (min-width:761px) and (pointer:fine), (min-width:761px) and (pointer:none) {
   #scale.wall-ready {max-height:var(--fit-h)}
   #scale.wall-ready .inner {
     grid-template-columns:minmax(0,2.2fr) minmax(288px,1fr);
-    grid-template-rows:minmax(0,1fr);max-height:var(--fit-h);
+    grid-template-rows:auto minmax(0,1fr);max-height:var(--fit-h);
   }
   #scale.wall-ready .sc-preview {min-height:0;align-self:center}
   #scale.wall-ready .sc-panel {
-    max-height:var(--fit-h);min-height:0;gap:12px;padding:52px clamp(16px,1.8vw,24px) 18px;
+    min-height:0;gap:12px;padding:4px clamp(16px,1.8vw,24px) 18px;
   }
   #scale.wall-ready .info {
     min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;
@@ -2883,18 +2874,76 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   #scale.wall-ready .info > * {flex-shrink:0}
 }
 @media(max-width:760px) {
-  #scale.interior .x {left:12px;right:auto}
   #scale.interior .inner {display:flex;flex-direction:column}
   #scale.interior .sc-preview {flex:none}
   #scale.interior .room {width:min(100%,calc(48dvh * var(--wall-ratio,1.49)));margin-inline:auto}
   #scale.interior .sc-panel {padding:10px 12px 12px;gap:8px}
-  #scale.interior .info {gap:10px}
+  #scale.interior .info {gap:8px}
+  #scale.interior #sc-title {font-size:clamp(23px,6.8vw,30px);line-height:1.08}
+  /* Reserve wrapping space so the preview stays still as text changes. */
+  #scale.interior #sc-spec {font-size:12px;line-height:1.35;min-height:2lh}
+  #scale.interior #sc-hint {line-height:1.4;margin:0;font-size:12px;min-height:2lh}
+  #scale.interior #sc-ints .tones-l {display:none}
+  #scale.interior #sc-ints {margin-top:4px}
+  #scale.interior .int {padding:7px 10px}
+  #scale.interior .tones {gap:6px}
   #scale .sc-actions :is(#sc-cta,#sc-download) {font-size:12px}
 }
 @media(min-width:568px) and (max-width:760px) and (max-height:540px) {
-  #scale.interior .inner {display:grid;grid-template-columns:minmax(0,1fr) minmax(262px,46%);grid-template-rows:minmax(0,1fr)}
+  #scale.interior .inner {display:grid;grid-template-columns:minmax(0,1fr) minmax(262px,46%)}
   #scale.interior .sc-preview {align-self:center}
+  #scale.interior #sc-title {font-size:23px}
   #scale.interior .room {width:min(100%,calc(var(--fit-h) * var(--wall-ratio,1.49)))}
+}
+@media(max-height:680px) and (max-width:760px), (min-width:761px) and (max-height:540px) {
+  #scale.interior .sc-panel {padding-block:6px 10px;gap:6px}
+  #scale.interior .info {gap:5px}
+  #scale.interior #sc-ints {margin-top:2px}
+  #scale.interior #sc-hint {margin:0}
+}
+@media(max-height:600px) and (max-width:567px) {
+  #scale.interior #sc-state {line-height:1.25}
+  #scale.interior #sc-tones .tones-l {display:none}
+  #scale.interior #sc-tones {margin-block:4px}
+}
+@media(min-width:761px) and (max-height:540px) {
+  #scale.interior #sc-title {font-size:24px}
+  #scale.interior #sc-spec {font-size:12px}
+  #scale.interior #sc-ints .tones-l {display:none}
+}
+/* Put the toolbar above the settings in two-column layouts. */
+@media(min-width:761px),(min-width:568px) and (max-height:540px) {
+  #scale.interior .inner {grid-template-rows:auto minmax(0,1fr)}
+  #scale:not(.only-upload) .sc-bar {grid-column:2;grid-row:1}
+  #scale:not(.only-upload) .sc-preview {grid-column:1;grid-row:1/-1}
+  #scale:not(.only-upload) .sc-panel {grid-column:2;grid-row:2}
+}
+@media(min-width:568px) and (max-height:540px) and (pointer:coarse),
+      (min-width:568px) and (max-height:540px) and (max-width:760px) {
+  #scale .sc-bar .x {order:-1}
+  #scale.wall-ready .info {
+    padding-top:0;
+    grid-template-areas:"title state" "spec spec" "light swap" "size size" "hint hint" "measure measure";
+  }
+  #scale.wall-ready.comparing .info {
+    grid-template-areas:"compare compare" "title state" "spec spec" "light swap" "size size" "hint hint" "measure measure";
+  }
+  #scale.interior .sc-panel {padding-top:0}
+}
+@media(max-width:567px),(max-width:760px) and (min-height:541px) {
+  #scale:is(.interior,.wall-ready) {
+    width:calc(100% - 16px);max-width:calc(100% - 16px);
+  }
+  #scale.wall-ready .inner {gap:0}
+  #scale.wall-ready .info {margin-block:6px;row-gap:4px}
+  #scale.wall-ready #sc-sizer {min-height:30px}
+  #scale.wall-ready #sc-calibrate {row-gap:5px}
+  #scale.wall-ready #sc-spec {min-height:2lh}
+  #scale.wall-ready #sc-title {min-height:27px}
+}
+@media(max-width:567px) and (max-height:680px) {
+  #scale.wall-ready .info {row-gap:3px}
+  #scale.wall-ready #sc-scale-hint {font-size:11px;line-height:1.25}
 }
 </style>
 
@@ -3695,7 +3744,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     function start(mode) {
       comparison=selectedFavorites();
       if (!comparison.length) {comparison=null;return;}
-      MODE=mode; TRY=mode==="wall";
+      MODE=mode;
       openScale(comparison[0]);
     }
     $("#fav-room").onclick=function () {start("room");};
@@ -3929,7 +3978,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 
   function openArtwork(i, source, initialMedia) {
     var desktop = !mobileArtwork();
-    if (editing) { MODE = "room"; TRY = false; openScale(i); return; }
+    if (editing) { MODE = "room"; openScale(i); return; }
     var dlg = $("#art-viewer"), stage = $("#av-stage"), move = $("#av-move");
     if (dlg.open || $("#scale").open) return;
     dlg.classList.toggle("desktop", desktop);
@@ -4331,7 +4380,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         comparison = selectedFavorites();
         if (!comparison.includes(i)) comparison = displayedFavorites();
       }
-      MODE = mode; TRY = mode === "wall"; openScale(i);
+      MODE = mode; openScale(i);
     }
     $("#av-close").onclick = closeViewer;
     $("#av-room").onclick = function () { select("room"); };
@@ -4470,7 +4519,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var acts = h("div", "acts");
     var a = h("a", "link", ctaText(w)); setOrderHref(a,w); a.target = "_blank"; a.rel = "noopener";
     var tr = h("button", "try", "Примерить"); tr.type = "button";
-    tr.addEventListener("click", function () { MODE = "wall"; TRY = true; openScale(i); });
+    tr.addEventListener("click", function () { MODE = "wall"; openScale(i); });
     acts.appendChild(a); acts.appendChild(tr);
     f.appendChild(ph); f.appendChild(cap); f.appendChild(acts);
     addCardShare(f, w);
@@ -4684,7 +4733,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       var i = S.works.findIndex(function (w) { return w.slug === "tsvetochnaya-kolybel"; });
       if (i < 0) i = S.works.findIndex(function (w) { return dims(w).W && dims(w).H; });
       if (i < 0) return;
-      comparison = null; MODE = "room"; TRY = false;
+      comparison = null; MODE = "room";
       openScale(i); sync();
     };
     if (window.IntersectionObserver) {
@@ -4887,7 +4936,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       buyLabel.appendChild(h("span", "long-label", " эту картину"));
       a.appendChild(buyLabel);
       tr.appendChild(h("span", "long-label", " на своей стене"));
-      tr.addEventListener("click", function () { MODE = "wall"; TRY = true; openScale(i); });
+      tr.addEventListener("click", function () { MODE = "wall"; openScale(i); });
       acts.appendChild(a); acts.appendChild(tr);
       f.appendChild(ph); f.appendChild(cap); f.appendChild(acts);
       list.appendChild(f);
@@ -6690,10 +6739,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     };
     probe.src=url;
   }
-  // opened from "Примерить" with no wall photo yet: show only the upload prompt
-  var TRY = false;
   // Keep the same view while cycling through paintings. Reframe around the
-  // painting when the viewport size changes, leaving space for the mode buttons.
+  // painting when the viewport size changes.
   var wallViewport = new ResizeObserver(function (entries) {
     var view = entries[0].target, pos = WALL.scroll;
     if (!view.clientHeight) return;
@@ -6709,8 +6756,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       view.scrollTop = pos.top;
       return;
     }
-    var modes = $(".modes", view.parentElement);
-    var center = Math.min(modes.offsetTop / 2, Math.max(view.clientHeight * .38, $(".wall-art", view).offsetHeight / 2 + 8));
+    var center = Math.min(view.clientHeight / 2, Math.max(view.clientHeight * .38, $(".wall-art", view).offsetHeight / 2 + 8));
     view.scrollTop = view.scrollHeight * WALL.y / 100 - center;
   });
   // Keep one visible background until the next preview or full photo is ready.
@@ -6751,16 +6797,16 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   var roomWarmup;
   function drawScale() {
     wallViewport.disconnect();
-    $("#scale").classList.toggle("only-upload", (TRY || mobileArtwork()) && MODE === "wall" && !WALL.src);
+    $("#scale").classList.toggle("only-upload", MODE === "wall" && !WALL.src);
     var w = S.works[cur], d = dims(w), room = $("#room");
     $$(".mode[data-mode]").forEach(function (b) { b.classList.toggle("on", b.dataset.mode === MODE); b.setAttribute("aria-pressed", b.dataset.mode === MODE); });
-    var modeBar = $(".modes", room);
+    var tools = $("#sc-tools");
+    tools.replaceChildren();
     clearTimeout(roomWarmup);
     var oldBackground = $(".room-background",room), oldArt = $(".art",room);
     var sameWork = MODE === "room" && oldArt && oldArt.dataset.work === String(cur);
     if (oldArt && !sameWork) stopOriginal($("img",oldArt));
     room.textContent = "";
-    if (modeBar) room.appendChild(modeBar);
     room.classList.toggle("own", MODE === "wall"); room.classList.remove("dark");
     room.style.aspectRatio = ""; room.style.removeProperty("--wall-ratio");
     var wallReady = MODE === "wall" && !!WALL.src;
@@ -6798,11 +6844,11 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       var share = shareButton(wallReady ? "Поделиться примеркой на своей стене" : "Поделиться картиной в интерьере",
         function (button) { exportPreview(button, true); });
       share.id = "sc-share";
-      room.appendChild(share);
+      tools.appendChild(share);
       if (!comparison) {
         var heart=heartButton(w);
         heart.id="sc-fav";
-        room.appendChild(heart);
+        tools.prepend(heart);
       }
     }
     $("#sc-light").hidden = !wallReady;

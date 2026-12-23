@@ -154,7 +154,11 @@ const assert = require('node:assert/strict');
         const rect=b.getBoundingClientRect();
         return [rect.top+2,rect.bottom-2].every(y=>b.contains(document.elementFromPoint(rect.x+rect.width/2,y)));
       }));
-      assert((await page.locator('#sc-close').boundingBox()).x < width/2);
+      const bar=await page.locator('#scale .sc-bar').boundingBox();
+      const close=await page.locator('#sc-close').boundingBox();
+      const room=await page.locator('#room').boundingBox();
+      assert(close.x>=bar.x && close.x+close.width<=bar.x+bar.width/2);
+      assert(bar.y+bar.height<=room.y+.5 || bar.x>=room.x+room.width-.5);
     }
     const [picker] = await Promise.all([page.waitForEvent('filechooser'),tap('#sc-photo')]);
     assert(await picker.element().evaluate(input=>input.matches('#sc-swap input[type=file]')));

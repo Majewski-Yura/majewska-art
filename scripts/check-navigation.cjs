@@ -81,16 +81,29 @@ const scene = path.resolve(__dirname,'../interiors/bed-wall.jpg');
           });
         });
         await checkNote('sc');
-        if(touch && (name==='room'||name==='wall')){
-          // The lightest possible backdrop for the white mode labels is a white wall.
-          const contrast=await q('#room .modes').evaluate(el=>{
-            const [r,g,b,a=1]=getComputedStyle(el).backgroundColor.match(/[\d.]+/g).map(Number);
-            const luminance=[r,g,b].map(v=>1-a+a*v/255)
-              .map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
-            return 1.05/(.2126*luminance[0]+.7152*luminance[1]+.0722*luminance[2]+.05);
+        // The mode labels and corner actions must stay legible without covering the photo.
+        const controls=await q('#scale .sc-bar').evaluate(bar=>{
+          const photo=document.querySelector('#room').getBoundingClientRect();
+          const luminance=value=>{
+            const [r,g,b]=value.match(/[\d.]+/g).map(Number).map(x=>x/255)
+              .map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+            return .2126*r+.7152*g+.0722*b+.05;
+          };
+          return [...bar.querySelectorAll('button')].map(el=>{
+            const r=el.getBoundingClientRect(), style=getComputedStyle(el);
+            const fg=luminance(style.color);
+            const bg=luminance(style.backgroundColor==='rgba(0, 0, 0, 0)' ?
+              getComputedStyle(el.parentElement).backgroundColor : style.backgroundColor);
+            return {key:el.id||el.dataset.mode,
+              outside:r.bottom<=photo.top+.5 || r.left>=photo.right-.5,
+              reachable:el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
+              fits:el.scrollWidth<=el.clientWidth+1 && r.height>=40 && r.width>=36,
+              contrast:el.dataset.mode ? Math.max(fg,bg)/Math.min(fg,bg) : null};
           });
-          assert(contrast>=4.5,'mode labels on a white wall: '+contrast);
-        }
+        });
+        assert.deepEqual(controls.map(c=>c.key),['sc-close','room','wall','sc-fav','sc-share']);
+        assert(controls.every(c=>c.outside && c.reachable && c.fits && (c.contrast===null || c.contrast>=4.5)),
+          JSON.stringify({width,height,name,controls}));
         if(name==='wall'){
           assert(await q('#sc-title').evaluate(el=>{
             const bounds=el.parentElement.getBoundingClientRect(), r=el.getBoundingClientRect();
@@ -206,7 +219,11 @@ const scene = path.resolve(__dirname,'../interiors/bed-wall.jpg');
       assert.match(await q('#sc-cta').getAttribute('href'),/^https:\/\/t\.me\/majewska_art\?/);
       await checkControls('room');
       if(width===1168 || width===390)await downloadPreview();
-      await press('#room [data-mode=wall]');
+      await press('#scale [data-mode=wall]');
+      await wait('#scale.only-upload .upload');
+      await press('#scale [data-mode=room]');
+      await wait('#room .photo');
+      await press('#scale [data-mode=wall]');
       await q('.upload input').setInputFiles(scene);
       await wait('#room .wallimg');
       await q('#room .wallimg').evaluate(img=>img.decode());

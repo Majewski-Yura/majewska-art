@@ -107,7 +107,7 @@ const actions={art_view:'Просмотр',art_try:'Примерка',art_buy:'�
     await last(5,'art_buy','В интерьере',next);
     await click('#room .sw-next');
     await last(6,'art_try','В интерьере',current());
-    await click('#room [data-mode=wall]');
+    await click('#scale [data-mode=wall]');
     await p.locator('.upload input').setInputFiles({name:'broken.jpg',mimeType:'image/jpeg',buffer:Buffer.from('invalid')});
     await p.locator('#wall-upload-error:not(:empty)').waitFor({state:'attached'});
     if(!ios){
