@@ -308,7 +308,6 @@ html:has(#try-player[open]) { overflow:hidden }
 .work .price-separator { display:none }
 .arc .spec .price,.fav-view .price { display:block;color:var(--ink);margin-top:3px }
 #sc-spec .price { color:var(--ink) }
-#rate-note { margin:24px 0 0;font-size:13px;color:color-mix(in srgb,var(--ink) 78%,var(--bg)) }
 @media(max-width:480px){
   .work .cap { column-gap:12px }
   .work .price {font-size:14px}
@@ -1087,8 +1086,13 @@ header.top .brand{font-family:"Great Vibes","Brand fallback","Segoe Script",curs
     padding-right:max(8px,env(safe-area-inset-right,0px));
   }
   header.top::before{
-    bottom:-38px;
-    --fade:linear-gradient(to bottom,#000 calc(100% - 62px),rgba(0,0,0,.86) calc(100% - 48px),rgba(0,0,0,.45) calc(100% - 29px),rgba(0,0,0,.09) calc(100% - 10px),transparent);
+    /* iOS can show the page above the sticky origin, even with a zero safe inset.
+       Extend only the glass behind the address bar. Keep the fade tied to the buttons. */
+    top:-112px;bottom:-38px;
+    --fade:linear-gradient(to bottom,
+      transparent, #000 36px, #000 calc(100% - 62px),
+      rgba(0,0,0,.86) calc(100% - 48px), rgba(0,0,0,.45) calc(100% - 29px),
+      rgba(0,0,0,.09) calc(100% - 10px), transparent);
     -webkit-mask-image:var(--fade);mask-image:var(--fade);
   }
   .head-tools{gap:0}
@@ -1538,7 +1542,22 @@ html:has(#favorites[open]){overflow:hidden}
     </div>
   </section>
 
-  <section id="process"><div class="wrap"><div class="process-head"><button class="process-pause arc-btn" type="button" aria-label="Приостановить движение фотографий" aria-pressed="false" hidden>Ⅱ</button></div><div class="process-strip" tabindex="0" role="region" aria-label="Фотографии процесса работы"><figure style="--process-k:0.7500"><img loading="lazy" decoding="async" alt="Ангелина за мольбертом" src="media/studio-bbc51dec208498d3e60f.webp"></figure><figure style="--process-k:0.7500"><img loading="lazy" decoding="async" alt="Кисть и золотистые детали пейзажа" src="media/studio-0ac5180cbb80cbdcecec.webp"></figure><figure style="--process-k:0.5629"><img loading="lazy" decoding="async" alt="Работа над золотистыми отражениями" src="media/studio-bfb67a812d0955e1ebb1.webp"></figure><figure style="--process-k:0.5062"><img loading="lazy" decoding="async" alt="Работа над картиной «Путь»" src="media/studio-8b26472ff80cced10568.webp"></figure><figure style="--process-k:0.7500"><img loading="lazy" decoding="async" alt="Цветочный сюжет в мастерской" src="media/studio-9ef0741629bd7e514040.webp"></figure><figure style="--process-k:0.7500"><img loading="lazy" decoding="async" alt="Палитра художницы с красками" src="media/studio-c920717b5f6a7251a05a.webp"></figure><figure style="--process-k:0.7500"><img loading="lazy" decoding="async" alt="Работа над зелёным фоном" src="media/studio-d2f72f13828c4f0617d3.webp"></figure></div></div></section>
+  <section id="process">
+    <div class="wrap">
+      <div class="process-head"><button class="process-pause arc-btn" type="button" aria-label="Приостановить движение фотографий" aria-pressed="false" hidden>Ⅱ</button></div>
+      <div class="process-strip" tabindex="0" role="region" aria-label="Фотографии процесса работы">
+        <figure style="--process-k:0.7500"><img loading="lazy" decoding="async" alt="Ангелина за мольбертом" src="media/studio-bbc51dec208498d3e60f.webp"></figure>
+        <figure style="--process-k:0.7500"><img loading="lazy" decoding="async" alt="Ласточки над облаками на золотистом холсте в мастерской" width="960" height="1280" src="media/studio-52792bef2bd220f43491.jpg"></figure>
+        <figure style="--process-k:0.7500"><img loading="lazy" decoding="async" alt="Кисть и золотистые детали пейзажа" src="media/studio-0ac5180cbb80cbdcecec.webp"></figure>
+        <figure style="--process-k:0.7500"><img loading="lazy" decoding="async" alt="Кисть художницы на фоне морского пейзажа с пенными волнами" width="960" height="1280" src="media/studio-a93eab540b1ffaaf2e79.jpg"></figure>
+        <figure style="--process-k:0.5062"><img loading="lazy" decoding="async" alt="Работа над картиной «Путь»" src="media/studio-8b26472ff80cced10568.webp"></figure>
+        <figure style="--process-k:0.7500"><img loading="lazy" decoding="async" alt="Фрагмент картины «Путь» с человеком в белом и ягнёнком на цветущем лугу" width="960" height="1280" src="media/studio-815b050f693d40451ad9.jpg"></figure>
+        <figure style="--process-k:0.7500"><img loading="lazy" decoding="async" alt="Цветочный сюжет в мастерской" src="media/studio-9ef0741629bd7e514040.webp"></figure>
+        <figure style="--process-k:0.7500"><img loading="lazy" decoding="async" alt="Ангелина пишет золотые листья на фоне берёзовых стволов" width="960" height="1280" src="media/studio-f7b0a894da613b7f18cf.jpg"></figure>
+        <figure style="--process-k:0.7500"><img loading="lazy" decoding="async" alt="Палитра художницы с красками" src="media/studio-c920717b5f6a7251a05a.webp"></figure>
+      </div>
+    </div>
+  </section>
 
   <section id="commission">
     <div class="wrap">
@@ -1577,7 +1596,6 @@ html:has(#favorites[open]){overflow:hidden}
           <figcaption data-t="detailsCaption"></figcaption>
         </figure>
       </div>
-      <p id="rate-note"></p>
 <div class="packaging-gallery" aria-label="Примеры упаковки картин">
 <img loading="lazy" decoding="async" alt="Деревянные кейсы для перевозки картин" src="media/studio-a0d8b91a3b7c53bbc017.webp">
 <img loading="lazy" decoding="async" alt="Картина в подарочной упаковке с лентой и открыткой" src="media/studio-7f24d14a3aa2c3d95103.webp">
@@ -1986,7 +2004,7 @@ html:has(#favorites[open]){overflow:hidden}
 <div><a class="link" href="https://t.me/majewska_art?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D0%90%D0%BD%D0%B3%D0%B5%D0%BB%D0%B8%D0%BD%D0%B0%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%B7%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0%D1%82%D1%8C%20%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%20%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D1%8B%20%C2%AB%D0%9B%D0%B0%D1%81%D0%BA%D0%BE%D0%B2%D0%BE%D0%B5%20%D0%BC%D0%BE%D1%80%D0%B5%C2%BB%20%28%C3%98%2060%20%D1%81%D0%BC%2C%20750%20BYN%20%E2%89%88%2020%C2%A0500%C2%A0%E2%82%BD%29.">Заказать повтор</a></div></figure><figure class="work"><div class="ph"><div class="pic" style="width:82%;aspect-ratio:70/50;border-radius:0"><img loading="lazy" src="media/preview-2ba68fa6e3b78afd3664.webp" alt="Родные края" data-hd="1"></div></div><figcaption><h3><a class="art-title-link" href="?art=rodnye-kraya">Родные края</a></h3><p>холст · 70 × 50 см · 800 BYN ≈ 22 000 ₽</p></figcaption><div><a class="link" href="https://t.me/majewska_art?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D0%90%D0%BD%D0%B3%D0%B5%D0%BB%D0%B8%D0%BD%D0%B0%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%B7%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0%D1%82%D1%8C%20%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%20%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D1%8B%20%C2%AB%D0%A0%D0%BE%D0%B4%D0%BD%D1%8B%D0%B5%20%D0%BA%D1%80%D0%B0%D1%8F%C2%BB%20%2870%20%C3%97%2050%20%D1%81%D0%BC%2C%20800%20BYN%20%E2%89%88%2022%C2%A0000%C2%A0%E2%82%BD%29.">Заказать повтор</a></div></figure><figure class="work"><div class="ph"><div class="pic" style="width:82%;aspect-ratio:110/40;border-radius:0"><img loading="lazy" src="media/preview-23c03d4d3c2967a9de1e.webp" alt="Теплое море" data-hd="1"></div></div><figcaption><h3><a class="art-title-link" href="?art=teploe-more">Теплое море</a></h3><p>холст · 110 × 40 см · 900 BYN ≈ 24 500 ₽</p></figcaption><div><a class="link" href="https://t.me/majewska_art?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D0%90%D0%BD%D0%B3%D0%B5%D0%BB%D0%B8%D0%BD%D0%B0%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%B7%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0%D1%82%D1%8C%20%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%20%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D1%8B%20%C2%AB%D0%A2%D0%B5%D0%BF%D0%BB%D0%BE%D0%B5%20%D0%BC%D0%BE%D1%80%D0%B5%C2%BB%20%28110%20%C3%97%2040%20%D1%81%D0%BC%2C%20900%20BYN%20%E2%89%88%2024%C2%A0500%C2%A0%E2%82%BD%29.">Заказать повтор</a></div></figure><figure class="work"><div class="ph"><div class="pic" style="width:82%;aspect-ratio:110/40;border-radius:0"><img loading="lazy" src="media/preview-cf54e2a234501ced1730.webp" alt="Море" data-hd="1"></div></div><figcaption><h3><a class="art-title-link" href="?art=more">Море</a></h3><p>холст · 110 × 40 см · 900 BYN ≈ 24 500 ₽</p></figcaption><div><a class="link" href="https://t.me/majewska_art?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D0%90%D0%BD%D0%B3%D0%B5%D0%BB%D0%B8%D0%BD%D0%B0%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%B7%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0%D1%82%D1%8C%20%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%20%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D1%8B%20%C2%AB%D0%9C%D0%BE%D1%80%D0%B5%C2%BB%20%28110%20%C3%97%2040%20%D1%81%D0%BC%2C%20900%20BYN%20%E2%89%88%2024%C2%A0500%C2%A0%E2%82%BD%29.">Заказать повтор</a></div></figure><figure class="work"><div class="ph"><div class="pic" style="width:82%;aspect-ratio:120/50;border-radius:0"><img loading="lazy" src="media/preview-af8afed8bdf79b8b8b28.webp" alt="Весна пришла" data-hd="1"></div></div><figcaption><h3><a class="art-title-link" href="?art=vesna-prishla">Весна пришла</a></h3><p>холст · 120 × 50 см · 1200 BYN ≈ 33 000 ₽</p></figcaption><div><a class="link" href="https://t.me/majewska_art?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D0%90%D0%BD%D0%B3%D0%B5%D0%BB%D0%B8%D0%BD%D0%B0%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%B7%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0%D1%82%D1%8C%20%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%20%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D1%8B%20%C2%AB%D0%92%D0%B5%D1%81%D0%BD%D0%B0%20%D0%BF%D1%80%D0%B8%D1%88%D0%BB%D0%B0%C2%BB%20%28120%20%C3%97%2050%20%D1%81%D0%BC%2C%201200%20BYN%20%E2%89%88%2033%C2%A0000%C2%A0%E2%82%BD%29.">Заказать повтор</a></div></figure><figure class="work"><div class="ph"><div class="pic" style="width:82%;aspect-ratio:70/70;border-radius:0"><img loading="lazy" src="media/preview-64289f06d9b2da4f52b6.webp" alt="Сильнее всего на свете" data-rectify="love-square"></div></div><figcaption><h3><a class="art-title-link" href="?art=silnee-vsego-na-svete">Сильнее всего на свете</a></h3><p>холст · 70 × 70 см · 1200 BYN ≈ 33 000 ₽</p></figcaption><div><a class="link" href="https://t.me/majewska_art?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D0%90%D0%BD%D0%B3%D0%B5%D0%BB%D0%B8%D0%BD%D0%B0%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%B7%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0%D1%82%D1%8C%20%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%20%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D1%8B%20%C2%AB%D0%A1%D0%B8%D0%BB%D1%8C%D0%BD%D0%B5%D0%B5%20%D0%B2%D1%81%D0%B5%D0%B3%D0%BE%20%D0%BD%D0%B0%20%D1%81%D0%B2%D0%B5%D1%82%D0%B5%C2%BB%20%2870%20%C3%97%2070%20%D1%81%D0%BC%2C%201200%20BYN%20%E2%89%88%2033%C2%A0000%C2%A0%E2%82%BD%29.">Заказать повтор</a></div></figure><figure class="work"><div class="ph"><div class="pic" style="width:82%;aspect-ratio:80/60;border-radius:0"><img loading="lazy" src="media/preview-dda9ead76530f61ad39a.webp" alt="Счастливый полёт" data-hd="1"></div></div><figcaption><h3><a class="art-title-link" href="?art=schastlivyy-polet">Счастливый полёт</a></h3><p>холст · 80 × 60 см · 900 BYN ≈ 24 500 ₽</p></figcaption><div><a class="link" href="https://t.me/majewska_art?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D0%90%D0%BD%D0%B3%D0%B5%D0%BB%D0%B8%D0%BD%D0%B0%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%B7%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0%D1%82%D1%8C%20%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%20%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D1%8B%20%C2%AB%D0%A1%D1%87%D0%B0%D1%81%D1%82%D0%BB%D0%B8%D0%B2%D1%8B%D0%B9%20%D0%BF%D0%BE%D0%BB%D1%91%D1%82%C2%BB%20%2880%20%C3%97%2060%20%D1%81%D0%BC%2C%20900%20BYN%20%E2%89%88%2024%C2%A0500%C2%A0%E2%82%BD%29.">Заказать повтор</a></div></figure><figure class="work"><div class="ph"><div class="pic" style="width:82%;aspect-ratio:60/60;border-radius:50%"><img loading="lazy" src="media/preview-2d3678ddbb543136cb28.webp" alt="Голубки" data-hd="1"></div></div><figcaption><h3><a class="art-title-link" href="?art=golubki">Голубки</a></h3><p>холст · Ø 60 см · 750 BYN ≈ 20 500 ₽</p></figcaption><div><a class="link" href="https://t.me/majewska_art?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D0%90%D0%BD%D0%B3%D0%B5%D0%BB%D0%B8%D0%BD%D0%B0%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%B7%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0%D1%82%D1%8C%20%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%20%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D1%8B%20%C2%AB%D0%93%D0%BE%D0%BB%D1%83%D0%B1%D0%BA%D0%B8%C2%BB%20%28%C3%98%2060%20%D1%81%D0%BC%2C%20750%20BYN%20%E2%89%88%2020%C2%A0500%C2%A0%E2%82%BD%29.">Заказать повтор</a></div></figure><figure class="work"><div class="ph"><div class="pic" style="width:82%;aspect-ratio:1/1;border-radius:50%"><img loading="lazy" src="media/preview-5271b7fafaa2069ba95b.webp" alt="Лебеди" data-hd="1"></div></div><figcaption><h3><a class="art-title-link" href="?art=lebedi">Лебеди</a></h3><p>холст · Ø 60 см · 750 BYN ≈ 20 500 ₽</p></figcaption><div><a class="link" href="https://t.me/majewska_art?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D0%90%D0%BD%D0%B3%D0%B5%D0%BB%D0%B8%D0%BD%D0%B0%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%B7%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0%D1%82%D1%8C%20%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%20%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D1%8B%20%C2%AB%D0%9B%D0%B5%D0%B1%D0%B5%D0%B4%D0%B8%C2%BB%20%28%C3%98%2060%20%D1%81%D0%BC%2C%20750%20BYN%20%E2%89%88%2020%C2%A0500%C2%A0%E2%82%BD%29.">Заказать повтор</a></div></figure></div></section>
 <section id="about"><h2>Обо мне</h2><p>Меня зовут Ангелина Маевская, я художница из Могилёва. Пишу картины акрилом, уделяя особое внимание золотым акцентам, мягким оттенкам и тёплому свету.</p><p>Меня вдохновляют птицы, животные, море и красота природы. Через свои работы я передаю чувства, любовь, нежность и душевное тепло.</p><p>Мне хочется, чтобы они не просто украшали интерьер, а наполняли дом уютом, гармонией и ощущением спокойствия.</p><p>Создаю картины на заказ и отправляю их по Беларуси и России.</p></section>
 <section id="commission"><h2>Картина под ваш интерьер</h2><p>Подберу сюжет, размер и оттенки под вашу комнату. Можно повторить картину из архива или придумать новую.</p></section>
-<section id="details"><h2>Доставка по Беларуси и России</h2><p>Цены в российских рублях ориентировочные, по курсу Нацбанка Беларуси на 22.12.2026.</p><p>Доставка оплачивается отдельно
+<section id="details"><h2>Доставка по Беларуси и России</h2><p>Доставка оплачивается отдельно
 По Беларуси — Европочтой или курьерской службой
 По России — способ и стоимость согласуем при заказе
 По Могилёву — лично и бесплатно
@@ -2717,10 +2735,6 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var cachedRate = JSON.parse(localStorage.getItem(rubKey));
     if (validRate(cachedRate) && cachedRate.date > rubRate.date && cachedRate.date <= rateTuesday()) rubRate = cachedRate;
   } catch (e) {}
-  function rateNote() {
-    return "Цены в российских рублях (₽) указаны для ориентира по курсу Нацбанка Беларуси на " +
-      rubRate.date.split("-").reverse().join(".") + ". Пересчёт по вторникам с округлением до 500 ₽.";
-  }
   function priceParts(p) {
     p = String(p == null ? "" : p).trim();
     if (!/^\d+([.,]\d+)?$/.test(p)) return [p];
@@ -2735,13 +2749,11 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     el.textContent = parts[0];
     if (parts[1]) {
       el.dataset.byn = p;
-      el.title = rateNote();
       var secondary = h("span","price-secondary",parts[1]);
       if (rubFirst) secondary.prepend(h("span","price-separator","· "));
       el.append(" ", secondary);
     } else {
       delete el.dataset.byn;
-      el.removeAttribute("title");
     }
     return el;
   }
@@ -2776,7 +2788,6 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       var w = S.works[el.dataset.favoriteIndex];
       if (w) el.setAttribute("aria-label",favoriteLabel(w));
     });
-    $("#rate-note",root).textContent = rateNote();
   }
   // Proportions and corner shape of a painting's frame, from its size in centimetres.
   function frameOf(w, sharp) {
@@ -4466,7 +4477,6 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var body = $("#about-body", root);
     String(S.aboutBody || "").split(/\n\s*\n/).forEach(function (p) { if (p.trim()) body.appendChild(h("p", "", typo(p.trim()))); });
 
-    $("#rate-note",root).textContent = rateNote();
     var cols = $("#details-cols", root), fig = $("figure", cols);
     (S.details || []).forEach(function (c) {
       var d = h("div"), ic = h("span", "ic"); ic.setAttribute("aria-hidden", "true"); ic.innerHTML = iconFor(c.title);

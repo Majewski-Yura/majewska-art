@@ -43,8 +43,9 @@ const base=process.argv[2]||'http://localhost:8000/';
     await loc('#av-room').tap();
     await loc('#sc-spec').waitFor();
     release();
-    await p.waitForFunction(()=>document.querySelector('#rate-note').textContent.includes('29.12.2026'));
-    assert((await loc('#sc-spec').textContent()).includes(dual(900,'22 500')));
+    await p.waitForFunction(value=>document.querySelector('#sc-spec').textContent.includes(value),dual(900,'22 500'));
+    assert.equal(await p.locator('#rate-note, [data-byn][title]').count(),0);
+    assert.doesNotMatch(await loc('#details').textContent(),/цены в российских рублях|по курсу Нацбанка/i);
     const rows=await p.evaluate(()=>{
       const prices=Array.from(document.querySelectorAll('[data-art-index]'),card=>{
         const cost=card.querySelector('.price');
@@ -65,7 +66,7 @@ const base=process.argv[2]||'http://localhost:8000/';
     await open('2027-01-04T21:00:00Z');
     await check(dual(900,'22 500'));
     assert.deepEqual(requests,['2026-12-29','2027-01-05']);
-    assert((await loc('#rate-note').textContent()).includes('29.12.2026'));
+    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('majewska-rub-week')).date),'2026-12-29');
     for(const selector of ['#details-cols','#faq','#legal','#about-body']){
       assert.match((await loc(selector).textContent()).replace(/\s+/g,' '),/по Беларуси и России/);
     }
