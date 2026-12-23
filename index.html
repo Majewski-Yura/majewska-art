@@ -3926,6 +3926,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
           if (next) target = next.offsetLeft - start;
         }
         strip.scrollTo({left:target, behavior:reduce ? "auto" : "smooth"});
+        if (reduce) syncStrip();
       };
     });
     strip.addEventListener("scroll", syncStrip, {passive:true});
@@ -4305,25 +4306,18 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     updateLines();
 
     var list = $("#works-list", root), strip = $("#archive-list", root), archived = 0;
-    // The reveal clips the image completely. Observe the unclipped figure instead
-    // so that loading and the curtain animation never wait for each other.
+    // WebKit can defer intersection events inside a fast horizontal scroll.
+    // Warm the phone strip together on approach, and individual figures on desktop.
+    var stockStrip = mobileArtwork();
     if (window.IntersectionObserver) {
       paintingLoader = new IntersectionObserver(function (entries, observer) {
-        function loadCard(card) {
-          var image = card && card.querySelector("img[data-original]");
-          if (!image) return;
-          observer.unobserve(card);
-          image.src = image.dataset.original;
-          delete image.dataset.original;
-        }
         entries.forEach(function (entry) {
           if (!entry.isIntersecting) return;
-          loadCard(entry.target);
-          // The horizontal viewport clips the observer's margin. Warm the next swipe.
-          if (mobileArtwork() && !list.classList.contains("is-grid")) {
-            loadCard(entry.target.previousElementSibling);
-            loadCard(entry.target.nextElementSibling);
-          }
+          observer.unobserve(entry.target);
+          $$("img[data-original]", entry.target).forEach(function (image) {
+            image.src = image.dataset.original;
+            delete image.dataset.original;
+          });
         });
       }, {rootMargin: "1200px 0px"});
     }
@@ -4355,7 +4349,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         img.addEventListener("error", readyPainting, {once:true});
         if (paintingLoader && list.childElementCount) {
           img.dataset.original = w.img;
-          paintingLoader.observe(f);
+          paintingLoader.observe(stockStrip ? list : f);
         } else img.src = w.img;
       } else readyPainting();
       bindArtwork(ph, pic, i);

@@ -84,6 +84,11 @@ const ios=process.env.WEBKIT==='1';
       for(const selector of ['.work .ph','.arc .ph']) {
         await center(selector);
         await q('#try.try-visible').waitFor({state:'detached'});
+        if (mobile && selector==='.work .ph') {
+          // A fast swipe can jump to the last painting before another intersection event.
+          await p.waitForFunction(()=>Array.from(document.querySelectorAll('#works-list .pic img'))
+            .every(img=>img.complete && img.naturalWidth>0));
+        }
         await q(selector).locator('img').evaluate(n=>n.decode());
         await p.waitForTimeout(550);
         await checkHover(selector);
