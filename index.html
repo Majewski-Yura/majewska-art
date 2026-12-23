@@ -928,11 +928,11 @@ dialog.art-viewer.desktop{
   .desktop #av-media{gap:3px}
 }
 /* Keep the title, dimensions and controls anchored as the artwork changes. */
-.desktop .av-caption{font-size:clamp(22px,2vw,28px);flex:0 0 10.75em;margin-right:clamp(4px,1.8vw,32px)}
+.desktop .av-caption{font-size:clamp(22px,2vw,28px);flex:none;width:max(260px,10.75em);margin-right:clamp(4px,1.8vw,32px)}
 .desktop .av-caption h2{font-size:inherit;white-space:nowrap}
 .desktop #av-size{min-width:6.8em}
 .desktop .av-meta{font-size:clamp(12px,1vw,13px);column-gap:7px}
-.desktop #av-price:not(:empty){gap:7px}
+.desktop #av-price:not(:empty){font-size:14px;gap:7px}
 .art-viewer:not(.desktop) .av-meta{flex-direction:column;gap:1px}
 .art-viewer:not(.desktop) #av-price:not(:empty){display:block}
 .art-viewer:not(.desktop) #av-price:not(:empty)::before{display:none}
