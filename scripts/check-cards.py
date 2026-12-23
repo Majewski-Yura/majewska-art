@@ -1,5 +1,7 @@
 """Check public metadata without running JavaScript, locally or via the live site."""
 import argparse
+import base64
+import hashlib
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal, ROUND_HALF_UP
 from html import unescape
@@ -161,6 +163,7 @@ def check_selection():
     slugs = [first['slug'], second['slug']]
     page = fetch('collection=' + ','.join([slugs[0], 'unknown', *slugs]) + '&utm_source=test')
     head = Head(page).values
+    assert 'art-preview' not in head
     assert head['og:url'] == [HOME + '?collection=' + ','.join(slugs)]
     assert head['og:image'] == head['twitter:image'] == [HOME + first['shareImage']]
     assert head['robots'] == ['noindex,follow'] and head['canonical'] == [HOME]
@@ -177,6 +180,7 @@ def check_gallery(key):
     url = HOME + '?gallery=' + key
     page = fetch('gallery=' + key + '&utm_source=check')
     meta = Head(page).values
+    assert 'art-preview' not in meta
     assert meta['canonical'] == meta['og:url'] == [url]
     assert meta['robots'][0].startswith('index,follow')
     assert meta['og:image'] == [HOME + works[slugs[0]]['shareImage']]
@@ -208,9 +212,17 @@ def check(query, work):
     expected = {'og:url': HOME + '?share=angelina' if portrait_link else url, 'canonical': url,
                 'og:image': image, 'og:image:secure_url': image, 'twitter:image': image}
     if work:
+        previews = head.get('art-preview', [])
+        assert len(previews) == 1 and previews[0].startswith('data:image/webp;base64,'), query
+        preview = base64.b64decode(previews[0].split(',', 1)[1], validate=True)
+        assert preview[8:12] == b'WEBP' and len(preview) <= 32768, query
+        digest = hashlib.sha256(preview).hexdigest()[:20]
+        assert Path(f'media/quick-{digest}.webp').read_bytes() == preview, query
         expected.update({'image-preload': work.get('wallImg') or work['img'],
                          'og:title': work['title'], 'twitter:title': work['title'],
                          'og:image:width': '1200', 'og:image:height': '630'})
+    else:
+        assert 'art-preview' not in head, query
     for key, value in expected.items():
         assert head.get(key) == [value], (query, key, head.get(key), value)
 

@@ -985,6 +985,7 @@ dialog.art-viewer::backdrop{background:var(--bg)}
 .av-stage{position:relative;display:grid;place-items:center;min-height:0;min-width:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
 .av-stage .av-side{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
 .av-move{display:grid;place-items:center;transform-origin:center;flex:none;will-change:transform}
+.art-viewer .av-preview{position:absolute;inset:0}
 .art-viewer .pic{position:relative;display:block;width:100%;height:100%;margin:0;max-width:none;overflow:hidden;background:transparent;box-shadow:none;flex:none}
 :is(.art-viewer,.work-previews) .pic img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 :is(.art-viewer,.work-previews,.fav-thumb) .pic img[data-view-cut="1"]{object-fit:contain!important;object-position:center!important;transform:none!important;transform-origin:center!important}
@@ -3366,6 +3367,38 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     return pic;
   }
 
+  // Keep the original first for analytics and sharing. The temporary layer
+  // uses the same crop, colour corrections, zoom and swipe transforms.
+  function showArtPreview(original) {
+    var meta = document.querySelector('meta[name="art-preview"]');
+    if (!meta || (original.complete && original.naturalWidth)) return;
+    var preview = original.cloneNode(false);
+    preview.className = "av-preview";
+    preview.setAttribute("aria-hidden", "true");
+    preview.dataset.pinNopin = "true";
+    preview.onerror = function () {
+      original.style.opacity = "";
+      preview.remove();
+    };
+    preview.src = meta.content;
+    original.style.opacity = "0";
+    original.after(preview);
+    function reveal() {
+      original.style.opacity = "";
+      if (reduce || !preview.isConnected || !preview.animate || !preview.naturalWidth) {
+        preview.remove();
+        return;
+      }
+      var fade = preview.animate([{opacity:1}, {opacity:0}], {duration:280, easing:"ease-out", fill:"forwards"});
+      fade.onfinish = fade.oncancel = function () { preview.remove(); };
+    }
+    // Leave the preview in place if the full file fails to load.
+    original.addEventListener("load", function () {
+      if (original.decode) original.decode().then(reveal, function () { if (original.naturalWidth) reveal(); });
+      else reveal();
+    }, {once:true});
+  }
+
   // Only catalogue slugs persist. A comparison and any room image stay in this tab.
   var favoriteKey = "majewska-favorites-v1", temporaryFavorites = false;
   var favorites = readFavorites(), comparison = null, sharedIndices = null;
@@ -3896,6 +3929,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       // On an incoming link, give the original first priority, followed by the
       // neighbours for swiping. A faster swipe can supersede a pending load.
       var current = $("img", move);
+      if (cataloguePending && !dlg.open && index === landingArt) showArtPreview(current);
       function prepareNext() {
         if (!move.contains(current) || i !== index) return;
         var next = warmPainting(S.works[neighbor(1)], true);

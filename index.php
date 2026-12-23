@@ -87,6 +87,45 @@ function catalogueView($html, $works, $heading, $multiple, $introText = '') {
     return substr_replace($html, $content, $start, $end - $start);
 }
 
+// Inline only the requested work. File hashes keep previews tied to the exact original.
+function artPreview($src) {
+    $previews = [
+    // artwork-previews:start
+        'media/wall-67aa24c4f97a6c519263.webp' => 'media/quick-830d6d6159e83709494d.webp',
+        'media/wall-b2579b81092edae51a47.webp' => 'media/quick-763e9f3792a0d75924de.webp',
+        'media/work-01b8e3a0726253cc6462.webp' => 'media/quick-5f94b81401f915cbac1f.webp',
+        'media/work-0b4758ea4e45f5d66370.webp' => 'media/quick-a0d7e6cf2a25a2eb5cf8.webp',
+        'media/work-11de44e2c63da673f4f5.webp' => 'media/quick-2d2a45522cf30979a1fa.webp',
+        'media/work-296d0da3a97161751dbc.webp' => 'media/quick-7b156717b43949e49c64.webp',
+        'media/work-5131c8da9e6d31e85d51.webp' => 'media/quick-832a47ab087582808001.webp',
+        'media/work-518ee58620babee63894.webp' => 'media/quick-2104c9ec67e7c0ea1b99.webp',
+        'media/work-5ffb4b9b255896cd7f27.webp' => 'media/quick-0f069a3427101acf874a.webp',
+        'media/work-6886a7287606505e9efc.webp' => 'media/quick-45b3c11446d573910152.webp',
+        'media/work-7dcbe1245ce92f2d3840.webp' => 'media/quick-2ce5443b5eb1250ad05d.webp',
+        'media/work-88928dafaf1d44c3ea7c.webp' => 'media/quick-3649f66dbdb4decf8282.webp',
+        'media/work-99ec09a1001b9ee0efd5.webp' => 'media/quick-7c84f1bbd2450936c7eb.webp',
+        'media/work-a5ebcb46c702888b86da.webp' => 'media/quick-4b9bb7dcd9db884fb13a.webp',
+        'media/work-a96967cd3f648fd61e13.webp' => 'media/quick-a67bbc9e1ba04289431d.webp',
+        'media/work-b2667d0cfc7556e846f5.webp' => 'media/quick-82ec12fd7cd1a7a217d2.webp',
+        'media/work-b6399ae9b8f63f74afa0.webp' => 'media/quick-d7dbc8c262482c9fea0e.webp',
+        'media/work-bb78278807d6b0906589.webp' => 'media/quick-16930107490cceb8b3ab.webp',
+        'media/work-bdecbe4710d5ab597554.webp' => 'media/quick-806d21980274cd9113fe.webp',
+        'media/work-d39251e23581294672a5.webp' => 'media/quick-b43770f889746828f171.webp',
+        'media/work-d5aac471b8930e94bdc9.webp' => 'media/quick-9520f0f56e7cb3370010.webp',
+        'media/work-d9fcf388c5f47940c3c8.webp' => 'media/quick-2f5b03bf05f12b364106.webp',
+        'media/work-e0446ebac2432c30857f.webp' => 'media/quick-eff9be27bcd02958f747.webp',
+        'media/work-e897341169fc2b52c6df.jpg' => 'media/quick-9cae65d143fdeb8b4ebc.webp',
+        'media/work-eaec08aefb0abd09b6a8.webp' => 'media/quick-f6c8bdf9944e5e2b5eb4.webp',
+    // artwork-previews:end
+    ];
+    if (!isset($previews[$src])) return '';
+    $path = __DIR__ . '/' . $previews[$src];
+    if (!is_readable($path)) return '';
+    $bytes = file_get_contents($path);
+    if (!$bytes) return '';
+    return '<meta name="art-preview" content="data:image/webp;base64,' . base64_encode($bytes) . '">';
+}
+
 function sitePage($html, $slug, $collection, $galleryKey) {
     $shared = $slug === '' && is_string($collection) && $collection !== '' && strlen($collection) <= 2000;
     $curated = $slug === '' && $collection === '' && is_string($galleryKey) && preg_match('/^[a-z0-9-]+$/D', $galleryKey);
@@ -208,6 +247,7 @@ function sitePage($html, $slug, $collection, $galleryKey) {
         $head .= '<script type="application/ld+json">' . json_encode($schema,
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . '</script>';
     }
+    if (!$shared && !$curated) $head .= "\n" . artPreview($src);
     $start = strpos($html, '<!-- social:start -->');
     $end = strpos($html, '<!-- social:end -->');
     if ($start === false || $end === false || $end < $start) return $html;

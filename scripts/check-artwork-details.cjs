@@ -41,7 +41,17 @@ const ios=process.env.WEBKIT==='1';
             .find(w=>w.slug===new URL(location.href).searchParams.get('art'));
           return new URL(work.wallImg||work.img,document.baseURI).href;
         });
-        assert.equal(await loc('#av-move img').evaluate(img=>img.src),original);
+        assert.equal(await loc('#av-move img').first().evaluate(img=>img.src),original);
+        if (await loc('link[data-art-preload]').count()) {
+          const preview=loc('#av-move .av-preview');
+          await preview.evaluate(img=>img.decode());
+          assert(await preview.evaluate(img=>{
+            const full=img.previousElementSibling;
+            return img.naturalWidth>0 && img.naturalWidth<=360 && !full.complete &&
+              getComputedStyle(full).opacity==='0' && getComputedStyle(img).opacity==='1' &&
+              img.offsetWidth===full.offsetWidth && img.offsetHeight===full.offsetHeight;
+          }));
+        }
         assert.deepEqual(requests,[original]);
         await press('#av-all');
         await loc('#works-list .work').first().waitFor();
@@ -53,6 +63,9 @@ const ios=process.env.WEBKIT==='1';
       await p.waitForFunction(()=>document.querySelector('#works-list img')?.naturalWidth>0);
       await p.goto(new URL('?art=hraniteli-doma',base).href,{waitUntil:'domcontentloaded'});
       await loc('#av-buy').waitFor();
+      await loc('#av-move img').first().evaluate(img=>img.decode());
+      await loc('#av-move .av-preview').waitFor({state:'detached'});
+      assert.equal(await loc('#av-move img').evaluate(img=>getComputedStyle(img).opacity),'1');
       assert.equal(await loc('#av-link').count(),0);
       const previews=await loc('#art-viewer').getAttribute('data-previews')==='on';
       if(previews){
