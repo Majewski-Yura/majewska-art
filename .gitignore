@@ -38,3 +38,5 @@
 !scripts/catalogue.py
 !scripts/indexnow.py
 !scripts/check-indexnow.py
+
+!media/font-*.bin

@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..');
 const host='https://majewska-art.by';
 const ios=process.env.WEBKIT==='1';
 const counter=115357610;
-const key='majewska-analytics-v1';
+const key='majewska-analytics-v2';
 const html=fs.readFileSync(process.env.TEST_HTML || path.join(root,'index.html'),'utf8');
 const wall=path.join(root,'interiors/bed-wall.jpg');
 const actions={art_view:'Просмотр',art_try:'Примерка',art_buy:'Купить',art_order:'Заказать'};
@@ -182,6 +182,53 @@ const actions={art_view:'Просмотр',art_try:'Примерка',art_buy:'�
     await go('#edit');
     assert.equal(tags.length,loads);
     assert.deepEqual(await calls(),[]);
+    await p.evaluate(()=>localStorage.clear());
+    await go('');
+    tags.length=0;
+    // A first visit and an old opt-in must not start the new consent period.
+    assert.equal(await p.locator('#stats-notice a').getAttribute('href'),'/?info=privacy#analytics');
+    assert.equal(await p.locator('#stats-notice a').getAttribute('target'),'_blank');
+    await p.evaluate(()=>localStorage.setItem('majewska-analytics-v1','yes'));
+    await go('');
+    assert(await p.locator('#stats-notice').isVisible());
+    assert.equal(tags.length,0);
+    await p.evaluate(()=>localStorage.setItem('majewska-analytics-v1','no'));
+    await go('');
+    assert(await p.locator('#stats-notice').isHidden());
+    const choice=()=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+    const refusal=await choice();
+    assert.equal(refusal.choice,'no');
+    assert(Number.isSafeInteger(refusal.time)&&refusal.version);
+    for(const raw of ['yes','{',JSON.stringify({...refusal,choice:'yes',version:'unknown'}),
+      JSON.stringify({...refusal,choice:'yes',time:Date.now()-180*86400000}),
+      JSON.stringify({...refusal,choice:'yes',time:Date.now()+86400000})]){
+      await p.evaluate(([key,value])=>localStorage.setItem(key,value),[key,raw]);
+      await go('');
+      assert(await p.locator('#stats-notice').isVisible());
+      assert.equal(tags.length,0);
+    }
+    await click('#stats-no');
+    await go('#stats-settings');
+    await p.locator('#stats-notice').waitFor({state:'visible'});
+    await click('#stats-yes');
+    await p.waitForFunction(()=>window.tagReady);
+    assert.equal((await choice()).choice,'yes');
+    await p.evaluate(()=>{
+      localStorage.setItem('majewska-test-unrelated','keep');
+      localStorage.setItem('_ym_uid','12345');
+      document.cookie='_ym_uid=12345; Max-Age=3600; Path=/; Secure';
+    });
+    const otherTab=await ctx.newPage();
+    await otherTab.goto(host+'/#stats-settings',{waitUntil:'domcontentloaded'});
+    await otherTab.locator('#stats-no').click();
+    await p.waitForFunction(()=>window.ym?.a?.[window.ym.a.length-1]?.[1]==='destruct');
+    await otherTab.close();
+    assert.equal((await choice()).choice,'no');
+    assert(await p.evaluate(()=>localStorage.getItem('majewska-test-unrelated')==='keep'&&
+      !localStorage.getItem('_ym_uid')&&!document.cookie.includes('_ym_uid=')));
+
+    await click('#stats-settings');
+    await click('#stats-yes');
     blockTag=true;
     await go('?art='+slug);
     await click('#av-next');

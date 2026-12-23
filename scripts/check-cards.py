@@ -138,6 +138,22 @@ def fetch(query):
     return subprocess.check_output(cmd).decode('utf-8')
 
 
+def check_information():
+    # These pages must remain readable and free of tracking without JS.
+    for name, sections in [('terms', ('order', 'delivery', 'returns', 'damage')),
+                           ('privacy', ('orders', 'russia', 'analytics', 'rights'))]:
+        assert f'href="/?info={name}"' in PAGE.split('id="site-data">')[0], name
+        html = fetch('info=' + name)
+        assert html.count('<h1>') == 1 and 'id="site-data"' not in html, name
+        for section in sections:
+            assert f'id="{section}"' in html, (name, section)
+        assert 'href="tel:' in html and 'href="https://t.me/' in html, name
+        assert 'mc.yandex.ru' not in html and 'fonts.googleapis.com' not in html, name
+        if name == 'privacy':
+            assert 'href="/#stats-settings"' in html, name
+    print('Checked order terms, returns and privacy pages.')
+
+
 def check_selection():
     first, second = WORKS[-1], WORKS[0]
     slugs = [first['slug'], second['slug']]
@@ -208,6 +224,7 @@ if __name__ == '__main__':
     for w in WORKS:
         assert Path(w['shareImage']).is_file() and Path(w['img']).is_file(), w['slug']
     check_sitemap()
+    check_information()
     check_selection()
     for key in GALLERIES:
         check_gallery(key)
