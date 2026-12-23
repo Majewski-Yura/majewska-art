@@ -31,6 +31,8 @@ class Head(HTMLParser):
             self.values.setdefault(key, []).append(attr.get('content'))
         if tag == 'link' and attr.get('rel') == 'canonical':
             self.values.setdefault('canonical', []).append(attr['href'])
+        if tag == 'link' and attr.get('rel') == 'preload' and attr.get('as') == 'image':
+            self.values.setdefault('image-preload', []).append(attr['href'])
 
 
 def check_fallback_prices(html, russian):
@@ -206,7 +208,8 @@ def check(query, work):
     expected = {'og:url': HOME + '?share=angelina' if portrait_link else url, 'canonical': url,
                 'og:image': image, 'og:image:secure_url': image, 'twitter:image': image}
     if work:
-        expected.update({'og:title': work['title'], 'twitter:title': work['title'],
+        expected.update({'image-preload': work.get('wallImg') or work['img'],
+                         'og:title': work['title'], 'twitter:title': work['title'],
                          'og:image:width': '1200', 'og:image:height': '630'})
     for key, value in expected.items():
         assert head.get(key) == [value], (query, key, head.get(key), value)

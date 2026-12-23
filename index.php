@@ -160,6 +160,10 @@ function sitePage($html, $slug, $collection, $galleryKey) {
     }
     $head = '<title>' . esc($title) . "</title>\n";
     $head .= '<link rel="canonical" href="' . ($shared ? $home : $url) . '">' . "\n";
+    if (!$shared && !$curated) {
+        $src = !empty($work['wallImg']) ? $work['wallImg'] : $work['img'];
+        $head .= '<link rel="preload" as="image" data-art-preload href="' . esc($src) . '" fetchpriority="high">' . "\n";
+    }
     foreach ($meta as $key => $value) {
         $attribute = strpos($key, 'og:') === 0 || strpos($key, 'product:') === 0 ? 'property' : 'name';
         $head .= '<meta ' . $attribute . '="' . $key . '" content="' . esc($value) . '">' . "\n";

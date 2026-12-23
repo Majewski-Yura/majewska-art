@@ -1603,6 +1603,13 @@ html:has(#favorites[open]){overflow:hidden}
   };
   if (pendingArt) html.classList.add("site-loading");
   else play();
+
+  // Start both subsets of the first screen's fonts while the catalogue is still in transit.
+  if (!pendingArt && document.fonts && matchMedia("(max-width: 760px), (hover: none) and (pointer: coarse)").matches) {
+    ['300 1em Manrope', '300 1em "Cormorant Garamond"', 'italic 300 1em "Cormorant Garamond"', '1em "Great Vibes"'].forEach(function (font) {
+      document.fonts.load(font, "Картины BYN").catch(function () {});
+    });
+  }
 })();
 </script>
 <template id="tpl"><header class="top">
@@ -2900,7 +2907,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   var artSlug = landingParams.get("art");
   var landingArt = artSlug && location.hash !== "#edit"
     ? S.works.findIndex(function (work) { return work.slug === artSlug; }) : -1;
-  if (landingArt >= 0) {
+  if (landingArt >= 0 && !document.querySelector("link[data-art-preload]")) {
     var firstArt = S.works[landingArt], preload = document.createElement("link");
     preload.rel = "preload"; preload.as = "image"; preload.fetchPriority = "high";
     preload.href = firstArt.wallImg || firstArt.img;
@@ -3561,16 +3568,21 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     cardSizes.observe($(".pic", card) || $(".ph", card));
   }
   function positionShares(entries) {
+    // Read all card geometry before changing button positions.
+    var positions = [];
     entries.forEach(function (entry) {
       var pic = entry.target, card = pic.closest("figure"), ph = $(".ph", card);
       var button = $(".share-button", card);
       if (!button || !pic.offsetWidth) return;
-      var heart = $(".favorite-button",card);
-      heart.style.top = button.style.top = ph.offsetTop + ph.offsetHeight - pic.offsetHeight + "px";
       var left = ph.offsetLeft + (ph.offsetWidth - pic.offsetWidth) / 2;
-      button.style.right = card.clientWidth - left - pic.offsetWidth + "px";
-      heart.style.right = "auto";
-      heart.style.left = left + "px";
+      positions.push({button:button, heart:$(".favorite-button",card), left:left,
+        top:ph.offsetTop + ph.offsetHeight - pic.offsetHeight, right:card.clientWidth - left - pic.offsetWidth});
+    });
+    positions.forEach(function (pos) {
+      pos.heart.style.top = pos.button.style.top = pos.top + "px";
+      pos.button.style.right = pos.right + "px";
+      pos.heart.style.right = "auto";
+      pos.heart.style.left = pos.left + "px";
     });
   }
 
@@ -3877,8 +3889,17 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       move.replaceChildren(prepared || picture(w));
       countView(w);
       fit();
-      warmPainting(S.works[neighbor(1)], true);
-      warmPainting(S.works[neighbor(-1)], true);
+      // On a direct mobile visit let the requested canvas finish before its neighbours.
+      var current = $("img", move);
+      function warmNeighbors() {
+        if (!move.contains(current) || i !== index) return;
+        warmPainting(S.works[neighbor(1)], true);
+        warmPainting(S.works[neighbor(-1)], true);
+      }
+      if (!desktop && !dlg.open && landingArt === index && !current.complete) {
+        current.addEventListener("load", warmNeighbors, {once:true});
+        current.addEventListener("error", warmNeighbors, {once:true});
+      } else warmNeighbors();
     }
     function neighbor(dir) { return order[(order.indexOf(i) + dir + order.length) % order.length]; }
     function clamp(v,lo,hi) { return Math.max(lo,Math.min(hi,v)); }
@@ -4251,7 +4272,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         }
       }
       function queueArc(){if(!queuedArc){queuedArc=true;requestAnimationFrame(paintArc);}}
-      window.addEventListener("scroll",queueArc,{passive:true});window.addEventListener("resize",queueArc);paintArc();
+      window.addEventListener("scroll",queueArc,{passive:true});window.addEventListener("resize",queueArc);queueArc();
     }
   }
 
@@ -4610,7 +4631,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
             delete image.dataset.original;
           });
         });
-      }, {rootMargin: "1200px 0px"});
+      }, {rootMargin: stockStrip ? "700px 0px" : "1200px 0px"});
     }
     (S.works || []).forEach(function (w, i) {
       if (w.status === "archive") { strip.appendChild(archiveCard(w, i)); archived++; return; }
@@ -4638,7 +4659,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
           else readyPainting();
         }, {once:true});
         img.addEventListener("error", readyPainting, {once:true});
-        if (paintingLoader && list.childElementCount) {
+        if (paintingLoader && (list.childElementCount || (stockStrip && landingArt >= 0))) {
           img.dataset.original = w.img;
           paintingLoader.observe(stockStrip ? list : f);
         } else img.src = w.img;
@@ -4686,34 +4707,51 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       li.appendChild(d); steps.appendChild(li);
     });
 
-    function scrollEntrance(el, anchor) {
-      var queued=false;
+    // ResizeObserver centres the loop before first paint. Only request frames while
+    // the strip is on screen, starting with a fresh clock after scrolling back.
+    function animateStrip(el, anchor, measure, advance) {
+      var queued=false, previous, width, last=0, tick=0;
+      var size = new ResizeObserver(measure);
+      function step(t) {
+        if (!el.isConnected) { visibility.disconnect(); size.disconnect(); return; }
+        advance(t, last ? Math.min(t-last,50) : 0);
+        last=t;
+        tick=requestAnimationFrame(step);
+      }
+      var visibility = new IntersectionObserver(function (entries) {
+        if (entries[entries.length-1].isIntersecting) {
+          if (!tick) tick=requestAnimationFrame(step);
+        } else {
+          cancelAnimationFrame(tick);
+          tick=last=0;
+        }
+      }, {threshold:.12});
+      size.observe(el);
+      visibility.observe(el.parentElement);
       function paint(){
         queued=false;
         if(!el.isConnected){window.removeEventListener("scroll",queue);window.removeEventListener("resize",queue);return;}
         var r=anchor.getBoundingClientRect(), vh=window.innerHeight;
         var p=Math.max(0,Math.min(1,(vh-r.top)/(vh*.48)));
+        if (p===previous && width===window.innerWidth) return;
+        previous=p; width=window.innerWidth;
         var eased=p*p*(3-2*p);
-        el.style.setProperty("--enter-x",((1-eased)*Math.min(window.innerWidth*.7,700)).toFixed(2)+"px");
+        el.style.setProperty("--enter-x",((1-eased)*Math.min(width*.7,700)).toFixed(2)+"px");
         el.style.setProperty("--enter-opacity",String(eased));
         el.dataset.entranceComplete=String(p>=1);
       }
       function queue(){if(!queued){queued=true;requestAnimationFrame(paint);}}
-      window.addEventListener("scroll",queue,{passive:true});window.addEventListener("resize",queue);paint();
+      window.addEventListener("scroll",queue,{passive:true});window.addEventListener("resize",queue);queue();
     }
     var ps = $(".process-strip", root), pause = $(".process-pause", root);
     if (ps && !reduce) {
-      var originals = Array.from(ps.children), n = originals.length, cycle = 0, last = 0, carry = 0, hold = 0, paused = false, visible = false, entered = false, expected = 0, drag = null, touching = false;
+      var originals = Array.from(ps.children), cycle = 0, carry = 0, hold = 0, paused = false, expected = 0, drag = null, touching = false;
       function copyRun(){return originals.map(function(item){var c=item.cloneNode(true);c.setAttribute("aria-hidden","true");return c;});}
       var before=copyRun(), after=copyRun();
       ps.prepend.apply(ps,before);ps.append.apply(ps,after);
       function setScroll(x){ps.scrollLeft=x;expected=ps.scrollLeft;}
       function measure(){var prev=cycle;cycle=originals[0].offsetLeft-before[0].offsetLeft;if(cycle>0)setScroll(prev?ps.scrollLeft*cycle/prev:cycle);}
-      measure();var ro=new ResizeObserver(measure);ro.observe(ps);
       ps.classList.add("process-enter");
-      scrollEntrance(ps,ps.parentElement);
-      var io=new IntersectionObserver(function(entries){visible=entries[0].isIntersecting;entered=entered||visible;},{threshold:0.12});
-      io.observe(ps.parentElement);
       if(pause){pause.hidden=false;pause.onclick=function(){paused=!paused;pause.textContent=paused?"▶":"Ⅱ";pause.setAttribute("aria-pressed",String(paused));pause.setAttribute("aria-label",paused?"Продолжить движение фотографий":"Приостановить движение фотографий");};}
       ps.addEventListener("scroll",function(){if(Math.abs(ps.scrollLeft-expected)>2){hold=performance.now()+850;expected=ps.scrollLeft;}},{passive:true});
       ps.addEventListener("pointerdown",function(e){touching=true;hold=performance.now()+850;if(e.pointerType==="mouse"&&e.button===0){drag={x:e.clientX,left:ps.scrollLeft};ps.setPointerCapture(e.pointerId);ps.classList.add("is-dragging");}});
@@ -4721,17 +4759,13 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       function endDrag(){touching=false;drag=null;hold=performance.now()+850;ps.classList.remove("is-dragging");}
       ps.addEventListener("pointerup",endDrag);ps.addEventListener("pointercancel",endDrag);ps.addEventListener("lostpointercapture",endDrag);
       ps.addEventListener("wheel",function(e){if(Math.abs(e.deltaX)>1)hold=performance.now()+850;},{passive:true});
-      function frame(t){
-        if(!ps.isConnected){io.disconnect();ro.disconnect();return;}
-        var dt=last?Math.min(t-last,50):0;last=t;
+      animateStrip(ps, ps.parentElement, measure, function (t, dt) {
         if(cycle&&!touching&&t>hold){
           if(ps.scrollLeft<cycle*.5)setScroll(ps.scrollLeft+cycle);
           else if(ps.scrollLeft>cycle*1.5)setScroll(ps.scrollLeft-cycle);
-          if(visible&&entered&&ps.dataset.entranceComplete==="true"&&!paused&&!document.hidden){carry+=dt*.018;var step=Math.floor(carry);if(step){carry-=step;setScroll(ps.scrollLeft+step);}}
+          if(ps.dataset.entranceComplete==="true"&&!paused&&!document.hidden){carry+=dt*.018;var step=Math.floor(carry);if(step){carry-=step;setScroll(ps.scrollLeft+step);}}
         }
-        requestAnimationFrame(frame);
-      }
-      requestAnimationFrame(frame);
+      });
     }
     var packaging=$(".packaging-gallery",root);
     if(packaging&&!reduce){
@@ -4752,7 +4786,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         });
       }
       function queuePackaging(){if(!packQueued){packQueued=true;requestAnimationFrame(paintPackaging);}}
-      window.addEventListener("scroll",queuePackaging,{passive:true});window.addEventListener("resize",queuePackaging);paintPackaging();
+      window.addEventListener("scroll",queuePackaging,{passive:true});window.addEventListener("resize",queuePackaging);queuePackaging();
     }
     var body = $("#about-body", root);
     String(S.aboutBody || "").split(/\n\s*\n/).forEach(function (p) { if (p.trim()) body.appendChild(h("p", "", typo(p.trim()))); });
@@ -4808,7 +4842,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     });
     var rprev = $(".rv-prev", root), rnext = $(".rv-next", root), rcounter = $(".rv-counter", root), rpause=$(".rv-pause",root);
     var reviews=Array.from(rv.children), rn=reviews.length, loop=!reduce&&!editing&&rn>1;
-    var cycleR=0, expectedR=0, lastR=0, carryR=0, holdR=0, visibleR=false, pausedR=false, touchR=false, dragR=null, hoverR=false;
+    var cycleR=0, expectedR=0, carryR=0, holdR=0, pausedR=false, touchR=false, dragR=null, hoverR=false;
     function reviewStep(){return rv.children[1]?rv.children[1].offsetLeft-rv.children[0].offsetLeft:rv.clientWidth;}
     function setReviewScroll(x){rv.scrollLeft=x;expectedR=rv.scrollLeft;}
     function updateReviewControls(){
@@ -4823,10 +4857,6 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       function copies(){return reviews.map(function(el){var c=el.cloneNode(true);c.setAttribute("aria-hidden","true");return c;});}
       var prior=copies(), later=copies();rv.prepend.apply(rv,prior);rv.append.apply(rv,later);
       function measureR(){var old=cycleR;cycleR=reviews[0].offsetLeft-prior[0].offsetLeft;if(cycleR)setReviewScroll(old?rv.scrollLeft*cycleR/old:cycleR);updateReviewControls();}
-      measureR();
-      scrollEntrance(rv,rv);
-      var rio=new IntersectionObserver(function(es){visibleR=es[0].isIntersecting;},{threshold:.12});rio.observe(rv.parentElement);
-      var rro=new ResizeObserver(measureR);rro.observe(rv);
       rpause.hidden=false;rpause.onclick=function(){pausedR=!pausedR;rpause.textContent=pausedR?"▶":"Ⅱ";rpause.setAttribute("aria-pressed",String(pausedR));rpause.setAttribute("aria-label",pausedR?"Продолжить движение отзывов":"Приостановить движение отзывов");};
       rv.addEventListener("pointerenter",function(e){if(e.pointerType==="mouse")hoverR=true;});
       rv.addEventListener("pointerleave",function(){hoverR=false;});
@@ -4834,19 +4864,15 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       rv.addEventListener("pointermove",function(e){if(dragR)setReviewScroll(dragR.left+dragR.x-e.clientX);});
       function endReviewDrag(){touchR=false;dragR=null;holdR=performance.now()+900;rv.classList.remove("is-dragging");}
       ["pointerup","pointercancel","lostpointercapture"].forEach(function(ev){rv.addEventListener(ev,endReviewDrag);});
-      function reviewFrame(t){
-        if(!rv.isConnected){rio.disconnect();rro.disconnect();return;}
-        var dt=lastR?Math.min(t-lastR,50):0;lastR=t;
+      animateStrip(rv, rv, measureR, function (t, dt) {
         if(cycleR&&!touchR&&t>holdR){
           if(rv.scrollLeft<cycleR*.5)setReviewScroll(rv.scrollLeft+cycleR);
           else if(rv.scrollLeft>cycleR*1.5)setReviewScroll(rv.scrollLeft-cycleR);
-          if(visibleR&&rv.dataset.entranceComplete==="true"&&!pausedR&&!hoverR&&!rv.matches(":focus-within")&&!document.hidden){
+          if(rv.dataset.entranceComplete==="true"&&!pausedR&&!hoverR&&!rv.matches(":focus-within")&&!document.hidden){
             carryR+=dt*.018;var step=Math.floor(carryR);if(step){carryR-=step;setReviewScroll(rv.scrollLeft+step);}
           }
         }
-        requestAnimationFrame(reviewFrame);
-      }
-      requestAnimationFrame(reviewFrame);
+      });
     }
     function moveReviews(dir){holdR=performance.now()+1100;rv.scrollBy({left:dir*reviewStep(),behavior:reduce?"instant":"smooth"});}
     rprev.onclick=function(){moveReviews(-1);};rnext.onclick=function(){moveReviews(1);};
@@ -6948,7 +6974,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       el.style.transitionDelay = (Array.prototype.indexOf.call(el.parentNode.children, el) * .12) + "s";
     });
     var VH = window.innerHeight || 800;
-    targets.forEach(function (el) { if (el.getBoundingClientRect().top > VH * .92) el.classList.add("pre"); });
+    targets.filter(function (el) { return el.getBoundingClientRect().top > VH * .92; })
+      .forEach(function (el) { el.classList.add("pre"); });
     if ("IntersectionObserver" in window) {
       var io = M.io = new IntersectionObserver(function (es) {
         es.forEach(function (e) {

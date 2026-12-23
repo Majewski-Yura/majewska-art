@@ -21,6 +21,10 @@ const ios=process.env.WEBKIT==='1';
       assert(await q('.bigline + #try + #works').count());
       assert(await q('#reviews + #faq').count());
       assert.equal(await q('#try-video').getAttribute('src'),null);
+      if (mobile) {
+        // Leave bandwidth for the hero until the stock strip approaches the screen.
+        assert.equal(await p.locator('#works-list .pic img[src]').count(),1);
+      }
       const pause=await p.addStyleTag({content:
         '#try :is(.try-copy,.try-phone) { animation-play-state:paused!important }'
       });
