@@ -101,7 +101,7 @@ const ios=process.env.WEBKIT==='1';
       assert(await q('#try-quick video').evaluate(v=>v.paused));
       await press('#try-start');
       await q('#scale.only-upload[open]').waitFor();
-      assert.equal(await q('#scale [data-mode=room]').textContent(),'Примеры');
+      assert.deepEqual(await p.locator('#scale .modes button').allTextContents(),['Своя стена','Визуалы']);
       assert.equal(await q('#scale [data-mode=wall]').getAttribute('aria-pressed'),'true');
       assert(await q('#room .upload .cam-open').isVisible());
       assert(await q('#room .upload .link').isVisible());
@@ -140,6 +140,20 @@ const ios=process.env.WEBKIT==='1';
             const session=await p.context().newCDPSession(p);
             const y=(await row.boundingBox()).y+100;
             const touch=(type,x)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:x==null?[]:[{x,y}]});
+            for(const dir of [1,-1]){
+              const edge=await row.evaluate((n,dir)=>{
+                n.scrollLeft=dir>0?n.scrollWidth:0;
+                return n.scrollLeft;
+              },dir);
+              await touch('touchStart',195);
+              for(let n=1;n<=5;n++) await touch('touchMove',195-dir*28*n);
+              const stretch=await row.evaluate(n=>parseFloat(n.style.translate));
+              assert(stretch*dir < -15 && Math.abs(stretch)<64);
+              await touch('touchEnd');
+              await p.waitForFunction(s=>!document.querySelector(s+'-list').style.translate,section);
+              assert(Math.abs(await row.evaluate(n=>n.scrollLeft)-edge)<1);
+              assert(await viewer.isHidden());
+            }
             await touch('touchStart',300);
             for(let n=1;n<=6;n++) await touch('touchMove',300-target*.1*n);
             assert(await row.evaluate(n=>n.scrollLeft>0 && +n.querySelector('.ph').style.scale<1 &&

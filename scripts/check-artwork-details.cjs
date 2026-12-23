@@ -146,20 +146,20 @@ const ios=process.env.WEBKIT==='1';
           const text=link.searchParams.get('text');
           const row={slug:work.slug,title:q('#av-title').textContent===work.title,
             size:q('#av-size').textContent===size,price:q('#av-price').textContent===cost,
-            priceFits:rect('#av-price').right<rect(q('#art-viewer').classList.contains('desktop')?'#av-room':'#av-fav').left &&
+            priceFits:rect('#av-price').right<rect(q('#art-viewer').classList.contains('desktop')?'#av-wall':'#av-fav').left &&
               q('#av-price').scrollWidth<=q('#av-price').clientWidth+1,
             buy:q('#av-buy').textContent===(work.status==='archive'?'Заказать':'Купить'),
             message:link.hostname==='t.me' && [work.title,size,cost].every(part=>text.includes(part)),
             whole:!previews || q('#av-media button').getAttribute('aria-pressed')==='true',
             gallery:placement(),
             inside:rect('#av-buy').right<=innerWidth && rect('#av-buy').bottom<=innerHeight &&
-              rect('#av-room').right<=rect('#av-wall').left && rect('#av-wall').right<=rect('#av-buy').left,
+              rect('#av-wall').right<=rect('#av-room').left && rect('#av-room').right<=rect('#av-buy').left,
             controls:controls()};
           rows.push(row);
           if(q('#art-viewer').classList.contains('desktop')){
             const t=q('#av-title');
             row.singleLine=t.scrollWidth<=t.clientWidth+1 && t.clientHeight<=parseFloat(getComputedStyle(t).lineHeight)+1;
-            row.footer=['#av-title','#av-size','#av-price','#av-room','#av-wall','#av-buy'].map(s=>[rect(s).x,rect(s).y]);
+            row.footer=['#av-title','#av-size','#av-price','#av-wall','#av-room','#av-buy'].map(s=>[rect(s).x,rect(s).y]);
           }
           if(previews){
             q('#av-media button:nth-child(3)').click();

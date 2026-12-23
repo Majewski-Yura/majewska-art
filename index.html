@@ -1054,7 +1054,7 @@ dialog.art-viewer::backdrop{background:var(--bg)}
 .av-zoom #av-reset{font-size:13px;border-radius:8px;min-width:68px}
 .av-zoom button:disabled{opacity:.38;cursor:default}
 .av-footer{min-width:0;display:grid;gap:6px}
-.av-actions{display:grid;grid-template-columns:1fr 1.4fr .88fr;gap:6px}
+.av-actions{display:grid;grid-template-columns:1.4fr 1fr .88fr;gap:6px}
 .av-actions>:is(button,a){display:flex;align-items:center;justify-content:center;font:500 13px/1.2 var(--f-body);text-align:center;text-wrap:balance;min-height:48px;border:1px solid var(--muted);background:transparent;color:var(--ink);border-radius:24px;padding:6px;cursor:pointer}
 #av-buy{background:var(--gold);border-color:transparent;color:var(--on-gold,#201a11);text-decoration:none;white-space:nowrap}
 #av-buy:is(:hover,:active){background:var(--ink);color:var(--bg)}
@@ -1227,8 +1227,8 @@ dialog.art-viewer.desktop{
   .art-viewer.desktop .av-caption { --from:-32px 76px }
   .art-viewer #av-buy { --from:44px 76px }
   .art-viewer .av-zoom { --from:0 54px }
-  .art-viewer #av-room { --from:-32px 76px }
-  .art-viewer #av-wall { --from:32px 76px }
+  .art-viewer #av-wall { --from:-32px 76px }
+  .art-viewer #av-room { --from:32px 76px }
   /* The autofocus button enters from offscreen. WebKit otherwise scrolls the
      whole dialog to reveal it, then snaps the picture back to the centre. */
   dialog.art-viewer:is(.av-enter,.av-exit) { background:transparent;overflow:clip }
@@ -1339,12 +1339,19 @@ header.top .brand{font-family:"Great Vibes","Brand fallback","Segoe Script",curs
     top:0;padding:calc(env(safe-area-inset-top,0px) + 5px) 0 5px;
     --tool-width:clamp(32px,calc((100vw - 146px) / 6),44px);
   }
+  /* Fade the glass separately so its extra 38px don't lengthen the slide. */
+  header.top.is-away {transform:translateY(-100%);pointer-events:none;--bar-opacity:0}
+  header.top::before,header.top .wrap {opacity:var(--bar-opacity,1)}
   @media(prefers-reduced-motion:no-preference) {
-    header.top {transition:transform .24s ease-out}
+    header.top {transition:transform .52s cubic-bezier(.22,.68,.26,1)}
+    header.top.is-away {transition:transform .4s cubic-bezier(.4,0,.32,1)}
+    header.top::before,header.top .wrap {transition:opacity .34s ease-in-out}
   }
-  /* Move the fading edge with the controls. Keep the open menu fixed to the viewport. */
-  header.top.is-away {transform:translateY(calc(-100% - 38px));pointer-events:none}
-  header.top:has(:focus-visible,.mnav:not([hidden])) {transform:none;transition:none;pointer-events:auto}
+  /* An open drawer needs the viewport as its containing block, even mid-slide. */
+  header.top:has(:focus-visible,.mnav:not([hidden])) {
+    transform:none;transition:none;pointer-events:auto;--bar-opacity:1;
+  }
+  header.top:has(:focus-visible,.mnav:not([hidden])) .wrap {transition:none}
   header.top .wrap{
     gap:0;padding-left:max(4vw,env(safe-area-inset-left,0px));
     padding-right:max(8px,env(safe-area-inset-right,0px));
@@ -1406,7 +1413,7 @@ html:has(#favorites[open]){overflow:hidden}
 #fav-actions{padding:14px var(--pad) var(--pad);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px}
 #fav-summary{grid-column:1/-1;text-align:center;font-size:14px}
 #fav-actions button{background:transparent;color:var(--ink);border:1px solid var(--muted);border-radius:24px;padding:8px;min-height:44px;font:500 14px/1.25 var(--f-body);cursor:pointer}
-#fav-actions #fav-room{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#fav-actions #fav-wall{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #fav-actions #fav-share{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:9px;background:var(--soft);border-color:transparent}
 #fav-actions #fav-share:is(:hover,:focus-visible){border-color:var(--gold)}
 #fav-share svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -1960,8 +1967,8 @@ html:has(#favorites[open]){overflow:hidden}
     <div id="fav-list"></div>
     <div id="fav-actions">
       <p id="fav-summary" role="status"></p>
-      <button type="button" id="fav-room">В интерьере</button>
       <button type="button" id="fav-wall">На своей стене</button>
+      <button type="button" id="fav-room">Визуалы</button>
       <button type="button" id="fav-share">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2.5M7.8 6.7 12 2.5l4.2 4.2M7 10H5a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V12a2 2 0 0 0-2-2h-2"/></svg>
         <span>Поделиться подборкой</span>
@@ -1986,7 +1993,7 @@ html:has(#favorites[open]){overflow:hidden}
     </a>
     <button type="button" id="av-close" autofocus aria-label="Закрыть просмотр">×</button>
   </header>
-  <div id="av-stage" class="av-stage" aria-label="Картина. Листайте влево и вправо одним пальцем. Увеличьте двумя пальцами или кнопками.">
+  <div id="av-stage" class="av-stage" aria-label="Нажмите на картину, чтобы примерить её на своей стене. Листайте влево и вправо одним пальцем. Увеличьте двумя пальцами или кнопками.">
     <div id="av-move" class="av-move"></div>
   </div>
   <div class="av-nav">
@@ -2005,8 +2012,8 @@ html:has(#favorites[open]){overflow:hidden}
   </div>
   <div class="av-footer">
     <div class="av-actions">
-      <button type="button" id="av-room">В интерьере</button>
       <button type="button" id="av-wall">Примерить на своей стене</button>
+      <button type="button" id="av-room">Визуалы</button>
       <a id="av-buy" target="_blank" rel="noopener" aria-describedby="av-order-note"></a>
       <p class="order-note" id="av-order-note" role="tooltip">Откроется Telegram <span>с готовым сообщением</span></p>
     </div>
@@ -2017,8 +2024,8 @@ html:has(#favorites[open]){overflow:hidden}
     <div class="sc-bar">
       <button class="x" id="sc-close" aria-label="Закрыть">×</button>
       <div class="modes" role="group" aria-label="Где примерить">
-        <button type="button" class="mode" data-mode="room">Примеры</button>
         <button type="button" class="mode" data-mode="wall">Своя стена</button>
+        <button type="button" class="mode" data-mode="room">Визуалы</button>
       </div>
       <div id="sc-tools"></div>
     </div>
@@ -2762,7 +2769,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
 #scale .sc-bar .x {order:1;font:400 24px/1 var(--f-body);border:0;border-radius:50%;color:var(--ink);background:transparent;cursor:pointer}
 #sc-tools {display:contents}
 #scale .modes {
-  display:grid;grid-template-columns:1fr 1.12fr;gap:2px;
+  display:grid;grid-template-columns:1.12fr 1fr;gap:2px;
   flex:1;min-width:0;max-width:280px;margin:0 auto 0 0;
   background:var(--soft);padding:3px;border-radius:24px;
 }
@@ -4121,7 +4128,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     };
     var frame, z = 1, x = 0, y = 0, bw = 0, bh = 0, pts = new Map(), observer;
     var order = $("#favorites").open ? displayedFavorites() : catalogueOrder();
-    var swipe = null, slide = null, previous, caption = $(".av-caption",dlg);
+    var swipe = null, slide = null, paintingTap, previous, caption = $(".av-caption",dlg);
     var gallery=$("#av-media"), media=[], selectedMedia=0, player=null;
     $(desktop ? ".av-actions" : ".av-head",dlg).prepend(caption);
     if (desktop) stage.appendChild(gallery);
@@ -4417,7 +4424,8 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       if(closing || desktop || e.target.closest("video") || (e.pointerType==="mouse"&&e.button!==0))return;
       if (flight) clearFlight();
       if(pts.size>=2)return;
-      // A pinch must never turn into a swipe when one finger lifts.
+      // A second finger or a zoomed image rules out a tap to try the painting.
+      paintingTap = !pts.size && !slide && z<=1.001 && e.target.closest("#av-move > .pic") ? e : null;
       if (pts.size) stopSlide();
       swipe = !pts.size && z <= 1.001 && order.length > 1
         ? {x:e.clientX, y:e.clientY, lastX:e.clientX, time:e.timeStamp, speed:0, shift:0} : null;
@@ -4426,11 +4434,12 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     };
     // The viewer handles its own pan and swipe. Avoid a native fling that can
     // consume the first tap on the close button while the next canvas settles.
-    stage.addEventListener("touchmove",function (e) {
+    stage.ontouchmove=function (e) {
       if (pts.size && e.cancelable) e.preventDefault();
-    },{passive:false});
+    };
     stage.onpointermove=function(e){
       if(!pts.has(e.pointerId))return;
+      if (paintingTap && Math.hypot(e.clientX-paintingTap.clientX,e.clientY-paintingTap.clientY)>=8) paintingTap=null;
       var before=Array.from(pts.values()), old=pts.get(e.pointerId), p={x:e.clientX,y:e.clientY};
       pts.set(e.pointerId,p);var after=Array.from(pts.values());
       if(after.length===2){var d0=dist(before[0],before[1]);if(d0>1)zoom(z*dist(after[0],after[1])/d0,mid(before[0],before[1]),mid(after[0],after[1]));}
@@ -4438,7 +4447,11 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       else if(z>1){x+=p.x-old.x;y+=p.y-old.y;paint();}
     };
     function end(e){
-      if (pts.delete(e.pointerId) && swipe) releaseSwipe(e);
+      if (!pts.delete(e.pointerId)) return;
+      var tap = paintingTap;
+      paintingTap = null;
+      if (swipe) releaseSwipe(e);
+      if (tap && e.type==="pointerup" && Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)<8) select("wall");
     }
     stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=end;
     $("#av-plus").onclick=function(){zoom(z*1.4);};$("#av-minus").onclick=function(){zoom(z/1.4);};$("#av-reset").onclick=function(){z=1;x=y=0;paint();};
@@ -4520,7 +4533,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     $("#av-wall").onclick = function () { select("wall"); };
     dlg.onclick = function (e) {
       if (!desktop || e.target.closest("button,a,.av-caption,.av-file,.av-fragment,#stats-notice")) return;
-      if (e.target.closest(".pic")) { if (!flight) select("room"); }
+      if (e.target.closest(".pic")) { if (!flight) select("wall"); }
       else closeViewer();
     };
     dlg.onwheel = desktop ? function (e) { if (!e.ctrlKey) closeViewer(); } : null;
@@ -4574,7 +4587,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var nav = $(".arc-nav", controls), arrows = $$("[data-dir]", controls);
     var layout = $(".arc-layout", controls), stripLeft = 0;
     var gridLabel = layout.title;
-    var drag, glideFrame, stops, art, limit, span;
+    var drag, glideFrame, stops, art, limit, span, pull = 0;
     function canGlide() {
       return !reduce && !editing && mobileArtwork() && !strip.classList.contains("is-grid") && strip.scrollWidth>strip.clientWidth+4;
     }
@@ -4601,6 +4614,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     function finishGlide() {
       if (!stops) return;
       cancelAnimationFrame(glideFrame);
+      if (pull) pullEdge(0);
       art.forEach(function (item) {
         item.photo.style.scale = item.photo.style.translate = "";
         item.tools.forEach(function (tool) { tool.el.style.translate = ""; });
@@ -4608,6 +4622,14 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       strip.style.scrollSnapType = "";
       stops = art = null;
       if (drag && drag.left!=null) drag = null;
+    }
+    // Keep scrollLeft at the real endpoint. Only the visible row stretches,
+    // with increasing resistance as the finger travels past the last painting.
+    function pullEdge(distance) {
+      pull = distance;
+      var cap = Math.min(64,span*.16);
+      var offset = distance / (2 + Math.abs(distance)/cap);
+      strip.style.translate = distance ? offset + "px 0" : "";
     }
     function placeStrip(left) {
       strip.scrollLeft = left;
@@ -4628,13 +4650,15 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       });
     }
     function settle(target, velocity) {
-      var from = strip.scrollLeft, delta = target-from;
-      if (Math.abs(delta)<1) { strip.scrollLeft = target; finishGlide(); return; }
+      var from = strip.scrollLeft, delta = target-from, edge = pull;
+      if (!edge && Math.abs(delta)<1) { strip.scrollLeft = target; finishGlide(); return; }
       var timing = paintingGlide(Math.abs(delta), Math.max(0,Math.sign(delta)*velocity));
+      var duration = edge ? 440 : timing.duration;
       var start = performance.now();
       function tick(now) {
-        var t = Math.min(1, Math.max(0,now-start)/timing.duration);
-        placeStrip(from + delta*timing.progress(t));
+        var t = Math.min(1, Math.max(0,now-start)/duration);
+        if (edge) pullEdge(edge * (1-t)*(1-t)*(1-1.9*t));
+        if (delta) placeStrip(from + delta*timing.progress(t));
         if (t<1 && strip.isConnected) glideFrame = requestAnimationFrame(tick);
         else finishGlide();
       }
@@ -4654,14 +4678,16 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
         if (Math.max(Math.abs(dx),Math.abs(dy))<5) return;
         if (!e.cancelable || Math.abs(dx)<Math.abs(dy)*1.2) { drag = null; return; }
         beginGlide();
-        drag.left = strip.scrollLeft;
+        drag.left = strip.scrollLeft - pull;
       }
       if (e.cancelable) e.preventDefault();
       var dt = e.timeStamp-drag.time;
       if (dt>0) drag.velocity = drag.velocity*.35 + .65*(drag.last-t.clientX)/dt;
       drag.last = t.clientX;
       drag.time = e.timeStamp;
-      placeStrip(Math.max(0,Math.min(limit,drag.left+dx)));
+      var position = drag.left+dx, bounded = Math.max(0,Math.min(limit,position));
+      if (pull || bounded!==position) pullEdge(bounded-position);
+      placeStrip(bounded);
     },{passive:false});
     function endDrag(e) {
       var gesture = drag;
@@ -4670,6 +4696,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       if (e.cancelable) e.preventDefault();
       var v = e.type==="touchend" && e.timeStamp-gesture.time<95 ? gesture.velocity : 0;
       var left = strip.scrollLeft;
+      if (pull) return settle(left,0);
       var projected = left + Math.sign(v)*Math.min(span*.42,Math.abs(v)*145);
       var target = stops.reduce(function (a,b) { return Math.abs(projected-b)<Math.abs(projected-a) ? b : a; });
       settle(target,v);
@@ -5724,7 +5751,7 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
   // ---------- scale viewer: room in centimetres, 360 wide, 240 tall above an 8% floor
   // Visitors can also try a painting on a photo of their own wall. The photo stays in
   // this browser tab (an object URL); nothing is uploaded anywhere.
-  var MODE = "room", cur = 0, WALL = { src: "", reference: null, plane: null, suggestion: null, detection: "", ratio: 1.38, x: 50, y: 38, size: 30, ry: 0, rx: 0, rz: 0, light: false, px: null, pose: null, sa: 100 };
+  var MODE = "wall", cur = 0, WALL = { src: "", reference: null, plane: null, suggestion: null, detection: "", ratio: 1.38, x: 50, y: 38, size: 30, ry: 0, rx: 0, rz: 0, light: false, px: null, pose: null, sa: 100 };
   function lightDirection(lamp) {
     var dx=(lamp.x-WALL.x)*WALL.ratio, dy=lamp.y-WALL.y;
     var near=Math.min(1,Math.max(.2,1-Math.hypot(dx,dy)/120));

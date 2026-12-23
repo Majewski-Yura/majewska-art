@@ -101,7 +101,7 @@ const scene = path.resolve(__dirname,'../interiors/bed-wall.jpg');
               contrast:el.dataset.mode ? Math.max(fg,bg)/Math.min(fg,bg) : null};
           });
         });
-        assert.deepEqual(controls.map(c=>c.key),['sc-close','room','wall','sc-fav','sc-share']);
+        assert.deepEqual(controls.map(c=>c.key),['sc-close','wall','room','sc-fav','sc-share']);
         assert(controls.every(c=>c.outside && c.reachable && c.fits && (c.contrast===null || c.contrast>=4.5)),
           JSON.stringify({width,height,name,controls}));
         if(name==='wall'){
@@ -213,7 +213,12 @@ const scene = path.resolve(__dirname,'../interiors/bed-wall.jpg');
         return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('a')===el;
       }));
       await snap('viewer');
-      await press('#av-room');
+      assert.deepEqual(await p.locator('.av-actions > button').allTextContents(),['Примерить на своей стене','Визуалы']);
+      await press('#av-move > .pic');
+      await wait('#scale.only-upload[open] .cam-open');
+      assert.equal(await q('#scale [data-mode=wall]').getAttribute('aria-pressed'),'true');
+      assert(await q('#room .upload .link').isVisible());
+      await press('#scale [data-mode=room]');
       await q('#room .photo').evaluate(img=>img.decode());
       assert.equal(await q('#sc-cta').textContent(),'Купить');
       assert.match(await q('#sc-cta').getAttribute('href'),/^https:\/\/t\.me\/majewska_art\?/);
