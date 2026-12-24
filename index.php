@@ -240,6 +240,221 @@ function sitePage($html, $slug, $collection, $galleryKey) {
         $shared || $curated, $gallery['description'] ?? '');
 }
 
+// Article text comes from the catalogue. Only known work references and emphasis
+// are rendered as markup. The scene uses the same 1264 × 848 grid as the viewer.
+function articleText($text, $works) {
+    $text = preg_replace('~\*([^*]+)\*~u', '<strong>$1</strong>', esc($text));
+    return preg_replace_callback('~\[([a-z0-9-]+)\]~', function ($match) use ($works) {
+        $slug = $match[1];
+        if (!isset($works[$slug])) return $match[0];
+        return '<a href="/?art=' . $slug . '">«' . esc($works[$slug]['title']) . '»</a>';
+    }, $text);
+}
+
+function articlePage($html, $key) {
+    if (!preg_match('~<script type="application/json" id="site-data">(.*?)</script>~s', $html, $match)) return false;
+    $catalogue = json_decode($match[1], true);
+    if (!isset($catalogue['articles'][$key])) return false;
+    $articles = $catalogue['articles'];
+    $post = $articles[$key];
+    $works = array_column($catalogue['works'], null, 'slug');
+    $author = $catalogue['brand'];
+    $gallery = $catalogue['galleries'][$post['gallery']];
+    preg_match('~var INTERIORS = (.*);~', $html, $scenes);
+    $sofa = array_column(json_decode($scenes[1], true), null, 'key')['sofa'];
+    preg_match('~<style id="site-fonts">.*?</style>~s', $html, $fonts);
+    preg_match('~<script id="initial-theme">.*?</script>~s', $html, $theme);
+    $home = 'https://majewska-art.by/';
+    $url = $home . '?article=' . $key;
+    $title = $post['name'] . ' — ' . $author;
+    $cover = $works[$post['options'][$post['default']][0]];
+    $schema = [
+        '@context' => 'https://schema.org', '@type' => 'Article',
+        '@id' => $url . '#article', 'url' => $url, 'mainEntityOfPage' => $url,
+        'headline' => $post['name'], 'inLanguage' => 'ru', 'description' => $post['description'],
+        'datePublished' => $post['date'], 'image' => $home . $cover['shareImage'],
+        'author' => ['@type' => 'Person', '@id' => $home . '#artist', 'name' => $author, 'url' => $home],
+    ];
+    $choices = $post['options'];
+    $number = array_search($key, array_keys($articles), true) + 1;
+    $heading = str_replace(esc($post['em']), '<i>' . esc($post['em']) . '</i>', esc($post['name']));
+    ?>
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= esc($title) ?></title>
+<link rel="canonical" href="<?= esc($url) ?>">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="description" content="<?= esc($post['description']) ?>">
+<meta property="og:type" content="article">
+<meta property="og:url" content="<?= esc($url) ?>">
+<meta property="og:title" content="<?= esc($title) ?>">
+<meta property="og:description" content="<?= esc($post['description']) ?>">
+<meta property="og:image" content="<?= esc($home . $cover['shareImage']) ?>">
+<meta property="og:image:alt" content="<?= esc($cover['story']) ?>">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json"><?= json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
+<?= $theme[0] ?? '' ?>
+<?= $fonts[0] ?? '' ?>
+<style>
+* { box-sizing:border-box }
+:root { --bg:#f5f2ee;--ink:#2b2622;--gold:#846134;--quiet:#675f57;--line:#d8d0c4;--accent:#b5986c;--selected:#e6dac7;--display:"Cormorant Garamond",Georgia,serif }
+:root[data-theme=dark] { color-scheme:dark;--bg:#191816;--ink:#f5f0e8;--quiet:#c9bfb6;--line:#514a41;--gold:#ddbb85;--selected:#4b3c26 }
+body { margin:0; color:var(--ink); background:var(--bg); font:400 17px/1.78 Manrope,Arial,sans-serif }
+header,main,footer { width:min(1120px,90%); margin:auto }
+header,footer,nav { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap }
+header { padding:25px 0 22px; border-bottom:1px solid var(--line) }
+a { color:inherit; text-decoration-color:var(--accent); text-underline-offset:4px; text-decoration-thickness:1px }
+a:hover { color:var(--gold) }
+.brand { font:400 33px/1.12 "Great Vibes",cursive; text-decoration:none }
+header small,.cap,footer { letter-spacing:.14em; text-transform:uppercase; color:var(--quiet); font-size:11px; font-weight:500 }
+nav { gap:26px; justify-content:center }
+nav a { display:block; padding:10px 0; font-size:14px; color:var(--quiet); text-decoration:none }
+nav a[aria-current],nav a:hover { text-decoration:underline; text-underline-offset:7px; color:var(--gold) }
+.lead { display:grid; grid-template-columns:.87fr 1.13fr; gap:5.1%; align-items:center; padding:64px 0 52px }
+.cap { color:var(--gold); letter-spacing:.19em }
+.cap span { display:inline-block; background:var(--gold); width:29px; height:1px; margin:0 12px 3px }
+h1,h2,blockquote { font-family:var(--display); font-weight:400; line-height:1.055; text-wrap:balance; letter-spacing:-.017em; margin:0 }
+h1 { font-size:clamp(40px,4.55vw,62px); margin:19px 0 22px }
+h1 i { font-weight:300; color:var(--gold) }
+p { text-wrap:pretty; margin:0 0 1.18em }
+.intro { margin:0; color:var(--quiet); font-size:clamp(15px,1.35vw,17px); max-width:46ch; line-height:1.72 }
+fieldset { padding:0; margin:0; border:0; min-width:0 }
+legend { padding:0 0 10px; font-size:13px; color:var(--quiet) }
+.choice { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+.choice label { display:flex; align-items:center; justify-content:center; border:1px solid var(--line); border-radius:32px; font-size:14px; min-height:44px; cursor:pointer; line-height:1.25 }
+.choice label:hover { border-color:var(--accent) }
+input[type=radio] { position:absolute; opacity:0; width:1px; height:1px }
+.scene { position:relative; aspect-ratio:1264/848; overflow:hidden; border-radius:9px; background:var(--line); margin:0 0 12px }
+.view,.bg { width:100%; height:100%; position:absolute; inset:0 }
+.view { opacity:0; visibility:hidden }
+.painting { position:absolute; display:block; box-shadow:3px 6px 9px #291a0950,0 1px 2px #26170450 }
+.note { display:none; font-size:14px; line-height:1.45; padding-top:11px; align-items:center; gap:8px; flex-wrap:wrap }
+.note small { color:var(--quiet); font-size:12px }
+.note a { font-weight:500 }
+<?php foreach ($choices as $i => $_): ?>
+#opt<?= $i ?>:checked ~ .scene .v<?= $i ?> { opacity:1; visibility:visible }
+#opt<?= $i ?>:checked ~ .note.v<?= $i ?> { display:flex }
+#opt<?= $i ?>:checked ~ .choice [for="opt<?= $i ?>"] { background:var(--selected); border-color:var(--accent) }
+#opt<?= $i ?>:focus-visible ~ .choice [for="opt<?= $i ?>"] { outline:2px solid var(--gold); outline-offset:2px }
+<?php endforeach; ?>
+@media(prefers-reduced-motion:no-preference) {
+  .choice label { transition:background .22s }
+  .view { transition:opacity .23s ease,visibility .23s }
+}
+.copy { max-width:685px; margin:auto; padding-bottom:20px }
+.copy strong { font-weight:500; color:var(--gold) }
+h2 { font-size:clamp(33px,4vw,43px); margin:1.25em 0 .46em }
+.copy h2:first-child { margin-top:0 }
+.line { border-top:1px solid var(--line); padding-top:42px }
+blockquote { padding-left:24px; border-left:2px solid var(--accent); font-size:clamp(25px,3vw,31px); line-height:1.22; margin:35px 0; color:var(--gold) }
+.read { font-size:14px; letter-spacing:.06em; text-transform:uppercase; display:inline-block; text-decoration:none; border-bottom:1px solid var(--gold); padding-bottom:5px; margin:12px 0 25px }
+main nav { margin:0 0 25px }
+footer { border-top:1px solid var(--line); padding:27px 0 43px }
+@media(max-width:900px) {
+  .lead { grid-template-columns:1fr; gap:26px; padding:38px 0 33px }
+  article { max-width:685px; margin:auto }
+  .intro { max-width:64ch; font-size:16px }
+  h1 { font-size:clamp(38px,6.5vw,52px); margin:14px 0 18px }
+  header small { display:none }
+  .brand { font-size:29px }
+  header { padding:20px 0 }
+  nav { gap:18px }
+  .line { padding-top:32px }
+}
+@media(max-width:620px) {
+  header { display:block; text-align:center; padding-bottom:6px }
+  nav { gap:12px; justify-content:space-evenly }
+  nav a { font-size:13px }
+  body { font-size:16px; line-height:1.65 }
+  .cap { font-size:10px }
+  .intro { font-size:15px }
+  .lead { padding:28px 0 26px; gap:22px }
+  .choice label { font-size:clamp(11px,3.2vw,14px); overflow-wrap:anywhere; text-align:center }
+  .choice { gap:5px }
+  .choice.shapes { grid-template-columns:.85fr .85fr 1.3fr }
+  .note { gap:5px 10px; font-size:13px }
+  legend { font-size:12px }
+  .read { font-size:12px }
+  blockquote { padding-left:15px; margin:26px 0 }
+  footer { font-size:10px }
+  .scene { margin:0 -1.5vw 11px }
+}
+</style></head>
+<body>
+<?php ob_start(); ?>
+<nav aria-label="Статьи">
+<?php foreach ($articles as $slug => $item): ?>
+  <a href="/?article=<?= esc($slug) ?>" <?= $key === $slug ? 'aria-current="page"' : '' ?> title="<?= esc($item['name']) ?>"><?= esc($item['nav']) ?></a>
+<?php endforeach; ?>
+</nav>
+<?php $nav = ob_get_clean(); ?>
+<header><a class="brand" href="/"><?= esc($author) ?></a><?= $nav ?><small>Об искусстве дома</small></header>
+<main>
+<article>
+<div class="lead">
+  <div><div class="cap"><?= sprintf('%02d', $number) ?><span></span><?= esc($post['tag']) ?></div>
+  <h1><?= $heading ?></h1><p class="intro"><?= esc($post['intro']) ?></p></div>
+  <fieldset>
+  <legend><?= esc($post['choose']) ?></legend>
+  <?php foreach ($choices as $i => $option): ?>
+  <input type="radio" name="view" id="opt<?= $i ?>" <?= $post['default'] === $i ? 'checked' : '' ?>>
+  <?php endforeach; ?>
+  <div class="scene">
+  <?php foreach ($choices as $i => [$slug, $room, $label]):
+      $w = $works[$slug];
+      $v = $sofa['variants'][$room];
+      $scale = ($v['r'] - $v['l']) / $sofa['ref'];
+      $width = $w['w'] * $scale;
+      $height = $w['h'] * $scale;
+      $left = ($v['l'] + $v['r'] - $width) / 2;
+      $top = $v['top'] - $sofa['gap'] * $scale - $height;
+      $style = sprintf('left:%.4F%%;top:%.4F%%;width:%.4F%%;height:%.4F%%;',
+          100*$left/1264, 100*$top/848, 100*$width/1264, 100*$height/848);
+      if ($w['shape'] === 'round') $style .= 'border-radius:50%';
+      if ($w['shape'] === 'arch') {
+          $curve = 50 * $width / $height;
+          $style .= "border-radius:50% 50% 0 0 / $curve% $curve% 0 0";
+      }
+      $priority = $i === $post['default'] ? 'high' : 'low';
+  ?>
+    <div class="view v<?= $i ?>">
+      <img class="bg" src="<?= esc($v['img']) ?>" alt="" fetchpriority="<?= $priority ?>">
+      <img class="painting" src="<?= esc($w['wallImg'] ?? $w['img']) ?>" alt="<?= esc($w['story']) ?>" style="<?= esc($style) ?>" fetchpriority="<?= $priority ?>">
+    </div>
+  <?php endforeach; ?>
+  </div>
+  <div class="choice<?= $post['gallery'] === 'kartiny-s-ptitsami' ? ' shapes' : '' ?>">
+    <?php foreach ($choices as $i => $option): ?>
+    <label for="opt<?= $i ?>"><?= esc($option[2]) ?></label>
+    <?php endforeach; ?>
+  </div>
+  <?php foreach ($choices as $i => [$slug]):
+      $w = $works[$slug];
+      $size = $w['shape'] === 'round' ? 'Ø ' . $w['w'] : $w['w'] . ' × ' . $w['h'];
+  ?>
+  <div class="note v<?= $i ?>"><a href="/?art=<?= esc($slug) ?>">«<?= esc($w['title']) ?>»</a>
+    <small><?= esc($size) ?> см · <?= $w['status'] === 'archive' ? 'Архив · на заказ' : 'В наличии' ?></small></div>
+  <?php endforeach; ?>
+  </fieldset>
+</div>
+<div class="line"><section class="copy">
+<?php foreach ($post['body'] as [$tag, $text]):
+    if (!in_array($tag, ['p', 'h2', 'blockquote'], true)) continue; ?>
+  <<?= $tag ?>><?= articleText($text, $works) ?></<?= $tag ?>>
+<?php endforeach; ?>
+<a class="read" href="/?gallery=<?= esc($post['gallery']) ?>"><?= esc($gallery['title']) ?> ↗</a>
+</section></div>
+</article>
+<?= $nav ?>
+</main>
+<footer><a href="/#contact">Связаться с Ангелиной</a><a href="/">Каталог картин ↗</a></footer>
+</body></html>
+<?php
+    return true;
+}
+
 // The legal pages work without JavaScript or analytics, including from the cookie notice.
 function infoPage($html, $page, $russian) {
     $privacy = $page === 'privacy';
@@ -345,6 +560,13 @@ $russian = isRussianVisit($_SERVER);
 $info = $_GET['info'] ?? '';
 if ($info === 'terms' || $info === 'privacy') {
     infoPage($html, $info, $russian);
+    exit;
+}
+if (isset($_GET['article']) && !isset($_GET['art']) && !isset($_GET['gallery']) && !isset($_GET['collection'])) {
+    $key = $_GET['article'];
+    if (is_string($key) && preg_match('/^[a-z0-9-]+$/D', $key) && articlePage($html, $key)) exit;
+    http_response_code(404);
+    echo '<!doctype html><html lang="ru"><meta charset="utf-8"><title>Статья не найдена</title><p>Статья не найдена. <a href="/">Открыть каталог</a></p></html>';
     exit;
 }
 if ($russian) $html = russianPage($html);

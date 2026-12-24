@@ -29,4 +29,14 @@ def pages(html):
         members = [by_slug[s] for s in gallery['slugs'] if s in by_slug]
         if members:
             result[HOME + '?gallery=' + key] = {'gallery': gallery, 'works': members}
+    for key, article in data.get('articles', {}).items():
+        if not re.fullmatch('[a-z0-9-]+', key):
+            raise ValueError(f'Invalid article slug: {key}')
+        slugs = {opt[0] for opt in article['options']}
+        slugs.update(slug for _, text in article['body'] for slug in re.findall(r'\[([a-z0-9-]+)\]', text))
+        fields = ('title', 'w', 'h', 'shape', 'img', 'wallImg', 'story', 'status', 'shareImage')
+        result[HOME + '?article=' + key] = {
+            'article': article,
+            'illustrations': {s: {k: by_slug[s].get(k) for k in fields} for s in slugs if s in by_slug},
+        }
     return result

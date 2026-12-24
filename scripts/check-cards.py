@@ -19,6 +19,7 @@ DATA = json.loads(PAGE.split('id="site-data">')[1].split('</script>')[0])
 PREVIEWS = json.loads(PAGE.split('id="art-previews">')[1].split('</script>')[0])
 WORKS = DATA['works']
 GALLERIES = DATA['galleries']
+ARTICLES = DATA['articles']
 
 
 class Head(HTMLParser):
@@ -84,6 +85,7 @@ def check_sitemap():
     expected = {HOME: None}
     expected.update({HOME + '?art=' + w['slug']: HOME + w['img'] for w in WORKS})
     expected.update({HOME + '?gallery=' + key: None for key in GALLERIES})
+    expected.update({HOME + '?article=' + key: None for key in ARTICLES})
     pairs = [(node.findtext('s:loc', namespaces=ns), node.findtext('i:image/i:loc', namespaces=ns))
              for node in root.findall('s:url', ns)]
     assert len(pairs) == len(expected) and dict(pairs) == expected, 'Incorrect sitemap links'
@@ -208,6 +210,31 @@ def check_gallery(key):
     assert re.findall(r'href="[?]art=([a-z0-9-]+)"', section) == slugs
 
 
+def check_article(key, article):
+    url = HOME + '?article=' + key
+    assert PAGE.count(f'href="/?article={key}"') == 2
+    page = fetch('article=' + key + '&utm_source=check')
+    meta = Head(page).values
+    assert meta['canonical'] == meta['og:url'] == [url]
+    assert meta['robots'][0].startswith('index,follow') and meta['og:type'] == ['article']
+    assert meta['description'] == [article['description']]
+    assert 'Черновик' not in page and 'id="site-data"' not in page and page.count('<h1>') == 1
+    schema = json.loads(page.split('<script type="application/ld+json">')[1].split('</script>')[0])
+    assert schema['@type'] == 'Article' and schema['headline'] == article['name'] and schema['url'] == url
+    assert schema['author']['name'] == DATA['brand'] and meta['og:image'] == [schema['image']]
+    assert article['intro'] in unescape(page)
+    assert f'href="/?gallery={article["gallery"]}"' in page and article['gallery'] in GALLERIES
+    by_slug = {w['slug']: w for w in WORKS}
+    assert page.count('type="radio"') == 3 and len(article['options']) == 3
+    assert f'id="opt{article["default"]}" checked' in page
+    assert not re.search(r'\[[a-z0-9-]+\]', page.split('<section class="copy">')[1].split('</section>')[0])
+    for slug, room, label in article['options']:
+        work = by_slug[slug]
+        assert f'href="/?art={slug}"' in page and label in page, key
+        assert f'src="{work.get("wallImg") or work["img"]}"' in page
+        assert f'src="interiors/sofa-{room}.jpg"' in page
+
+
 def check(query, work):
     page = fetch(query)
     portrait_link = query == 'share=angelina'
@@ -260,6 +287,9 @@ if __name__ == '__main__':
     check_selection()
     for key in GALLERIES:
         check_gallery(key)
+    for key, article in ARTICLES.items():
+        check_article(key, article)
+    print(f'Checked {len(ARTICLES)} public articles.')
     cases = [('', None), ('share=angelina', None)] + [('art=' + w['slug'], w) for w in (WORKS[:1] if args.sample else WORKS)]
     if not args.sample:
         cases.extend([('utm_source=ig&art=' + WORKS[-1]['slug'], WORKS[-1]),

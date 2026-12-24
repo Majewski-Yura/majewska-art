@@ -28,13 +28,24 @@ class Notifications(unittest.TestCase):
         galleries = [url for url, page in CURRENT.items() if '?gallery=' in url and
                      CURRENT[ART]['slug'] in page['gallery']['slugs']]
         self.assertTrue(galleries)
+        articles = [url for url, page in CURRENT.items() if '?article=' in url and
+                    CURRENT[ART]['slug'] in page['illustrations']]
+        self.assertTrue(articles)
         for field in ('price', 'story', 'status', 'title', 'shareImage'):
             revised = edit(lambda works: works[0].update({field: 'changed'}))
-            self.assertEqual(indexnow.changed(pages(revised), CURRENT), [HOME, ART, *galleries])
+            expected = [HOME, ART, *galleries]
+            if field != 'price':
+                expected.extend(articles)
+            self.assertEqual(indexnow.changed(pages(revised), CURRENT), expected)
         new = edit(lambda works: works.append(dict(works[0], slug='new-art')))
         self.assertEqual(indexnow.changed(pages(new), CURRENT), [HOME, HOME + '?art=new-art'])
         removed = edit(lambda works: works.pop(0))
-        self.assertEqual(indexnow.changed(pages(removed), CURRENT), [HOME, *galleries])
+        self.assertEqual(indexnow.changed(pages(removed), CURRENT), [HOME, *galleries, *articles])
+
+    def test_editorial_update(self):
+        url = next(url for url in CURRENT if '?article=' in url)
+        revised = PAGE.replace(CURRENT[url]['article']['intro'], 'Updated text')
+        self.assertEqual(indexnow.changed(pages(revised), CURRENT), [HOME, url])
 
     def test_lastmod(self):
         revised = edit(lambda works: works[0].update(price='changed'))
