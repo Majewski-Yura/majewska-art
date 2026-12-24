@@ -324,6 +324,11 @@ def check_journal():
     assert [row['url'] for row in schema['mainEntity']['itemListElement']] == [HOME + '?article=' + key for key in keys]
     assert listing.count('<a class="entry') == len(keys)
     assert all(listing.count(f'href="/?article={key}"') == 1 for key in keys)
+    for slug, post in posts.items():
+        room = post['room']['compare'] if post.get('cover', {}).get('compare') else post['room']
+        if 'renders' in room:
+            card = listing.split(f'href="/?article={slug}"', 1)[1].split('</a>', 1)[0]
+            assert f'src="{room["renders"][0]}"' in card, slug
     for slug, post in ARTICLES.items():
         if 'cover' in post:
             w = next(w for w in WORKS if w['slug'] == post['cover']['slug'])
@@ -353,6 +358,8 @@ def check_story(item):
     assert page.count('<figure class="plan">') == int('diagram' in room)
     assert all(f'href="/?article={s}"' in page for s in room['related']) and len(room['related']) == 2
     by_slug = {w['slug']: w for w in WORKS}
+    cover = by_slug[post.get('cover', {}).get('slug', room['options'][0][0])]
+    assert meta['og:image'] == [schema['image']] == [HOME + cover['shareImage']], key
     assert not re.search(r'\[[a-z0-9-]+\]', page.split('<section class="copy">')[1].split('</section>')[0])
     examples = re.findall(r'<figure class="example"[^>]*>(.*?)</figure>', page, re.S)
     assert len(examples) == 1 + int('compare' in room)

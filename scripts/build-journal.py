@@ -61,13 +61,15 @@ def build():
     source = Path(old['source']) if old else None
     previous = json.loads(source.read_bytes()) if source and source.exists() else {}
     old_rooms = {k: v['room'] for k, v in previous.items()}
-    comparisons = {}
+    comparisons, covers = {}, {}
     for slug, room in rooms.items():
         if 'compare' not in room:
             continue
         # Keep the centre at the same eye level when replacing a canvas.
         compare = room.pop('compare')
         target = compare['slug']
+        if compare.get('cover'):
+            covers[slug] = dict(slug=target, compare=True)
         assert 'plane' not in room and all(opt == room['options'][0] for opt in room['options'])
         original, = room['options'][0]
         scale = (room['r'] - room['l']) / room['cm']
@@ -97,6 +99,8 @@ def build():
         post = dict(name=title.replace('*',''), em=title.split('*')[1], tag=tag,
                     date=room.get('date','2026-12-24'), description=description,
                     intro=intro, body=body, room=room)
+        if slug in covers:
+            post['cover'] = covers[slug]
         articles[slug] = post
         manifest[slug] = [digest(pack(post).encode()), sorted(slugs)]
     assert rooms.keys() == articles.keys()

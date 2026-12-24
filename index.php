@@ -572,7 +572,8 @@ function journalCard($key, $post, $works, $quick, $feature = false) {
     ?>
     <a class="entry<?= $feature ? ' feature' : '' ?>" href="/?article=<?= esc($key) ?>" data-topic="<?= esc(journalSubject($post)) ?>">
     <?php if (isset($post['room'])) {
-        journalWall($post['room'], $works, 0, $quick);
+        $room = !empty($post['cover']['compare']) ? $post['room']['compare'] : $post['room'];
+        journalWall($room, $works, 0, $quick);
     } else {
         $photo = $post['photos'][$post['cover']['photo'] ?? ''] ?? reset($post['photos']);
         $w = $works[$post['cover']['slug'] ?? $photo['slug']];
