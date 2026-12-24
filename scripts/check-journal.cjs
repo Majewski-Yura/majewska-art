@@ -62,6 +62,15 @@ async function checkPage(page, url) {
         assert.ok(await plate.isVisible(), slug);
         const hrefs = await page.locator('.example .legend:visible a').evaluateAll(nodes => nodes.map(a => a.getAttribute('href')));
         assert.deepEqual(hrefs, set.map(s => '/?art='+s));
+        if (room.plane) {
+          const shot = plate.locator('.render');
+          assert.equal(await shot.count(), 1);
+          assert.ok(await shot.evaluate(img => img.naturalWidth >= 768 &&
+            Math.abs(img.naturalWidth / img.naturalHeight - img.clientWidth / img.clientHeight) < .02), slug);
+        } else {
+          assert.equal(await plate.locator('.canvas .diffuse .light img').count(), set.length, slug);
+          assert.equal(await plate.locator('.diffuse').first().evaluate(el => getComputedStyle(el).mixBlendMode), 'multiply');
+        }
         const outside = await plate.evaluate(el => {
           const b = el.getBoundingClientRect();
           return [...el.querySelectorAll('.canvas')].some(item => {

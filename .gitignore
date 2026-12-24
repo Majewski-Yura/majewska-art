@@ -32,6 +32,7 @@
 
 !scripts/build-ru-prices.py
 !media/russia-*.bin
+!media/markets-*.bin
 !sitemap.xml
 !scripts/build-sitemap.py
 !scripts/check-navigation.cjs
@@ -48,5 +49,6 @@
 !journal/*.md
 !journal/*.json
 !scripts/build-journal.py
+!scripts/render-journal.cjs
 !scripts/check-journal.cjs
 !media/issue-*.bin

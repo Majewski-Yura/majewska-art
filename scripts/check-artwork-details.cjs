@@ -122,7 +122,7 @@ const ios=process.env.WEBKIT==='1';
       const result=await p.evaluate(previews=>{
         const q=s=>document.querySelector(s), rect=s=>q(s).getBoundingClientRect();
         const works=JSON.parse(q('#site-data').textContent).works;
-        const ru=document.documentElement.hasAttribute('data-rub-first');
+        const currency=document.documentElement.dataset.currency;
         const controls=()=>['#av-fav','#av-share','#av-close'].map(s=>[rect(s).x,rect(s).y]);
         const rows=[];
         const placement=()=>{
@@ -142,7 +142,7 @@ const ios=process.env.WEBKIT==='1';
           const size=work.shape==='round'?'Ø '+work.w+' см':work.w+' × '+work.h+' см';
           const rub=Math.round(Number(work.price)*100/3.6565/500)*500;
           const estimate=rub.toLocaleString('ru-RU')+' ₽';
-          const cost=ru?estimate:work.price+' BYN';
+          const cost=currency==='RUB'?estimate:currency==='USD'?Math.round(Number(work.price)/3.0367)+' USD':work.price+' BYN';
           const text=link.searchParams.get('text');
           const row={slug:work.slug,title:q('#av-title').textContent===work.title,
             size:q('#av-size').textContent===size,price:q('#av-price').textContent===cost,

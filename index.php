@@ -7,36 +7,37 @@ header('X-LiteSpeed-Cache-Control: no-cache');
 
 // Trust the web server's GeoIP environment when available. Never accept a country
 // or client IP from user-controlled HTTP headers or URL parameters.
-function isRussianVisit($server) {
+function visitorCurrency($server) {
     foreach (['GEOIP_COUNTRY_CODE', 'GEOIP2_COUNTRY_CODE'] as $key) {
         $country = strtoupper($server[$key] ?? '');
-        if ($country === 'RU') return true;
-        if ($country === 'BY') return false;
+        if ($country === 'RU') return 'RUB';
+        if ($country === 'BY') return 'BYN';
+        if (preg_match('/^[A-Z]{2}$/D', $country) && !in_array($country, ['XX', 'ZZ'], true)) return 'USD';
     }
     $address = $server['REMOTE_ADDR'] ?? '';
-    if (!filter_var($address, FILTER_VALIDATE_IP)) return false;
+    if (!filter_var($address, FILTER_VALIDATE_IP)) return 'BYN';
     $ip = inet_pton($address);
     if (strlen($ip) === 4) $ip = inet_pton('::ffff:' . $address);
 
-    // Ordered pairs of 16-byte network-order endpoints, inclusive. Search in
+    // Ordered pairs of 16-byte network-order endpoints, inclusive, then 3-byte ISO currency. Search in
     // place so the browser never downloads the table and no visitor IP is sent out.
-    $file = __DIR__ . '/media/russia-9c0bb9588fc4242c2467.bin';
-    if (!is_readable($file)) return false;
+    $file = __DIR__ . '/media/markets-519ac41c0ba3a867e5ed.bin';
+    if (!is_readable($file)) return 'BYN';
     $fp = fopen($file, 'rb');
-    if (!$fp) return false;
+    if (!$fp) return 'BYN';
     try {
         $lo = 0;
-        $hi = intdiv(filesize($file), 32) - 1;
+        $hi = intdiv(filesize($file), 35) - 1;
         while ($lo <= $hi) {
             $mid = intdiv($lo + $hi, 2);
-            if (fseek($fp, $mid * 32) !== 0) break;
-            $pair = fread($fp, 32);
-            if (strlen($pair) !== 32) break;
+            if (fseek($fp, $mid * 35) !== 0) break;
+            $pair = fread($fp, 35);
+            if (strlen($pair) !== 35) break;
             if (strcmp($ip, substr($pair, 0, 16)) < 0) $hi = $mid - 1;
-            elseif (strcmp($ip, substr($pair, 16)) > 0) $lo = $mid + 1;
-            else return true;
+            elseif (strcmp($ip, substr($pair, 16, 16)) > 0) $lo = $mid + 1;
+            else return substr($pair, 32, 3);
         }
-        return false;
+        return 'BYN';
     } finally {
         fclose($fp);
     }
@@ -48,68 +49,73 @@ const IG_NOTE = '<p class="ig-note" id="ig-note"><span class="ig-mark" aria-hidd
 const IG_DESCRIPTION = 'aria-describedby="ig-note"';
 
 // Same fallback quote and rounding as the JS price calculator (22 December 2026).
-function rubles($price) {
-    return (int) (round((float)str_replace(',', '.', $price) * 100 / 3.6565 / 500) * 500);
+function priceAmount($price, $currency) {
+    $byn = (float)str_replace(',', '.', $price);
+    if ($currency === 'USD') return (int)round($byn / 3.0367);
+    if ($currency === 'RUB') return (int)(round($byn * 100 / 3.6565 / 500) * 500);
+    return $byn;
 }
-function estimateRubles($price) {
-    return number_format(rubles($price), 0, '', ' ') . ' ₽';
+function convertedPrice($price, $currency) {
+    return number_format(priceAmount($price, $currency), 0, '', ' ') . ($currency === 'USD' ? ' USD' : ' ₽');
 }
 
-function russianPage($html) {
+function regionalPage($html, $currency) {
     // Keep the editor source and IndexNow catalogue intact. Both versions of the
     // storefront (with and without JS) use the same regional copy.
     $start = strpos($html, '<script type="application/json" id="site-data">');
     if ($start === false) return $html;
     $template = substr($html, 0, $start);
     $source = substr($html, $start);
-    preg_match('~id="site-data">(.*?)</script>~s', $source, $data);
-    $base = json_decode($data[1], true);
-    $copy = [
-        'siteTitle' => $base['brand'].' | Картины в наличии и на заказ с доставкой по России',
-        'heroLabel' => 'Художник · акрил на холсте',
-        'aboutBody' => strtr($base['aboutBody'], ['художница из Могилёва' => 'художница', 'по Беларуси' => 'по России']),
-        'advance' => 'Способ оплаты согласуем в переписке',
-        'shipping' => 'По России в деревянном кейсе. Оплата остатка при получении',
-        'paymentAnswer' => 'Для картины на заказ предоплата составляет 10% от согласованной стоимости. Остаток вы оплачиваете при получении. До заказа договоримся о способе оплаты. Если планы изменились, свяжитесь со мной как можно раньше.',
-        'deliveryAnswer' => 'Подарочная упаковка и деревянный кейс входят в стоимость картины. Доставка по России оплачивается отдельно. Напишите свой город, и мы подберём перевозчика. До оформления заказа согласуем стоимость, способ оплаты и дату получения.',
-        'delivery' => [
-            'title' => 'Доставка по России',
-            'items' => "* Доставка оплачивается отдельно\nПодберём перевозчика для вашего города\nСтоимость и срок согласуем до заказа\nСпособ оплаты обсудим в переписке"
-        ],
-        'legal' => "Продавец: Маевская Ангелина Василиевна\nКартины созданы и продаются самим автором\nТелефон: +375 (29) 722‑98‑30\nДоставка по России оплачивается отдельно. Итоговую сумму и способ оплаты согласуем до заказа."
-    ];
-    $template = strtr($template, [
-        '<html lang="ru">' => '<html lang="ru" data-rub-first>',
-        'data-ig-link' => IG_DESCRIPTION, '<!--ig-mark-->' => IG_MARK, '<!--ig-note-->' => IG_NOTE,
-        $base['siteTitle'] => $copy['siteTitle'], $base['heroLabel'] => $copy['heroLabel'],
-        'Картины Ангелины Маевской из Могилёва' => 'Картины Ангелины Маевской',
-        'художница из Могилёва' => 'художница',
-        'по Беларуси' => 'по России',
-        ltrim($base['details'][0]['items'], '* ') => ltrim($copy['delivery']['items'], '* '),
-        $base['legal'] => $copy['legal']
-    ]);
-    $template = preg_replace_callback('~([0-9.,]+) BYN</p></figcaption>~u', function ($m) {
-        return estimateRubles($m[1]) . '</p></figcaption>';
-    }, $template);
-    $template = preg_replace_callback('~%20([0-9.,]+)%20BYN%29~', function ($m) {
-        return '%20' . rawurlencode(estimateRubles($m[1])) . '%29';
-    }, $template);
     $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG;
-    $template = preg_replace_callback('~<script type="application/ld\+json">(.*?)</script>~s', function ($m) use ($flags) {
+    $template = str_replace('<html lang="ru">', '<html lang="ru" data-currency="'.$currency.'">', $template);
+    if ($currency === 'RUB') {
+        preg_match('~id="site-data">(.*?)</script>~s', $source, $data);
+        $base = json_decode($data[1], true);
+        $copy = [
+            'siteTitle' => $base['brand'].' | Картины в наличии и на заказ с доставкой по России',
+            'heroLabel' => 'Художник · акрил на холсте',
+            'aboutBody' => strtr($base['aboutBody'], ['художница из Могилёва' => 'художница', 'по Беларуси' => 'по России']),
+            'advance' => 'Способ оплаты согласуем в переписке',
+            'shipping' => 'По России в деревянном кейсе. Оплата остатка при получении',
+            'paymentAnswer' => 'Для картины на заказ предоплата составляет 10% от согласованной стоимости. Остаток вы оплачиваете при получении. До заказа договоримся о способе оплаты. Если планы изменились, свяжитесь со мной как можно раньше.',
+            'deliveryAnswer' => 'Подарочная упаковка и деревянный кейс входят в стоимость картины. Доставка по России оплачивается отдельно. Напишите свой город, и мы подберём перевозчика. До оформления заказа согласуем стоимость, способ оплаты и дату получения.',
+            'delivery' => [
+                'title' => 'Доставка по России',
+                'items' => "* Доставка оплачивается отдельно\nПодберём перевозчика для вашего города\nСтоимость и срок согласуем до заказа\nСпособ оплаты обсудим в переписке"
+            ],
+            'legal' => "Продавец: Маевская Ангелина Василиевна\nКартины созданы и продаются самим автором\nТелефон: +375 (29) 722‑98‑30\nДоставка по России оплачивается отдельно. Итоговую сумму и способ оплаты согласуем до заказа."
+        ];
+        $template = strtr($template, [
+            'data-ig-link' => IG_DESCRIPTION, '<!--ig-mark-->' => IG_MARK, '<!--ig-note-->' => IG_NOTE,
+            $base['siteTitle'] => $copy['siteTitle'], $base['heroLabel'] => $copy['heroLabel'],
+            'Картины Ангелины Маевской из Могилёва' => 'Картины Ангелины Маевской',
+            'художница из Могилёва' => 'художница',
+            'по Беларуси' => 'по России',
+            ltrim($base['details'][0]['items'], '* ') => ltrim($copy['delivery']['items'], '* '),
+            $base['legal'] => $copy['legal']
+        ]);
+        $source = '<script type="application/json" id="regional-copy">' . json_encode($copy, $flags) . '</script>' . "\n" . $source;
+    }
+    $template = preg_replace_callback('~([0-9.,]+) BYN</p></figcaption>~u', function ($m) use ($currency) {
+        return convertedPrice($m[1], $currency) . '</p></figcaption>';
+    }, $template);
+    $template = preg_replace_callback('~%20([0-9.,]+)%20BYN%29~', function ($m) use ($currency) {
+        return '%20' . rawurlencode(convertedPrice($m[1], $currency)) . '%29';
+    }, $template);
+    $template = preg_replace_callback('~<script type="application/ld\+json">(.*?)</script>~s', function ($m) use ($flags, $currency) {
         $schema = json_decode($m[1], true);
         foreach ($schema['@graph'] as &$node) {
-            if ($node['@type'] === 'Person') unset($node['homeLocation']);
+            if ($currency === 'RUB' && $node['@type'] === 'Person') unset($node['homeLocation']);
             if ($node['@type'] !== 'CollectionPage') continue;
             foreach ($node['mainEntity']['itemListElement'] as &$art) {
                 if (!isset($art['offers'])) continue;
-                $art['offers']['price'] = rubles($art['offers']['price']);
-                $art['offers']['priceCurrency'] = 'RUB';
+                $art['offers']['price'] = priceAmount($art['offers']['price'], $currency);
+                $art['offers']['priceCurrency'] = $currency;
             }
         }
         return '<script type="application/ld+json">' . json_encode($schema, $flags) . '</script>';
     }, $template);
-    return $template . '<script type="application/json" id="regional-copy">' .
-        json_encode($copy, $flags) . '</script>' . "\n" . $source;
+    return $template . $source;
 }
 
 function esc($s) {
@@ -161,7 +167,7 @@ function artPreview($html, $src) {
     return '<meta name="art-preview" content="data:image/webp;base64,' . base64_encode($bytes) . '">';
 }
 
-function sitePage($html, $slug, $collection, $galleryKey, $russian) {
+function sitePage($html, $slug, $collection, $galleryKey, $currency) {
     $shared = $slug === '' && is_string($collection) && $collection !== '' && strlen($collection) <= 2000;
     $curated = $slug === '' && $collection === '' && is_string($galleryKey) && preg_match('/^[a-z0-9-]+$/D', $galleryKey);
     if (!$shared && !$curated && (!is_string($slug) || !preg_match('/^[a-z0-9-]+$/D', $slug))) return $html;
@@ -206,7 +212,7 @@ function sitePage($html, $slug, $collection, $galleryKey, $russian) {
         $hasPrice = $available && is_numeric($work['price'] ?? null) && $work['price'] > 0;
         $description = '«' . $name . '», ' . $size . ' см. ' . $story . ' '
             . ($available ? 'В наличии' : 'Повтор на заказ')
-            . ($hasPrice ? ($russian ? ' · ' . estimateRubles($work['price']) : ' за ' . $work['price'] . ' BYN') : '') . '.';
+            . ($hasPrice ? ($currency !== 'BYN' ? ' · ' . convertedPrice($work['price'], $currency) : ' за ' . $work['price'] . ' BYN') : '') . '.';
     }
     $meta = [
         'description' => $description,
@@ -228,8 +234,8 @@ function sitePage($html, $slug, $collection, $galleryKey, $russian) {
         'twitter:image:alt' => $alt,
     ];
     if ($hasPrice) {
-        $meta['product:price:amount'] = $russian ? rubles($work['price']) : (float)$work['price'];
-        $meta['product:price:currency'] = $russian ? 'RUB' : 'BYN';
+        $meta['product:price:amount'] = priceAmount($work['price'], $currency);
+        $meta['product:price:currency'] = $currency;
         $meta['product:availability'] = 'in stock';
     }
     $head = '<title>' . esc($title) . "</title>\n";
@@ -288,7 +294,7 @@ function sitePage($html, $slug, $collection, $galleryKey, $russian) {
     if ($start === false || $end === false || $end < $start) return $html;
     $html = substr($html, 0, $start) . $head . "\n" . substr($html, $end + strlen('<!-- social:end -->'));
     return catalogueView($html, $works, $gallery['title'] ?? ($shared ? $title : $name),
-        $shared || $curated, $gallery['description'] ?? '', $russian);
+        $shared || $curated, $gallery['description'] ?? '', $currency === 'RUB');
 }
 
 // Article text comes from the catalogue. Only known work references and emphasis
@@ -304,21 +310,26 @@ function articleText($text, $works) {
 
 // A generated room is an empty wall. Project the unmodified catalogue image
 // using the horizontal span (l, r) of the furniture at the wall, in pixels.
-function articleRoom($photo, $work) {
+function singleWall($photo, $work, $quick = []) {
+    $light = [
+        'shepot-listev' => ['exposure'=>2.22, 'shadow'=>[5,4], 'lamp'=>[318,735,640]],
+        'vesna-prishla' => ['exposure'=>1.02, 'shadow'=>[4,5]],
+        'serebryanyy-polden' => ['exposure'=>1.08, 'shadow'=>[4,5], 'lamp'=>[338,588,571]]
+    ];
+    $photo['light'] = $light[$photo['slug']] ?? ['exposure'=>1.08, 'shadow'=>[4,5]];
     $scale = ($photo['r'] - $photo['l']) / $photo['ref'];
-    $width = $work['w'] * $scale;
-    $height = $work['h'] * $scale;
-    $left = ($photo['l'] + $photo['r'] - $width) / 2;
-    $top = $photo['top'] - $photo['gap'] * $scale - $height;
-    $style = sprintf('left:%.4f%%;top:%.4f%%;width:%.4f%%;height:%.4f%%',
-        100*$left/$photo['width'], 100*$top/$photo['height'],
-        100*$width/$photo['width'], 100*$height/$photo['height']);
+    $src = $work['wallImg'] ?? $work['img'];
+    litCanvas($work, $quick[$src] ?? $src, $quick ? '' : $photo['alt'], $photo,
+        ($photo['l'] + $photo['r'])/2, $photo['top'] - $photo['gap']*$scale, $scale);
+}
+
+function articleRoom($photo, $work) {
     $size = $work['shape'] === 'round' ? 'Ø ' . $work['w'] : $work['w'] . ' × ' . $work['h'];
     ?>
     <figure class="room-photo">
       <a class="room-wall" href="/?art=<?= esc($work['slug']) ?>" aria-label="Открыть картину «<?= esc($work['title']) ?>»">
         <img loading="lazy" decoding="async" width="<?= $photo['width'] ?>" height="<?= $photo['height'] ?>" src="<?= esc($photo['bg']) ?>" alt="">
-        <img loading="lazy" decoding="async" class="canvas <?= esc($work['shape']) ?>" style="<?= $style ?>" src="<?= esc($work['wallImg'] ?? $work['img']) ?>" alt="<?= esc($photo['alt']) ?>">
+        <?php singleWall($photo, $work); ?>
       </a>
       <figcaption><a href="/?art=<?= esc($work['slug']) ?>">«<?= esc($work['title']) ?>»</a> · <?= esc($size) ?> см
       <span>Визуализация · <?= esc($photo['furniture']) ?> шириной <?= (int)$photo['ref'] ?> см</span></figcaption>
@@ -420,34 +431,98 @@ function journalSubject($post) {
             'Форма холста' => 'Развеска'][$post['tag']] ?? $post['tag'];
 }
 
+// Furniture endpoints and vanishing point share the plane of the wall. Keep the
+// verticals upright and measure both canvas axes at its own depth in the room.
+function wallPosition($room, $along, $up) {
+    $span = $room['r'] - $room['l'];
+    $scale = $span / $room['cm'];
+    if (!isset($room['plane'])) {
+        return [$room['cx'] + $scale*$along, $room['bottom'] - $scale*$up, $scale, ''];
+    }
+    $p = $room['plane'];
+    $vx = $p['vx'];
+    $depth = ($vx - $room['l']) / ($vx - $room['r']);
+    $t = .5 + ($along + $p['offset']) / $room['cm'];
+    $z = 1 + ($depth - 1)*$t;
+    $cx = $room['l'] + $span*$t*$depth/$z;
+    $slope = ($p['rightY'] - $p['leftY']) / $span;
+    $vy = $p['leftY'] + ($vx - $room['l'])*$slope;
+    $angle = atan($p['focal'] / ($vx - 384));
+    $scale *= $depth / ($z*$z*cos($angle));
+    $base = $vy + ($cx - $vx)*$slope - ($p['gap'] + $up)*$scale;
+    $skew = atan(($vy - $base)*cos($angle)/($vx - $cx));
+    // Applying the inverse homography to the light keeps it in room coordinates.
+    $style = sprintf(';--d:%.5fcqw;--yaw:%.5fdeg;--tilt:%.5fdeg;--stretch:%.6f;--edge:%.4fcqw',
+        100*($vx-$cx)*tan($angle)/768, rad2deg($angle), rad2deg($skew), 1/cos($angle), -0.82*sin($angle));
+    return [$cx, $base, $scale, $style];
+}
+
+// Sample the same patch of the empty wall as a diffuse light map. Desaturating
+// and blurring removes paint colour and wallpaper detail but preserves sunbeams.
+function litCanvas($work, $src, $alt, $wall, $cx, $base, $scale, $projection = '', $margin = 0) {
+    $w = $work['w'] * $scale;
+    $h = $work['h'] * $scale;
+    $left = $cx - $w/2;
+    $top = $base - $h;
+    $light = $wall['light'];
+    [$dx,$dy] = $light['shadow'];
+    $style = sprintf('left:%.4f%%;top:%.4f%%;width:%.4f%%;height:%.4f%%;--dx:%.3fcqw;--dy:%.3fcqw;--exposure:%.3f;--blur:%.3fcqw',
+        100*$left/$wall['width'], 100*$top/$wall['height'], 100*$w/$wall['width'], 100*$h/$wall['height'],
+        $dx*100/768, $dy*100/768, $light['exposure'], ($light['blur'] ?? 2)*100/768) . $projection;
+    if ($work['shape'] === 'arch') $style .= sprintf(';--curve:%.4f%%', 50*$w/$h);
+    if (isset($light['lamp'])) {
+        [$x,$y,$radius] = $light['lamp'];
+        $style .= sprintf(';--spill:radial-gradient(circle %.3fcqw at %.3f%% %.3f%%, #ffd691ed, #ffb25b63 50%%,transparent)',
+            $radius*100/768, 25+50*($x-$left)/$w, 25+50*($y-$top)/$h);
+    }
+    $sample = sprintf('left:%.5f%%;top:%.5f%%;width:%.5f%%;height:%.5f%%',
+        -100*($left + ($wall['x'] ?? 0))/$w, -100*($top + ($wall['y'] ?? 0))/$h,
+        100*($wall['sheetWidth'] ?? $wall['width'])/$w, 100*($wall['sheetHeight'] ?? $wall['height'])/$h);
+    ?>
+    <span class="canvas <?= esc($work['shape']) ?><?= $projection ? ' angled' : '' ?>" style="<?= $style ?>">
+      <img class="pigment" loading="lazy" decoding="async" alt="<?= esc($alt) ?>" src="<?= esc($src) ?>"
+        <?= $margin ? sprintf('style="transform:scale(%.5f)"',100/(100-2*$margin)) : '' ?>>
+      <span class="diffuse" aria-hidden="true"><span class="light"><img loading="lazy" decoding="async" alt="" src="<?= esc($wall['bg']) ?>" style="<?= $sample ?>"></span></span>
+      <?php if (isset($light['sun'])): // Only the brightest patches produce a reflection on the varnish. ?>
+        <span class="glint" aria-hidden="true"><span class="light"><img alt="" src="<?= esc($wall['bg']) ?>" style="<?= $sample ?>;--threshold:<?= sprintf('%.5f', 114.75/$light['sun']) ?>"></span></span>
+      <?php endif; ?>
+    </span>
+    <?php
+}
+
 function journalWall($room, $works, $choice, $quick = []) {
-    $tile = $room['tile'];
     $height = $room['height'] ?? 512;
+    if (isset($room['renders'][$choice])) {
+        $alt = $quick ? '' : implode(' ', array_map(function ($slug) use ($works) {
+            return $works[$slug]['story'];
+        }, $room['options'][$choice]));
+        ?>
+        <span class="plate" style="aspect-ratio:768/<?= (int)$height ?>">
+          <img class="bg render" loading="lazy" decoding="async" alt="<?= esc($alt) ?>" src="<?= esc($room['renders'][$choice]) ?>">
+        </span>
+        <?php
+        return;
+    }
+    $tile = $room['tile'];
     $start = $room['start'] ?? (intdiv($tile, 2) * 512);
-    $scale = ($room['r'] - $room['l']) / $room['cm'];
+    $wall = ['width'=>768, 'height'=>$height, 'bg'=>$room['background'], 'light'=>$room['light'],
+             'x'=>768*($tile%2), 'y'=>$start, 'sheetWidth'=>1536, 'sheetHeight'=>1024];
     $set = $room['options'][$choice];
     $width = 10 * (count($set)-1); // gap between canvases, cm
     foreach ($set as $slug) $width += $works[$slug]['w'];
-    $left = $room['cx'] - $scale * $width / 2;
-    $base = $room['bottom'] - $scale * ($room['offsets'][$choice] ?? 0);
+    $along = -$width/2;
     ?>
-    <span class="plate<?= ($room['sideLight'] ?? '') === 'right' ? ' light-right' : '' ?>" style="aspect-ratio:768/<?= (int)$height ?>">
+    <span class="plate" style="aspect-ratio:768/<?= (int)$height ?>">
       <img class="wall-tile t<?= $tile ?>" style="<?= sprintf('height:%.5f%%;top:%.5f%%',102400/$height,-100*$start/$height) ?>" loading="lazy" decoding="async" alt="" src="<?= esc($room['background']) ?>">
       <?php foreach ($set as $slug):
           $work = $works[$slug];
           $src = $work['wallImg'] ?? $work['img'];
-          $w = $work['w'] * $scale;
-          $h = $work['h'] * $scale;
-          $style = sprintf('left:%.4f%%;top:%.4f%%;width:%.4f%%;height:%.4f%%',
-              100*$left/768, 100*($base-$h)/$height, 100*$w/768, 100*$h/$height);
-          $left += $w + 10*$scale;
-          // Some catalogue photos include a white border outside the frame.
-          $margin = $room['frameMargin'][$slug] ?? 0; ?>
-        <span class="canvas <?= esc($work['shape']) ?>" style="<?= $style ?>">
-          <img loading="lazy" decoding="async" alt="<?= $quick ? '' : esc($work['story']) ?>" src="<?= esc($quick[$src] ?? $src) ?>"
-            <?= $margin ? sprintf('style="transform:scale(%.5f)"',100/(100-2*$margin)) : '' ?>>
-        </span>
-      <?php endforeach; ?>
+          [$cx,$base,$scale,$projection] = wallPosition($room, $along + $work['w']/2, $room['offsets'][$choice] ?? 0);
+          $along += $work['w'] + 10;
+          // Only trim the white margin outside a photographed frame.
+          litCanvas($work, $quick[$src] ?? $src, $quick ? '' : $work['story'], $wall, $cx, $base,
+              $scale, $projection, $room['frameMargin'][$slug] ?? 0);
+      endforeach; ?>
     </span>
     <?php
 }
@@ -497,16 +572,10 @@ function journalCard($key, $post, $works, $quick, $feature = false) {
     } else {
         $photo = reset($post['photos']);
         $w = $works[$photo['slug']];
-        $src = $w['wallImg'] ?? $w['img'];
-        $scale = ($photo['r'] - $photo['l'])/$photo['ref'];
-        $width = $w['w']*$scale;
-        $h = $w['h']*$scale;
-        $css = sprintf('left:%.3f%%;top:%.3f%%;width:%.3f%%;height:%.3f%%',
-            50*($photo['r']+$photo['l']-$width)/$photo['width'],100*($photo['top']-$photo['gap']*$scale-$h)/$photo['height'],
-            100*$width/$photo['width'],100*$h/$photo['height']); ?>
+        ?>
         <span class="plate" style="aspect-ratio:<?= $photo['width'] ?>/<?= $photo['height'] ?>">
           <img alt="" loading="lazy" class="bg" src="<?= esc($photo['bg']) ?>">
-          <img alt="" loading="lazy" class="canvas <?= esc($w['shape']) ?>" src="<?= esc($quick[$src] ?? $src) ?>" style="<?= $css ?>">
+          <?php singleWall($photo, $w, $quick); ?>
         </span>
     <?php } ?>
       <div class="entry-copy"><span class="topic"><?= esc(journalSubject($post)) ?></span>
@@ -754,16 +823,12 @@ input[type=radio] { position:absolute; opacity:0; width:1px; height:1px }
 .scene { position:relative; aspect-ratio:1264/848; overflow:hidden; border-radius:9px; background:var(--line); margin:0 0 12px }
 .view,.bg { width:100%; height:100%; position:absolute; inset:0 }
 .view { opacity:0; visibility:hidden }
-.painting { position:absolute; display:block; box-shadow:3px 6px 9px #291a0950,0 1px 2px #26170450 }
 .note { display:none; font-size:14px; line-height:1.45; padding-top:11px; align-items:center; gap:8px; flex-wrap:wrap }
 .note small { color:var(--quiet); font-size:12px }
 .note a { font-weight:500 }
 .room-photo,.plan { margin:32px 0 36px }
 .room-wall { display:block; position:relative; overflow:hidden; border-radius:9px }
-.room-wall img:first-child { width:100%; height:auto; display:block; background:var(--line) }
-.canvas { position:absolute; display:block; box-shadow:2px 4px 7px #1c100e57,0 1px 1px #26170563 }
-.canvas.round { border-radius:50%; box-shadow:-3px 5px 8px #3019065c,0 1px 2px #1e160b4a }
-.canvas.arch { box-shadow:none; filter:drop-shadow(2px 4px 4px #291a0966) }
+.room-wall > img:first-child { width:100%; height:auto; display:block; background:var(--line) }
 figcaption { color:var(--quiet); font-size:13px; line-height:1.62; margin-top:11px }
 .room-photo figcaption { display:flex; flex-wrap:wrap; gap:2px 6px; align-items:baseline }
 .room-photo figcaption span { margin-left:auto }
@@ -853,15 +918,29 @@ footer { border-top:1px solid var(--line); padding:27px 0 43px }
 .feature .read {font-size:12px;margin-bottom:0}
 .topic {display:block;margin-top:19px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
 .feature .topic {margin-top:0}
+/* Journal scene styles */
 .plate {display:block;position:relative;aspect-ratio:3/2;overflow:hidden;border-radius:9px;background:var(--line);isolation:isolate}
 .wall-tile {position:absolute;display:block;width:200%;height:200%;max-width:none;left:0;top:0}
 .t1,.t3 {left:-100%}.t2,.t3 {top:-100%}
-.plate .canvas {box-shadow:1px 3px 6px #1a130b55,0 1px 1px #20180966}
-.plate span.canvas {overflow:hidden}
-.plate span.canvas img {display:block;width:100%;height:100%}
-.plate .arch {box-shadow:none}
-/* Simulate the softer light away from the window in this room only. */
-.plate.light-right .canvas::after {content:"";position:absolute;inset:0;background:linear-gradient(105deg,rgba(49,49,49,.21),rgba(49,49,49,.09));pointer-events:none}
+.plate,.room-wall,.view {container-type:inline-size}
+.canvas {
+  position:absolute;display:block;isolation:isolate;overflow:hidden;transform-origin:50% 100%;
+  box-shadow:var(--edge,0px) 0 .1cqw #554435,0 .24cqw .4cqw #24190f70,
+    var(--dx) var(--dy) 1.1cqw #2817076b;
+}
+.canvas.round {border-radius:50%}
+.canvas.arch {border-radius:50% 50% 0 0 / var(--curve) var(--curve) 0 0}
+.canvas .pigment {display:block;width:100%;height:100%;filter:saturate(.93) contrast(.94)}
+.canvas .diffuse {position:absolute;inset:0;overflow:hidden;mix-blend-mode:multiply;pointer-events:none}
+.canvas .light {position:absolute;inset:0;transform-origin:50% 100%}
+.canvas .light img {position:absolute;display:block;max-width:none;filter:saturate(.16) brightness(var(--exposure)) blur(var(--blur))}
+.canvas .light::after {content:"";position:absolute;inset:-50%;background:var(--spill,transparent);mix-blend-mode:screen}
+.canvas::after {content:"";position:absolute;inset:-50%;background:var(--spill,transparent);opacity:.29;mix-blend-mode:screen;pointer-events:none}
+.canvas .glint {position:absolute;inset:0;overflow:hidden;mix-blend-mode:screen;opacity:.19;pointer-events:none}
+.canvas .glint img {filter:grayscale(1) brightness(var(--threshold)) contrast(10) blur(.24cqw) sepia(.28)}
+.canvas.angled {transform:perspective(var(--d)) rotateY(var(--yaw)) skewY(var(--tilt))}
+.canvas.angled .light {transform:scaleX(var(--stretch)) perspective(var(--d)) rotateY(calc(-1 * var(--yaw))) skewY(calc(-1 * var(--tilt))) scaleX(var(--stretch))}
+/* End journal scene styles */
 .story {max-width:760px;margin:0 auto;padding-top:clamp(32px,5vw,72px)}
 .story .intro {max-width:630px;font-size:clamp(17px,1.75vw,20px);margin-bottom:32px}
 .story .copy {max-width:none}
@@ -940,22 +1019,14 @@ else: ?>
       $w = $works[$slug];
       $v = $sofa['variants'][$room];
       $scale = ($v['r'] - $v['l']) / $sofa['ref'];
-      $width = $w['w'] * $scale;
-      $height = $w['h'] * $scale;
-      $left = ($v['l'] + $v['r'] - $width) / 2;
-      $top = $v['top'] - $sofa['gap'] * $scale - $height;
-      $style = sprintf('left:%.4F%%;top:%.4F%%;width:%.4F%%;height:%.4F%%;',
-          100*$left/1264, 100*$top/848, 100*$width/1264, 100*$height/848);
-      if ($w['shape'] === 'round') $style .= 'border-radius:50%';
-      if ($w['shape'] === 'arch') {
-          $curve = 50 * $width / $height;
-          $style .= "border-radius:50% 50% 0 0 / $curve% $curve% 0 0";
-      }
+      $wall = ['bg'=>$v['img'], 'width'=>1264, 'height'=>848,
+               'light'=>['exposure'=>[0=>1.05, 1=>1.21, 3=>2.92][$room] ?? 1.1, 'shadow'=>[4,5]]];
       $priority = $i === $post['default'] ? 'high' : 'low';
   ?>
     <div class="view v<?= $i ?>">
       <img class="bg" src="<?= esc($v['img']) ?>" alt="" fetchpriority="<?= $priority ?>">
-      <img class="painting" src="<?= esc($w['wallImg'] ?? $w['img']) ?>" alt="<?= esc($w['story']) ?>" style="<?= esc($style) ?>" fetchpriority="<?= $priority ?>">
+      <?php litCanvas($w, $w['wallImg'] ?? $w['img'], $w['story'], $wall,
+          ($v['l'] + $v['r'])/2, $v['top'] - $sofa['gap']*$scale, $scale); ?>
     </div>
   <?php endforeach; ?>
   </div>
@@ -1011,7 +1082,8 @@ else: ?>
 }
 
 // The legal pages work without JavaScript or analytics, including from the cookie notice.
-function infoPage($html, $page, $russian) {
+function infoPage($html, $page, $currency) {
+    $russian = $currency === 'RUB';
     $privacy = $page === 'privacy';
     $title = $privacy ? 'Политика конфиденциальности' : 'Заказ, доставка и возврат';
     preg_match('~<style id="site-fonts">.*?</style>~s', $html, $fonts);
@@ -1068,7 +1140,7 @@ footer { margin-top:40px; border-top:1px solid var(--line); border-bottom:0 }
 <h2>Что нужно для работы сайта</h2>
 <p>Браузер передаёт серверу IP-адрес и технические сведения запроса, в том числе адрес страницы, время и тип браузера. Они нужны для выдачи страниц и защиты сайта. У хостинга могут оставаться технические журналы. Для выбора валюты и условий доставки сервер определяет страну по IP-адресу без обращения к внешнему сервису геолокации. При использовании VPN результат может отличаться от вашего местоположения.</p>
 <p>Тема, настройка анимации и избранные картины сохраняются в локальном хранилище браузера до изменения или очистки данных сайта. Эти функции доступны и при отказе от статистики.</p>
-<?php if ($russian): ?>
+<?php if ($currency !== 'BYN'): ?>
 <p>Последняя котировка для расчёта цен сохраняется в браузере до обновления или очистки данных. Для обновления курса браузер запрашивает у api.nbrb.by котировку на вторник. Сервер банка при этом видит IP-адрес и технические сведения запроса. Сайт не передаёт ему cookie, адрес просмотренной страницы, сведения о картине или заказе.</p>
 <?php endif; ?>
 <h2 id="analytics">Cookie и Яндекс Метрика</h2>
@@ -1094,6 +1166,8 @@ footer { margin-top:40px; border-top:1px solid var(--line); border-bottom:0 }
 <p>Для картины на заказ предоплата составляет 10% от согласованной цены картины, остаток — при получении. Обычно на работу уходит 2–3 недели. Время в пути учитываем отдельно. Если картина нужна к определённой дате, сообщите об этом до согласования заказа.</p>
 <?php if ($russian): ?>
 <p>Цены в рублях ориентировочные. Итоговую сумму и способ оплаты согласуем в переписке до оформления заказа. Не сообщайте коды из СМС и данные карты.</p>
+<?php elseif ($currency === 'USD'): ?>
+<p>Цены в долларах США указаны для ориентира. Возможность доставки в вашу страну, итоговую сумму и валюту оплаты обсудим до оформления заказа. Не сообщайте коды из СМС и данные карты.</p>
 <?php else: ?>
 <p>Оплату через ЕРИП или переводом на карту согласуем заранее. В Могилёве возможна оплата наличными при получении. Не сообщайте коды из СМС и данные карты.</p>
 <?php endif; ?>
@@ -1125,10 +1199,10 @@ footer { margin-top:40px; border-top:1px solid var(--line); border-bottom:0 }
 }
 
 $html = file_get_contents(__DIR__ . '/index.html');
-$russian = isRussianVisit($_SERVER);
+$currency = visitorCurrency($_SERVER);
 $info = $_GET['info'] ?? '';
 if ($info === 'terms' || $info === 'privacy') {
-    infoPage($html, $info, $russian);
+    infoPage($html, $info, $currency);
     exit;
 }
 if (isset($_GET['journal']) && !isset($_GET['article']) && !isset($_GET['art']) && !isset($_GET['gallery']) && !isset($_GET['collection'])) {
@@ -1142,7 +1216,7 @@ if (isset($_GET['article']) && !isset($_GET['art']) && !isset($_GET['gallery']) 
     echo '<!doctype html><html lang="ru"><meta charset="utf-8"><title>Статья не найдена</title><p>Статья не найдена. <a href="/">Открыть каталог</a></p></html>';
     exit;
 }
-if ($russian) $html = russianPage($html);
+if ($currency !== 'BYN') $html = regionalPage($html, $currency);
 // Give the portrait link a separate social preview without changing the SEO canonical.
 if (!isset($_GET['art']) && ($_GET['share'] ?? '') === 'angelina') {
     $html = str_replace(
@@ -1151,4 +1225,4 @@ if (!isset($_GET['art']) && ($_GET['share'] ?? '') === 'angelina') {
         $html
     );
 }
-echo sitePage($html, $_GET['art'] ?? '', $_GET['collection'] ?? '', $_GET['gallery'] ?? '', $russian);
+echo sitePage($html, $_GET['art'] ?? '', $_GET['collection'] ?? '', $_GET['gallery'] ?? '', $currency);

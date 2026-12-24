@@ -15,11 +15,13 @@ const base=process.argv[2]||'http://localhost:8000/';
     let release;
     const delayed=new Promise(resolve=>{release=resolve});
     await p.route('https://api.nbrb.by/**',async route=>{
-      const date=new URL(route.request().url()).searchParams.get('ondate');
+      const api=new URL(route.request().url());
+      const date=api.searchParams.get('ondate');
+      assert.equal(api.pathname,'/exrates/rates/'+currency);
       requests.push(date);
       if(date==='2027-01-05')return route.abort();
       await delayed;
-      await route.fulfill({json:{Cur_Abbreviation:'RUB',Cur_Scale:100,Cur_OfficialRate:4,Date:date+'T00:00:00'}});
+      await route.fulfill({json:{Cur_Abbreviation:currency,Cur_Scale:ru?100:1,Cur_OfficialRate:4,Date:date+'T00:00:00'}});
     });
     const loc=s=>p.locator(s).first();
     async function open(time){
@@ -34,12 +36,13 @@ const base=process.argv[2]||'http://localhost:8000/';
       assert(message.includes(price));
     }
     await open();
-    const ru=await loc('html').getAttribute('data-rub-first')!==null;
-    const localPrice=(byn,rub)=>ru?rub+' ₽':byn+' BYN';
-    await check(localPrice(900,'24 500'));
+    const currency=await loc('html').getAttribute('data-currency')||'BYN';
+    const ru=currency==='RUB', foreign=currency!=='BYN';
+    const localPrice=(byn,rub,rate=4)=>ru?rub+' ₽':foreign?Math.round(Number(byn)/rate)+' USD':byn+' BYN';
+    await check(localPrice(900,'24 500',3.0367));
     assert.equal(requests.length,0);
     await open('2026-12-28T21:00:00Z'); // Midnight in Minsk, Tuesday.
-    await check(localPrice(900,'24 500'));
+    await check(localPrice(900,'24 500',3.0367));
     await loc('#av-room').tap();
     await loc('#sc-spec').waitFor();
     release();
@@ -64,11 +67,11 @@ const base=process.argv[2]||'http://localhost:8000/';
     }
     await open('2027-01-04T20:59:59Z');
     await check(localPrice(900,'22 500'));
-    assert.deepEqual(requests,ru?['2026-12-29']:[]);
+    assert.deepEqual(requests,foreign?['2026-12-29']:[]);
     await open('2027-01-04T21:00:00Z');
     await check(localPrice(900,'22 500'));
-    assert.deepEqual(requests,ru?['2026-12-29','2027-01-05']:[]);
-    if(ru)assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('majewska-rub-week')).date),'2026-12-29');
+    assert.deepEqual(requests,foreign?['2026-12-29','2027-01-05']:[]);
+    if(foreign)assert.equal(await p.evaluate(code=>JSON.parse(localStorage.getItem('majewska-'+code+'-week')).date,currency.toLowerCase()),'2026-12-29');
     await loc('#works-list .work').waitFor({state:'attached'});
     for(const selector of ['#details-cols','#faq','#legal','#about-body']){
       const copy=(await loc(selector).textContent()).replace(/\s+/g,' ');
@@ -76,6 +79,6 @@ const base=process.argv[2]||'http://localhost:8000/';
       assert.doesNotMatch(copy,ru?/Беларус|Могил|ЕРИП|BYN|Европочт/:/росси|₽/i);
     }
     assert.deepEqual(errors,[]);
-    console.log('Weekly Minsk rate, delayed update, 25 prices and links, cache, offline fallback and delivery passed.');
+    console.log(currency,'Weekly Minsk rate, delayed update, 25 prices and links, cache, offline fallback and delivery passed.');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

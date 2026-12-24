@@ -1,13 +1,11 @@
 {
   "bezhevaya-gostinaya": {
-    "background": "media/rooms-4d7b16b12d086b00e001.webp",
+    "background": "media/rooms-3987f5d902dd5afe0ee6.webp",
     "tile": 0,
     "ref": "Диван",
     "cm": 250,
-    "l": 69,
-    "r": 680,
-    "cx": 375,
-    "bottom": 271,
+    "l": 136,
+    "r": 659,
     "caption": "Море и васильки над бежевым диваном",
     "options": [
       [
@@ -24,7 +22,23 @@
     "labels": [
       "Волна",
       "Васильки"
-    ]
+    ],
+    "plane": {
+      "leftY": 317,
+      "rightY": 289,
+      "vx": 2070,
+      "focal": 720,
+      "gap": 18,
+      "offset": 28
+    },
+    "light": {
+      "exposure": 1.04,
+      "shadow": [
+        -5,
+        6
+      ],
+      "sun": 188
+    }
   },
   "kartina-nad-vysokim-izgolovem": {
     "background": "media/rooms-4d7b16b12d086b00e001.webp",
@@ -52,7 +66,14 @@
     "labels": [
       "110 × 40 см",
       "100 × 50 см"
-    ]
+    ],
+    "light": {
+      "exposure": 1.24,
+      "shadow": [
+        3,
+        6
+      ]
+    }
   },
   "podarok-na-novosele": {
     "background": "media/rooms-9ed3cf33f874d1e8ff25.webp",
@@ -81,17 +102,22 @@
       "Васильки"
     ],
     "start": 523,
-    "height": 501
+    "height": 501,
+    "light": {
+      "exposure": 1.16,
+      "shadow": [
+        -4,
+        5
+      ]
+    }
   },
   "dekor-komoda-v-prihozhey": {
-    "background": "media/rooms-4d7b16b12d086b00e001.webp",
-    "tile": 3,
+    "background": "media/rooms-3987f5d902dd5afe0ee6.webp",
+    "tile": 1,
     "ref": "Комод",
-    "cm": 165,
-    "l": 91,
-    "r": 685,
-    "cx": 387,
-    "bottom": 288,
+    "cm": 180,
+    "l": 218,
+    "r": 744,
     "caption": "Лебедь над комодом между лампой и вазой",
     "options": [
       [
@@ -101,7 +127,27 @@
     "related": [
       "kartina-v-uzkom-koridore",
       "vysota-kartiny-u-kresla"
-    ]
+    ],
+    "plane": {
+      "leftY": 320,
+      "rightY": 373,
+      "vx": -770,
+      "focal": 620,
+      "gap": 20,
+      "offset": -1
+    },
+    "light": {
+      "exposure": 1.6,
+      "shadow": [
+        5,
+        4
+      ],
+      "lamp": [
+        215,
+        260,
+        262
+      ]
+    }
   },
   "kartina-v-uzkom-koridore": {
     "background": "media/rooms-ede1c3a2a71608986499.webp",
@@ -122,17 +168,22 @@
       "dekor-komoda-v-prihozhey",
       "kartiny-vdol-lestnitsy"
     ],
-    "diagram": "hall"
+    "diagram": "hall",
+    "light": {
+      "exposure": 1.13,
+      "shadow": [
+        3,
+        6
+      ]
+    }
   },
   "stena-u-obedennogo-stola": {
-    "background": "media/rooms-782323b30c97fefce93a.webp",
+    "background": "media/rooms-e4b748c315c9f085720f.webp",
     "tile": 0,
     "ref": "Стол",
     "cm": 150,
-    "l": 190,
-    "r": 590,
-    "cx": 390,
-    "bottom": 313,
+    "l": 0,
+    "r": 477,
     "caption": "Летний луг над столом с красным подвесом и оливковыми креслами",
     "options": [
       [
@@ -143,7 +194,27 @@
       "stena-vmesto-televizora",
       "bliki-na-kartine"
     ],
-    "diagram": "table"
+    "diagram": "table",
+    "plane": {
+      "leftY": 482,
+      "rightY": 396,
+      "vx": 1240,
+      "focal": 570,
+      "gap": 34,
+      "offset": 22
+    },
+    "light": {
+      "exposure": 1.51,
+      "shadow": [
+        -5,
+        5
+      ],
+      "lamp": [
+        80,
+        238,
+        220
+      ]
+    }
   },
   "stena-vmesto-televizora": {
     "background": "media/rooms-782323b30c97fefce93a.webp",
@@ -170,7 +241,14 @@
     "labels": [
       "Весна",
       "Море"
-    ]
+    ],
+    "light": {
+      "exposure": 2.75,
+      "shadow": [
+        -4,
+        6
+      ]
+    }
   },
   "kartiny-vdol-lestnitsy": {
     "background": "media/rooms-782323b30c97fefce93a.webp",
@@ -198,17 +276,22 @@
     "labels": [
       "110 × 90 см",
       "80 × 60 см"
-    ]
+    ],
+    "light": {
+      "exposure": 1.19,
+      "shadow": [
+        5,
+        6
+      ]
+    }
   },
   "stena-v-detskoy": {
-    "background": "media/rooms-d4124b2d57920b85ece3.webp",
-    "tile": 0,
+    "background": "media/rooms-3987f5d902dd5afe0ee6.webp",
+    "tile": 2,
     "ref": "Комод",
-    "cm": 135,
-    "l": 205,
-    "r": 559,
-    "cx": 383,
-    "bottom": 251,
+    "cm": 200,
+    "l": 144,
+    "r": 636,
     "caption": "Спящий оленёнок над комодом в детской",
     "options": [
       [
@@ -218,7 +301,23 @@
     "related": [
       "bolshaya-kartina-v-malenkoy-komnate",
       "stena-dlya-videozvonkov"
-    ]
+    ],
+    "plane": {
+      "leftY": 359,
+      "rightY": 305,
+      "vx": 1380,
+      "focal": 570,
+      "gap": 37,
+      "offset": 37
+    },
+    "light": {
+      "exposure": 1.22,
+      "shadow": [
+        -5,
+        5
+      ],
+      "sun": 171
+    }
   },
   "stena-dlya-videozvonkov": {
     "background": "media/rooms-d4124b2d57920b85ece3.webp",
@@ -239,17 +338,22 @@
       "dekor-komoda-v-prihozhey",
       "bliki-na-kartine"
     ],
-    "diagram": "call"
+    "diagram": "call",
+    "light": {
+      "exposure": 1.21,
+      "shadow": [
+        4,
+        6
+      ]
+    }
   },
   "kartina-bez-sverleniya": {
-    "background": "media/rooms-d4124b2d57920b85ece3.webp",
-    "tile": 2,
+    "background": "media/rooms-3987f5d902dd5afe0ee6.webp",
+    "tile": 3,
     "ref": "Скамья",
-    "cm": 165,
-    "l": 134,
-    "r": 605,
-    "cx": 370,
-    "bottom": 231,
+    "cm": 180,
+    "l": 135,
+    "r": 735,
     "caption": "Круглый морской пейзаж под галерейной рейкой",
     "options": [
       [
@@ -259,7 +363,22 @@
     "related": [
       "primerit-kartinu-po-foto",
       "dekor-komoda-v-prihozhey"
-    ]
+    ],
+    "plane": {
+      "leftY": 320,
+      "rightY": 400,
+      "vx": -525,
+      "focal": 550,
+      "gap": 19,
+      "offset": -2
+    },
+    "light": {
+      "exposure": 1.15,
+      "shadow": [
+        5,
+        5
+      ]
+    }
   },
   "bolshaya-kartina-v-malenkoy-komnate": {
     "background": "media/rooms-782323b30c97fefce93a.webp",
@@ -289,17 +408,22 @@
       "Весна"
     ],
     "start": 532,
-    "height": 492
+    "height": 492,
+    "light": {
+      "exposure": 1.18,
+      "shadow": [
+        -4,
+        5
+      ]
+    }
   },
   "kartina-na-oboyah-s-risunkom": {
-    "background": "media/rooms-33ed6bb84827abb2af7c.webp",
-    "tile": 0,
+    "background": "media/rooms-e4b748c315c9f085720f.webp",
+    "tile": 1,
     "ref": "Диван",
     "cm": 195,
-    "l": 105,
-    "r": 700,
-    "cx": 402,
-    "bottom": 246,
+    "l": 110,
+    "r": 635,
     "caption": "Море и берёзовая роща на цветочных обоях",
     "options": [
       [
@@ -316,7 +440,23 @@
     "labels": [
       "Море",
       "Берёзы"
-    ]
+    ],
+    "plane": {
+      "leftY": 315,
+      "rightY": 362,
+      "vx": -1160,
+      "focal": 690,
+      "gap": 20,
+      "offset": 5
+    },
+    "light": {
+      "exposure": 1.24,
+      "shadow": [
+        5,
+        4
+      ],
+      "blur": 14
+    }
   },
   "semeynye-foto-i-kartina": {
     "background": "media/rooms-33ed6bb84827abb2af7c.webp",
@@ -337,7 +477,14 @@
       "kak-podobrat-vtoruyu-kartinu",
       "dom-detstva-po-fotografii"
     ],
-    "diagram": "photos"
+    "diagram": "photos",
+    "light": {
+      "exposure": 1.08,
+      "shadow": [
+        4,
+        5
+      ]
+    }
   },
   "kak-podobrat-vtoruyu-kartinu": {
     "background": "media/rooms-33ed6bb84827abb2af7c.webp",
@@ -359,7 +506,14 @@
       "semeynye-foto-i-kartina",
       "stena-vmesto-televizora"
     ],
-    "diagram": "pair"
+    "diagram": "pair",
+    "light": {
+      "exposure": 1.14,
+      "shadow": [
+        -5,
+        4
+      ]
+    }
   },
   "vysota-kartiny-u-kresla": {
     "background": "media/rooms-33ed6bb84827abb2af7c.webp",
@@ -396,17 +550,27 @@
       "По центру",
       "Выше на 10 см",
       "Ниже на 10 см"
-    ]
+    ],
+    "light": {
+      "exposure": 1.6,
+      "shadow": [
+        -4,
+        5
+      ],
+      "lamp": [
+        625,
+        184,
+        300
+      ]
+    }
   },
   "bliki-na-kartine": {
-    "background": "media/rooms-df025e29883bc042c9f3.webp",
-    "tile": 0,
+    "background": "media/rooms-e4b748c315c9f085720f.webp",
+    "tile": 2,
     "ref": "Консоль",
     "cm": 155,
-    "l": 123,
-    "r": 669,
-    "cx": 428,
-    "bottom": 326,
+    "l": 94,
+    "r": 605,
     "caption": "Лебедь на тёмной стене при свете лампы",
     "options": [
       [
@@ -417,7 +581,27 @@
       "vysota-kartiny-u-kresla",
       "kartina-s-zolotom-i-tsvet-sten"
     ],
-    "diagram": "light"
+    "diagram": "light",
+    "plane": {
+      "leftY": 458,
+      "rightY": 383,
+      "vx": 1580,
+      "focal": 680,
+      "gap": 19,
+      "offset": 0
+    },
+    "light": {
+      "exposure": 1.83,
+      "shadow": [
+        7,
+        3
+      ],
+      "lamp": [
+        154,
+        264,
+        389
+      ]
+    }
   },
   "primerit-kartinu-po-foto": {
     "background": "media/rooms-9ed3cf33f874d1e8ff25.webp",
@@ -449,17 +633,22 @@
       "Круг",
       "Арка",
       "Прямоугольник"
-    ]
+    ],
+    "light": {
+      "exposure": 1.1,
+      "shadow": [
+        4,
+        4
+      ]
+    }
   },
   "kartina-v-podarok-na-svadbu": {
-    "background": "media/rooms-9ed3cf33f874d1e8ff25.webp",
-    "tile": 1,
+    "background": "media/rooms-e4b748c315c9f085720f.webp",
+    "tile": 3,
     "ref": "Стол",
     "cm": 120,
-    "l": 173,
-    "r": 587,
-    "cx": 380,
-    "bottom": 278,
+    "l": 183,
+    "r": 513,
     "caption": "Объятия и лебеди над столом для двоих",
     "options": [
       [
@@ -479,6 +668,22 @@
     ],
     "frameMargin": {
       "silnee-vsego-na-svete": 15
+    },
+    "plane": {
+      "leftY": 327,
+      "rightY": 385,
+      "vx": -720,
+      "focal": 600,
+      "gap": 23,
+      "offset": -7
+    },
+    "light": {
+      "exposure": 1.21,
+      "shadow": [
+        5,
+        4
+      ],
+      "sun": 170
     }
   },
   "dom-detstva-po-fotografii": {
@@ -502,6 +707,12 @@
     ],
     "start": 523,
     "height": 501,
-    "sideLight": "right"
+    "light": {
+      "exposure": 1.05,
+      "shadow": [
+        -5,
+        5
+      ]
+    }
   }
 }
