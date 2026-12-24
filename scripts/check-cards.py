@@ -50,15 +50,25 @@ def check_fallback_prices(html, russian):
         assert int(rub.replace(' ', '')) == units.quantize(1, rounding=ROUND_HALF_UP) * 500, pair
 
 
-def check_currency_order():
+def check_regional_pages():
     # Exercise the actual PHP lookup and both no-JS prices and order URLs.
     for address, russian in [('77.88.8.8', True), ('::ffff:77.88.8.8', True),
                              ('2a02:6b8::feed:ff', True), ('93.125.99.1', False),
-                             ('2a02:2208:1::1', False), ('', False)]:
-        php = '$_SERVER = ["REMOTE_ADDR"=>$argv[1]]; include "index.php";'
-        html = subprocess.check_output(['php', '-n', '-r', php, address]).decode('utf-8')
-        assert ('<html lang="ru" data-rub-first>' in html) == russian, address
-        check_fallback_prices(html, russian)
+                             ('2a02:2208:1::1', False), ('8.8.8.8', False), ('', False)]:
+        php = '$_SERVER = ["REMOTE_ADDR"=>$argv[1]]; parse_str($argv[2], $_GET); include "index.php";'
+        for query in ('', 'art=' + WORKS[0]['slug'], 'info=privacy'):
+            html = subprocess.check_output(['php', '-n', '-r', php, address, query]).decode('utf-8')
+            privacy = query == 'info=privacy'
+            assert 'instagram.com/' in html, (address, query)
+            # On catalogue pages the fallback and interactive template each need a notice.
+            counts = (html.count('id="ig-note"'), html.count('aria-describedby="ig-note"'), html.count('class="ig-mark"'))
+            expected = (1, 1, 2) if privacy else (2, 3, 7)
+            assert counts == (expected if russian else (0, 0, 0)), (address, query, counts)
+            assert ('Instagram принадлежит компании Meta' in html) == russian, (address, query)
+            if not privacy:
+                assert ('<html lang="ru" data-rub-first>' in html) == russian, address
+            if not query:
+                check_fallback_prices(html, russian)
 
 
 def check_sitemap():
@@ -234,7 +244,7 @@ if __name__ == '__main__':
     parser.add_argument('--sample', action='store_true')
     args = parser.parse_args()
     if not args.url:
-        check_currency_order()
+        check_regional_pages()
     for field in ('slug', 'shareImage', 'story'):
         assert len({w[field] for w in WORKS}) == len(WORKS), field
     for w in WORKS:

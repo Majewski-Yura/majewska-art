@@ -7,7 +7,7 @@ header('X-LiteSpeed-Cache-Control: no-cache');
 
 // Trust the web server's GeoIP environment when available. Never accept a country
 // or client IP from user-controlled HTTP headers or URL parameters.
-function rubFirst($server) {
+function isRussianVisit($server) {
     foreach (['GEOIP_COUNTRY_CODE', 'GEOIP2_COUNTRY_CODE'] as $key) {
         $country = strtoupper($server[$key] ?? '');
         if ($country === 'RU') return true;
@@ -42,7 +42,17 @@ function rubFirst($server) {
     }
 }
 
-function russianPrices($html) {
+// Insert the notice before sending the HTML, including the no-JS catalogue.
+const IG_MARK = '<sup class="ig-mark" aria-hidden="true">*</sup>';
+const IG_NOTE = '<p class="ig-note" id="ig-note"><span class="ig-mark" aria-hidden="true">*</span> Instagram принадлежит компании Meta, признанной экстремистской организацией и запрещённой в России</p>';
+const IG_DESCRIPTION = 'aria-describedby="ig-note"';
+
+function russianPage($html) {
+    $html = str_replace(
+        ['data-ig-link', '<!--ig-mark-->', '<!--ig-note-->'],
+        [IG_DESCRIPTION, IG_MARK, IG_NOTE],
+        $html
+    );
     $html = str_replace('<html lang="ru">', '<html lang="ru" data-rub-first>', $html);
     // Keep the no-script catalogue and its Telegram order links consistent too.
     $html = preg_replace('~([0-9.,]+ BYN) (≈ [0-9 ]+ ₽)</p></figcaption>~u',
@@ -231,7 +241,7 @@ function sitePage($html, $slug, $collection, $galleryKey) {
 }
 
 // The legal pages work without JavaScript or analytics, including from the cookie notice.
-function infoPage($html, $page) {
+function infoPage($html, $page, $russian) {
     $privacy = $page === 'privacy';
     $title = $privacy ? 'Политика конфиденциальности' : 'Заказ, доставка и возврат';
     preg_match('~<style id="site-fonts">.*?</style>~s', $html, $fonts);
@@ -258,7 +268,10 @@ h1,h2 { font-family:"Cormorant Garamond",Georgia,serif; font-weight:400; line-he
 h1 { margin:32px 0 12px; font-size:clamp(30px,7.5vw,54px) }
 h2 { margin:36px 0 12px; font-size:clamp(27px,5.7vw,34px); scroll-margin-top:18px }
 p { margin:0 0 13px }
-small,nav,footer { color:var(--muted) }
+small,nav,footer,.ig-note { color:var(--muted) }
+.ig-note { font-size:smaller }
+.ig-mark { color:#B0915E; font-weight:600 }
+:root[data-theme=dark] .ig-mark { color:#D6B47C }
 nav { margin:18px 0 26px }
 footer { margin-top:40px; border-top:1px solid var(--line); border-bottom:0 }
 @media print { :root[data-theme] { --text:black; --paper:white; --muted:#333 } body { font-size:11pt } header,footer,nav {display:none} h2 {break-after:avoid} p {orphans:3; widows:3} }
@@ -293,8 +306,8 @@ footer { margin-top:40px; border-top:1px solid var(--line); border-bottom:0 }
 <p>Вы можете узнать, какие ваши данные обрабатываются, кому они переданы, попросить об их исправлении, прекращении обработки или удалении, отозвать согласие и обжаловать действия в уполномоченный орган или суд. Если информация нужна для исполнения договора или её хранения требует закон, удаление может быть ограничено.</p>
 <p>Чтобы уточнить порядок подачи заявления, позвоните по номеру <a href="tel:+375297229830">+375 29 722-98-30</a> или напишите в <a href="https://t.me/majewska_art">Telegram</a>. Скан паспорта в чат не присылайте.</p>
 <h2>Сторонние сервисы</h2>
-<p>При переходе в <a href="https://telegram.org/privacy">Telegram</a> или <a href="https://privacycenter.instagram.com/policy/" aria-describedby="ig-note">Instagram<sup aria-hidden="true">*</sup></a> сервисы обрабатывают данные по своим правилам. Использование внешних сервисов и доставка в другую страну могут включать передачу сведений за границу. Сроки хранения копий у самих сервисов определяются их правилами.</p>
-<small id="ig-note">* Instagram принадлежит компании Meta, признанной экстремистской организацией и запрещённой в России</small>
+<p>При переходе в <a href="https://telegram.org/privacy">Telegram</a> или <a href="https://privacycenter.instagram.com/policy/"<?= $russian ? ' ' . IG_DESCRIPTION : '' ?>>Instagram<?= $russian ? IG_MARK : '' ?></a> сервисы обрабатывают данные по своим правилам. Использование внешних сервисов и доставка в другую страну могут включать передачу сведений за границу. Сроки хранения копий у самих сервисов определяются их правилами.</p>
+<?= $russian ? IG_NOTE : '' ?>
 <?php else: ?>
 <nav aria-label="Содержание"><a href="#order">Оформление</a><a href="#delivery">Доставка</a><a href="#returns">Отмена и возврат</a><a href="#damage">Повреждения</a></nav>
 <p>Я Ангелина Маевская, художница из Могилёва. Продаю свои работы и пишу картины на заказ. По любому вопросу можно написать в <a href="https://t.me/majewska_art">Telegram</a> или позвонить по номеру <a href="tel:+375297229830">+375 29 722-98-30</a>.</p>
@@ -328,12 +341,13 @@ footer { margin-top:40px; border-top:1px solid var(--line); border-bottom:0 }
 }
 
 $html = file_get_contents(__DIR__ . '/index.html');
+$russian = isRussianVisit($_SERVER);
 $info = $_GET['info'] ?? '';
 if ($info === 'terms' || $info === 'privacy') {
-    infoPage($html, $info);
+    infoPage($html, $info, $russian);
     exit;
 }
-if (rubFirst($_SERVER)) $html = russianPrices($html);
+if ($russian) $html = russianPage($html);
 // Give the portrait link a separate social preview without changing the SEO canonical.
 if (!isset($_GET['art']) && ($_GET['share'] ?? '') === 'angelina') {
     $html = str_replace(

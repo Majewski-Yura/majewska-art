@@ -91,8 +91,8 @@ const actions={art_view:'Просмотр',art_try:'Примерка',art_buy:'�
     assert(await p.locator('#stats-notice').isHidden());
     assert.equal(await p.locator('footer #stats-settings').count(),0);
     assert(await p.locator('footer.site a[href="/?info=privacy"]').isVisible());
-    assert.match(await p.locator('footer.site #ig-note').textContent(),/Instagram.*Meta.*России/);
-    assert.equal(await p.locator('#contact a[data-href="instagram"]').getAttribute('aria-describedby'),'ig-note');
+    // The static file has no GeoIP context. PHP's regional variants are checked in check-cards.py.
+    assert.equal(await p.locator('#ig-note, .ig-mark, [aria-describedby="ig-note"]').count(),0);
     assert.equal(tags.length,0);
     await openSettings();
     await click('#stats-yes');
