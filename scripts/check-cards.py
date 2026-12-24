@@ -39,16 +39,30 @@ class Head(HTMLParser):
             self.values.setdefault('image-preload', []).append(attr['href'])
 
 
+def amount(value, russian):
+    if not russian:
+        return float(value)
+    units = Decimal(str(value).replace(',', '.')) * 100 / Decimal('3.6565') / 500
+    return int(units.quantize(1, rounding=ROUND_HALF_UP) * 500)
+
+
+def label(value, russian):
+    if russian:
+        return '≈ ' + format(amount(value, True), ',').replace(',', ' ') + ' ₽'
+    return str(value) + ' BYN'
+
+
 def check_fallback_prices(html, russian):
-    visible = re.findall(r'≈ ([0-9 ]+) ₽ · ([0-9.,]+) BYN</p></figcaption>' if russian else
-                         r'([0-9.,]+) BYN ≈ ([0-9 ]+) ₽</p></figcaption>', html)
-    orders = re.findall(r'≈ ([0-9 ]+) ₽ · ([0-9.,]+) BYN\)' if russian else
-                        r'([0-9.,]+) BYN ≈ ([0-9 ]+) ₽\)', unquote(html))
-    assert len(visible) == len(WORKS) and orders == visible, (orders, visible)
-    for pair in visible:
-        byn, rub = reversed(pair) if russian else pair
-        units = Decimal(byn.replace(',', '.')) * 100 / Decimal('3.6565') / 500
-        assert int(rub.replace(' ', '')) == units.quantize(1, rounding=ROUND_HALF_UP) * 500, pair
+    static = html.split('<main class="static wrap"', 1)[1].split('</main>', 1)[0]
+    assert not re.search('Беларус|Могил|ЕРИП|Европочт|BYN' if russian else 'Росси|₽', unquote(static))
+    assert ('Доставка по России' if russian else 'Доставка по Беларуси') in static
+    slugs = re.findall(r'class="art-title-link" href="\?art=([a-z0-9-]+)"', static)
+    works = {w['slug']: w for w in WORKS}
+    prices = [label(works[s]['price'], russian) for s in slugs]
+    assert len(prices) == len(WORKS)
+    pattern = r'≈ [0-9 ]+ ₽' if russian else r'[0-9.,]+ BYN'
+    assert re.findall('('+pattern+r')</p></figcaption>', static) == prices
+    assert re.findall('('+pattern+r')\)', unquote(static)) == prices
 
 
 def check_regional_pages():
@@ -57,9 +71,19 @@ def check_regional_pages():
                              ('2a02:6b8::feed:ff', True), ('93.125.99.1', False),
                              ('2a02:2208:1::1', False), ('8.8.8.8', False), ('', False)]:
         php = '$_SERVER = ["REMOTE_ADDR"=>$argv[1]]; parse_str($argv[2], $_GET); include "index.php";'
-        for query in ('', 'art=' + WORKS[0]['slug'], 'info=privacy'):
+        for query in ('', 'art=' + WORKS[0]['slug'], 'info=privacy', 'info=terms'):
             html = subprocess.check_output(['php', '-n', '-r', php, address, query]).decode('utf-8')
             privacy = query == 'info=privacy'
+            if query == 'info=terms':
+                assert ('Дистанционная покупка в России' in html) == russian
+                assert ('Готовая работа в Беларуси' in html) != russian
+                assert ('ЕРИП' in html) != russian
+                continue
+            if privacy:
+                assert ('id="russia"' in html) == russian
+                assert ('api.nbrb.by' in html) == russian
+            else:
+                check_search(html, WORKS[0] if query else None)
             assert 'instagram.com/' in html, (address, query)
             # On catalogue pages the fallback and interactive template each need a notice.
             counts = (html.count('id="ig-note"'), html.count('aria-describedby="ig-note"'), html.count('class="ig-mark"'))
@@ -94,6 +118,9 @@ def check_sitemap():
 
 
 def check_search(page, work):
+    russian = 'data-rub-first' in page.split('<head>')[0]
+    currency = 'RUB' if russian else 'BYN'
+    foreign = 'BYN' if russian else '₽'
     schema = json.loads(page.split('<script type="application/ld+json">', 1)[1].split('</script>', 1)[0])
     if not work:
         links = re.findall(r'<a class="art-title-link" href="[?]art=([a-z0-9-]+)">([^<]+)</a>', page)
@@ -116,10 +143,10 @@ def check_search(page, work):
         assert section.count('<figure class="work">') == 1, title
         text = unescape(re.sub('<[^>]+>', ' ', section))
         status = 'В наличии' if work['status'] == 'in' else 'Повтор на заказ'
-        for value in (work['title'], work['story'], status, work['material'], size + ' см', '₽'):
+        for value in (work['title'], work['story'], status, work['material'], size + ' см'):
             assert value in text, (title, value)
         if work['price']:
-            assert str(work['price']) + ' BYN' in text, title
+            assert label(work['price'], russian) in text and foreign not in text, title
         meta = Head(page).values
         for tag in ('description', 'og:description', 'twitter:description'):
             assert meta[tag] == [schema['description']], (title, tag)
@@ -132,8 +159,8 @@ def check_search(page, work):
         if product:
             assert art['material'] == w['material'] and art['category'] == DATA['productCategory']
             assert meta['og:type'] == ['product']
-            assert meta['product:price:currency'] == ['BYN']
-            assert float(meta['product:price:amount'][0]) == float(w['price'])
+            assert meta['product:price:currency'] == [currency]
+            assert float(meta['product:price:amount'][0]) == amount(w['price'], russian)
             assert meta['product:availability'] == ['in stock']
         elif work:
             assert meta['og:type'] == ['website'] and not any(k and k.startswith('product:') for k in meta)
@@ -143,7 +170,7 @@ def check_search(page, work):
         if w['status'] == 'in' and w['price']:
             offer = art['offers']
             assert offer['url'] == url and offer['availability'] == 'https://schema.org/InStock', url
-            assert offer['priceCurrency'] == 'BYN' and float(offer['price']) == float(w['price']), url
+            assert offer['priceCurrency'] == currency and float(offer['price']) == amount(w['price'], russian), url
         else:
             assert 'offers' not in art, url
 
@@ -160,7 +187,7 @@ def fetch(query):
 def check_information():
     # These pages must remain readable and free of tracking without JS.
     for name, sections in [('terms', ('order', 'delivery', 'returns', 'damage')),
-                           ('privacy', ('orders', 'russia', 'analytics', 'rights'))]:
+                           ('privacy', ('orders', 'analytics', 'rights'))]:
         assert f'href="/?info={name}"' in PAGE.split('id="site-data">')[0], name
         html = fetch('info=' + name)
         assert html.count('<h1>') == 1 and 'id="site-data"' not in html, name
@@ -299,7 +326,7 @@ def check_story(item):
             w = by_slug[slug]
             assert f'href="/?art={slug}"' in page and f'src="{w.get("wallImg") or w["img"]}"' in page
             scale = (room['r'] - room['l']) / room['cm']
-            assert f'width:{100*w["w"]*scale/768:.4f}%;height:{100*w["h"]*scale/512:.4f}%' in page
+            assert f'width:{100*w["w"]*scale/768:.4f}%;height:{100*w["h"]*scale/room.get("height",512):.4f}%' in page
 
 
 def check(query, work):

@@ -55,14 +55,14 @@
     ]
   },
   "podarok-na-novosele": {
-    "background": "media/rooms-4d7b16b12d086b00e001.webp",
-    "tile": 2,
+    "background": "media/rooms-9ed3cf33f874d1e8ff25.webp",
+    "tile": 3,
     "ref": "Консоль",
-    "cm": 130,
-    "l": 191,
-    "r": 604,
-    "cx": 398,
-    "bottom": 278,
+    "cm": 175,
+    "l": 78,
+    "r": 624,
+    "cx": 368,
+    "bottom": 269,
     "caption": "Аисты и летнее поле в прихожей нового дома",
     "options": [
       [
@@ -79,16 +79,18 @@
     "labels": [
       "Аисты",
       "Васильки"
-    ]
+    ],
+    "start": 523,
+    "height": 501
   },
   "dekor-komoda-v-prihozhey": {
     "background": "media/rooms-4d7b16b12d086b00e001.webp",
     "tile": 3,
     "ref": "Комод",
     "cm": 165,
-    "l": 90,
-    "r": 682,
-    "cx": 378,
+    "l": 91,
+    "r": 685,
+    "cx": 387,
     "bottom": 288,
     "caption": "Лебедь над комодом между лампой и вазой",
     "options": [
@@ -105,11 +107,11 @@
     "background": "media/rooms-ede1c3a2a71608986499.webp",
     "tile": 0,
     "ref": "Скамья",
-    "cm": 90,
+    "cm": 115,
     "l": 258,
     "r": 518,
     "cx": 388,
-    "bottom": 270,
+    "bottom": 273,
     "caption": "Арочная картина с лошадьми в конце коридора",
     "options": [
       [
@@ -123,15 +125,15 @@
     "diagram": "hall"
   },
   "stena-u-obedennogo-stola": {
-    "background": "media/rooms-ede1c3a2a71608986499.webp",
-    "tile": 1,
+    "background": "media/rooms-782323b30c97fefce93a.webp",
+    "tile": 0,
     "ref": "Стол",
     "cm": 150,
-    "l": 116,
-    "r": 640,
-    "cx": 378,
-    "bottom": 288,
-    "caption": "Летний луг у обеденного стола с лимонами",
+    "l": 190,
+    "r": 590,
+    "cx": 390,
+    "bottom": 313,
+    "caption": "Летний луг над столом с красным подвесом и оливковыми креслами",
     "options": [
       [
         "dyhanie-leta"
@@ -144,15 +146,15 @@
     "diagram": "table"
   },
   "stena-vmesto-televizora": {
-    "background": "media/rooms-ede1c3a2a71608986499.webp",
-    "tile": 2,
+    "background": "media/rooms-782323b30c97fefce93a.webp",
+    "tile": 1,
     "ref": "Тумба",
     "cm": 200,
     "l": 65,
-    "r": 707,
-    "cx": 351,
-    "bottom": 252,
-    "caption": "Две панорамы над тумбой с пластинками",
+    "r": 702,
+    "cx": 361,
+    "bottom": 277,
+    "caption": "Две панорамы на бирюзовой стене над проигрывателем",
     "options": [
       [
         "vesna-prishla"
@@ -171,15 +173,15 @@
     ]
   },
   "kartiny-vdol-lestnitsy": {
-    "background": "media/rooms-ede1c3a2a71608986499.webp",
-    "tile": 3,
+    "background": "media/rooms-782323b30c97fefce93a.webp",
+    "tile": 2,
     "ref": "Глубина ступени",
     "cm": 30,
-    "l": 182,
-    "r": 256,
-    "cx": 453,
-    "bottom": 290,
-    "caption": "Две картины с птицами над лестницей",
+    "l": 178,
+    "r": 260,
+    "cx": 487,
+    "bottom": 343,
+    "caption": "Две картины с птицами на сиреневой стене у лестницы",
     "options": [
       [
         "vyshe-oblakov-110x90"
@@ -203,9 +205,9 @@
     "tile": 0,
     "ref": "Комод",
     "cm": 135,
-    "l": 209,
-    "r": 551,
-    "cx": 380,
+    "l": 205,
+    "r": 559,
+    "cx": 383,
     "bottom": 251,
     "caption": "Спящий оленёнок над комодом в детской",
     "options": [
@@ -223,9 +225,9 @@
     "tile": 1,
     "ref": "Тумба",
     "cm": 160,
-    "l": 70,
-    "r": 595,
-    "cx": 394,
+    "l": 65,
+    "r": 601,
+    "cx": 334,
     "bottom": 271,
     "caption": "Берёзы на стене домашнего кабинета",
     "options": [
@@ -243,11 +245,11 @@
     "background": "media/rooms-d4124b2d57920b85ece3.webp",
     "tile": 2,
     "ref": "Скамья",
-    "cm": 155,
-    "l": 131,
-    "r": 608,
+    "cm": 165,
+    "l": 134,
+    "r": 605,
     "cx": 370,
-    "bottom": 230,
+    "bottom": 231,
     "caption": "Круглый морской пейзаж под галерейной рейкой",
     "options": [
       [
@@ -260,15 +262,15 @@
     ]
   },
   "bolshaya-kartina-v-malenkoy-komnate": {
-    "background": "media/rooms-d4124b2d57920b85ece3.webp",
+    "background": "media/rooms-782323b30c97fefce93a.webp",
     "tile": 3,
     "ref": "Тумба",
-    "cm": 140,
-    "l": 412,
-    "r": 726,
-    "cx": 523,
-    "bottom": 276,
-    "caption": "Волна и ветка яблони в небольшой комнате",
+    "cm": 175,
+    "l": 298,
+    "r": 719,
+    "cx": 510,
+    "bottom": 267,
+    "caption": "Волна и цветущая ветка в комнате с голубым креслом",
     "options": [
       [
         "zvuki-morya"
@@ -285,7 +287,9 @@
     "labels": [
       "Волна",
       "Весна"
-    ]
+    ],
+    "start": 532,
+    "height": 492
   },
   "kartina-na-oboyah-s-risunkom": {
     "background": "media/rooms-33ed6bb84827abb2af7c.webp",
@@ -320,9 +324,9 @@
     "ref": "Комод",
     "cm": 185,
     "l": 134,
-    "r": 696,
-    "cx": 419,
-    "bottom": 286,
+    "r": 695,
+    "cx": 416,
+    "bottom": 275,
     "caption": "Морской пейзаж над комодом у окна",
     "options": [
       [
@@ -343,7 +347,7 @@
     "l": 20,
     "r": 709,
     "cx": 365,
-    "bottom": 220,
+    "bottom": 226,
     "caption": "Два морских пейзажа над терракотовым диваном",
     "options": [
       [
@@ -361,11 +365,11 @@
     "background": "media/rooms-33ed6bb84827abb2af7c.webp",
     "tile": 3,
     "ref": "Кресло",
-    "cm": 84,
-    "l": 381,
-    "r": 651,
+    "cm": 100,
+    "l": 390,
+    "r": 635,
     "cx": 218,
-    "bottom": 285,
+    "bottom": 241,
     "caption": "Круглая картина с ласточками у кресла с книгой",
     "options": [
       [
@@ -398,9 +402,9 @@
     "background": "media/rooms-df025e29883bc042c9f3.webp",
     "tile": 0,
     "ref": "Консоль",
-    "cm": 145,
-    "l": 147,
-    "r": 658,
+    "cm": 155,
+    "l": 123,
+    "r": 669,
     "cx": 428,
     "bottom": 326,
     "caption": "Лебедь на тёмной стене при свете лампы",
@@ -416,15 +420,15 @@
     "diagram": "light"
   },
   "primerit-kartinu-po-foto": {
-    "background": "media/rooms-df025e29883bc042c9f3.webp",
-    "tile": 1,
+    "background": "media/rooms-9ed3cf33f874d1e8ff25.webp",
+    "tile": 0,
     "ref": "Диван",
     "cm": 240,
-    "l": 83,
-    "r": 710,
-    "cx": 397,
-    "bottom": 277,
-    "caption": "Круг, арка и прямоугольник над одним диваном",
+    "l": 65,
+    "r": 737,
+    "cx": 401,
+    "bottom": 295,
+    "caption": "Круг, арка и прямоугольник над одним светло-серым диваном",
     "options": [
       [
         "serebryanyy-polden"
@@ -448,14 +452,14 @@
     ]
   },
   "kartina-v-podarok-na-svadbu": {
-    "background": "media/rooms-df025e29883bc042c9f3.webp",
-    "tile": 2,
+    "background": "media/rooms-9ed3cf33f874d1e8ff25.webp",
+    "tile": 1,
     "ref": "Стол",
-    "cm": 160,
-    "l": 100,
-    "r": 701,
-    "cx": 394,
-    "bottom": 310,
+    "cm": 120,
+    "l": 173,
+    "r": 587,
+    "cx": 380,
+    "bottom": 278,
     "caption": "Объятия и лебеди над столом для двоих",
     "options": [
       [
@@ -478,15 +482,15 @@
     }
   },
   "dom-detstva-po-fotografii": {
-    "background": "media/rooms-df025e29883bc042c9f3.webp",
-    "tile": 3,
+    "background": "media/rooms-9ed3cf33f874d1e8ff25.webp",
+    "tile": 2,
     "ref": "Стол",
-    "cm": 135,
-    "l": 62,
-    "r": 486,
-    "cx": 326,
-    "bottom": 285,
-    "caption": "Васильки над столом в загородном доме",
+    "cm": 155,
+    "l": 95,
+    "r": 690,
+    "cx": 404,
+    "bottom": 253,
+    "caption": "Васильки в вазе и на холсте над письменным столом",
     "options": [
       [
         "rodnye-kraya"
@@ -495,6 +499,8 @@
     "related": [
       "podarok-na-novosele",
       "kartina-v-podarok-na-svadbu"
-    ]
+    ],
+    "start": 523,
+    "height": 501
   }
 }

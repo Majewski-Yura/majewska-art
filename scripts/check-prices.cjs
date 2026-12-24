@@ -35,15 +35,15 @@ const base=process.argv[2]||'http://localhost:8000/';
     }
     await open();
     const ru=await loc('html').getAttribute('data-rub-first')!==null;
-    const dual=(byn,rub)=>ru?'≈ '+rub+' ₽ · '+byn+' BYN':byn+' BYN ≈ '+rub+' ₽';
-    await check(dual(900,'24 500'));
+    const localPrice=(byn,rub)=>ru?'≈ '+rub+' ₽':byn+' BYN';
+    await check(localPrice(900,'24 500'));
     assert.equal(requests.length,0);
     await open('2026-12-28T21:00:00Z'); // Midnight in Minsk, Tuesday.
-    await check(dual(900,'24 500'));
+    await check(localPrice(900,'24 500'));
     await loc('#av-room').tap();
     await loc('#sc-spec').waitFor();
     release();
-    await p.waitForFunction(value=>document.querySelector('#sc-spec').textContent.includes(value),dual(900,'22 500'));
+    await p.waitForFunction(value=>document.querySelector('#sc-spec').textContent.includes(value),localPrice(900,'22 500'));
     assert.equal(await p.locator('#rate-note, [data-byn][title]').count(),0);
     assert.doesNotMatch(await loc('#details').textContent(),/цены в российских рублях|по курсу Нацбанка/i);
     // A direct artwork link builds the covered catalogue after the viewer.
@@ -52,26 +52,28 @@ const base=process.argv[2]||'http://localhost:8000/';
       const prices=Array.from(document.querySelectorAll('[data-art-index]'),card=>{
         const cost=card.querySelector('.price');
         const msg=new URL(card.querySelector('a[data-order-index]').href).searchParams.get('text');
-        return [cost.dataset.byn,cost.textContent,msg];
+        return [cost.dataset.byn||cost.textContent.split(' ')[0],cost.textContent,msg];
       });
       return prices;
     });
     assert.equal(rows.length,25);
     for(const [byn,value,message] of rows){
       const rub=Math.round(Number(byn)*25/500)*500;
-      assert.equal(value,dual(byn,rub.toLocaleString('ru-RU')));
+      assert.equal(value,localPrice(byn,rub.toLocaleString('ru-RU')));
       assert(message.includes(value));
     }
     await open('2027-01-04T20:59:59Z');
-    await check(dual(900,'22 500'));
-    assert.deepEqual(requests,['2026-12-29']);
+    await check(localPrice(900,'22 500'));
+    assert.deepEqual(requests,ru?['2026-12-29']:[]);
     await open('2027-01-04T21:00:00Z');
-    await check(dual(900,'22 500'));
-    assert.deepEqual(requests,['2026-12-29','2027-01-05']);
-    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('majewska-rub-week')).date),'2026-12-29');
+    await check(localPrice(900,'22 500'));
+    assert.deepEqual(requests,ru?['2026-12-29','2027-01-05']:[]);
+    if(ru)assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('majewska-rub-week')).date),'2026-12-29');
     await loc('#works-list .work').waitFor({state:'attached'});
     for(const selector of ['#details-cols','#faq','#legal','#about-body']){
-      assert.match((await loc(selector).textContent()).replace(/\s+/g,' '),/по Беларуси и России/);
+      const copy=(await loc(selector).textContent()).replace(/\s+/g,' ');
+      assert.match(copy,ru?/по России/i:/по Беларуси/i);
+      assert.doesNotMatch(copy,ru?/Беларус|Могил|ЕРИП|BYN|Европочт/:/росси|₽/i);
     }
     assert.deepEqual(errors,[]);
     console.log('Weekly Minsk rate, delayed update, 25 prices and links, cache, offline fallback and delivery passed.');
