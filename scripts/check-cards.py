@@ -310,7 +310,7 @@ def check_journal():
     assert list(index['posts']) == list(posts)
     assert set(index['rooms']) == {post['room']['background'] for post in posts.values()}
     assert all(Path(bg).is_file() and bg in PAGE for bg in index['rooms'])
-    renders = {f for post in posts.values() for room in (post['room'], post['room'].get('compare', {}))
+    renders = {f for post in posts.values() for room in (post['room'], *post['room'].get('variants', {}).values())
                for f in room.get('renders', [])}
     assert sorted(renders) == index['renders']
     for file in renders:
@@ -325,10 +325,18 @@ def check_journal():
     assert listing.count('<a class="entry') == len(keys)
     assert all(listing.count(f'href="/?article={key}"') == 1 for key in keys)
     for slug, post in posts.items():
-        room = post['room']['compare'] if post.get('cover', {}).get('compare') else post['room']
+        room = post['room']
+        if 'cover' in post:
+            room = room['variants'][post['cover']['slug']]
+        card = listing.split(f'href="/?article={slug}"', 1)[1].split('</a>', 1)[0]
         if 'renders' in room:
-            card = listing.split(f'href="/?article={slug}"', 1)[1].split('</a>', 1)[0]
             assert f'src="{room["renders"][0]}"' in card, slug
+        else:
+            assert room['background'] in card
+            for work_slug in room['options'][0]:
+                work = next(w for w in WORKS if w['slug'] == work_slug)
+                src = work.get('wallImg') or work['img']
+                assert f'src="{PREVIEWS.get(src, src)}"' in card, slug
     for slug, post in ARTICLES.items():
         if 'cover' in post:
             w = next(w for w in WORKS if w['slug'] == post['cover']['slug'])
@@ -362,16 +370,20 @@ def check_story(item):
     assert meta['og:image'] == [schema['image']] == [HOME + cover['shareImage']], key
     assert not re.search(r'\[[a-z0-9-]+\]', page.split('<section class="copy">')[1].split('</section>')[0])
     examples = re.findall(r'<figure class="example"[^>]*>(.*?)</figure>', page, re.S)
-    assert len(examples) == 1 + int('compare' in room)
-    check_example(room, examples[0], by_slug)
-    if 'compare' in room:
-        comparison = room['compare']
-        check_example(comparison, examples[1], by_slug)
-        def center(scene):
-            work = by_slug[scene['options'][0][0]]
-            return scene['bottom'] - work['h'] * (scene['r'] - scene['l']) / scene['cm'] / 2
-        assert abs(center(comparison) - center(room)) < .01
-        assert comparison['offsets'] == room['offsets']
+    scenes = [room if part == '@room' else room['variants'][part[9:]]
+              for part in post['body'] if part == '@room' or part.startswith('@compare ')]
+    assert len(examples) == len(scenes) and '@compare' not in page
+    for scene, example in zip(scenes, examples):
+        check_example(scene, example, by_slug)
+
+    def center(scene):
+        work = by_slug[scene['options'][0][0]]
+        return scene['bottom'] - work['h'] * (scene['r'] - scene['l']) / scene['cm'] / 2
+
+    for target, variant in room.get('variants', {}).items():
+        assert variant['options'] == [[target] for _ in room['options']]
+        assert abs(center(variant) - center(room)) < .01
+        assert variant.get('offsets') == room.get('offsets')
 
 
 def check_example(room, example, by_slug):

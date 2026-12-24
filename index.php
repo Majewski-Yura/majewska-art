@@ -572,7 +572,7 @@ function journalCard($key, $post, $works, $quick, $feature = false) {
     ?>
     <a class="entry<?= $feature ? ' feature' : '' ?>" href="/?article=<?= esc($key) ?>" data-topic="<?= esc(journalSubject($post)) ?>">
     <?php if (isset($post['room'])) {
-        $room = !empty($post['cover']['compare']) ? $post['room']['compare'] : $post['room'];
+        $room = $post['room']['variants'][$post['cover']['slug'] ?? ''] ?? $post['room'];
         journalWall($room, $works, 0, $quick);
     } else {
         $photo = $post['photos'][$post['cover']['photo'] ?? ''] ?? reset($post['photos']);
@@ -625,7 +625,10 @@ function journalStory($post, $heading, $works, $author) {
       <section class="copy">
       <?php foreach ($post['body'] as $part) {
           if ($part === '@room') journalExample($post['room'], $works);
-          elseif ($part === '@compare') journalExample($post['room']['compare'], $works, 'compare');
+          elseif (strpos($part, '@compare ') === 0) {
+              $variant = substr($part, 9);
+              journalExample($post['room']['variants'][$variant], $works, 'ex-'.esc($variant).'-');
+          }
           elseif ($part === '@plan') journalPlan($post['room']['diagram']);
           elseif (strpos($part, '## ') === 0) echo '<h2>'.esc(substr($part,3)).'</h2>';
           else echo '<p>'.articleText($part,$works).'</p>';

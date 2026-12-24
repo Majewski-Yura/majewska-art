@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const {chromium, webkit} = require('playwright');
 const rooms = require('../journal/scenes.json');
+const articlesText = require('node:fs').readFileSync(require.resolve('../journal/articles.md'), 'utf8');
 const base = process.argv[2] || 'http://127.0.0.1:8395/';
 
 async function checkPage(page, url) {
@@ -62,8 +63,9 @@ async function checkPage(page, url) {
         continue;
       }
       diagrams += await page.locator('.story .plan svg').count();
-      const groups = [room.options];
-      if (room.compare) groups.push(room.options.map(() => [room.compare.slug]));
+      const body = articlesText.split('# '+slug+'|')[1].split('\n# ')[0];
+      const groups = Array.from(body.matchAll(/^@(?:room|compare ([a-z0-9-]+))$/gm),
+        ([, work]) => work ? room.options.map(() => [work]) : room.options);
       assert.equal(await page.locator('.example').count(), groups.length);
       for (const [group, options] of groups.entries()) {
         const example = page.locator('.example').nth(group);
