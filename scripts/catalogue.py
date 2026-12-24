@@ -33,6 +33,7 @@ def pages(html):
         if not re.fullmatch('[a-z0-9-]+', key):
             raise ValueError(f'Invalid article slug: {key}')
         slugs = {opt[0] for opt in article['options']}
+        slugs.update(photo['slug'] for photo in article.get('photos', {}).values())
         slugs.update(slug for _, text in article['body'] for slug in re.findall(r'\[([a-z0-9-]+)\]', text))
         fields = ('title', 'w', 'h', 'shape', 'img', 'wallImg', 'story', 'status', 'shareImage')
         result[HOME + '?article=' + key] = {

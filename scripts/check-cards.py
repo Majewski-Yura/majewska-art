@@ -225,7 +225,21 @@ def check_article(key, article):
     assert article['intro'] in unescape(page)
     assert f'href="/?gallery={article["gallery"]}"' in page and article['gallery'] in GALLERIES
     by_slug = {w['slug']: w for w in WORKS}
-    assert page.count('type="radio"') == 3 and len(article['options']) == 3
+    assert page.count('name="view"') == 3 and len(article['options']) == 3
+    diagrams = [kind for tag, kind in article['body'] if tag == 'diagram']
+    assert page.count('<svg viewBox=') == len(diagrams)
+    assert page.count('name="plan"') == (3 if 'sofa' in diagrams else 0)
+    assert page.count('class="room-wall"') == len(article.get('photos', {}))
+    for photo in article.get('photos', {}).values():
+        work = by_slug[photo['slug']]
+        assert photo['bg'] in page and photo['alt'] in page
+        assert Path(photo['bg']).is_file()
+        factor = (photo['r'] - photo['l']) / photo['ref']
+        assert 0 < factor and (work['h'] + photo['gap']) * factor < photo['top'] < photo['height']
+        assert work['w'] * factor < photo['width']
+        assert f'width:{100*work["w"]*factor/photo["width"]:.4f}%' in page
+        assert f'height:{100*work["h"]*factor/photo["height"]:.4f}%' in page
+        assert f'src="{work.get("wallImg") or work["img"]}"' in page
     assert f'id="opt{article["default"]}" checked' in page
     assert not re.search(r'\[[a-z0-9-]+\]', page.split('<section class="copy">')[1].split('</section>')[0])
     for slug, room, label in article['options']:

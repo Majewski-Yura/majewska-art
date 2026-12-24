@@ -251,6 +251,111 @@ function articleText($text, $works) {
     }, $text);
 }
 
+// A generated room is an empty wall. Project the unmodified catalogue image
+// using the horizontal span (l, r) of the furniture at the wall, in pixels.
+function articleRoom($photo, $work) {
+    $scale = ($photo['r'] - $photo['l']) / $photo['ref'];
+    $width = $work['w'] * $scale;
+    $height = $work['h'] * $scale;
+    $left = ($photo['l'] + $photo['r'] - $width) / 2;
+    $top = $photo['top'] - $photo['gap'] * $scale - $height;
+    $style = sprintf('left:%.4f%%;top:%.4f%%;width:%.4f%%;height:%.4f%%',
+        100*$left/$photo['width'], 100*$top/$photo['height'],
+        100*$width/$photo['width'], 100*$height/$photo['height']);
+    $size = $work['shape'] === 'round' ? 'Ø ' . $work['w'] : $work['w'] . ' × ' . $work['h'];
+    ?>
+    <figure class="room-photo">
+      <a class="room-wall" href="/?art=<?= esc($work['slug']) ?>" aria-label="Открыть картину «<?= esc($work['title']) ?>»">
+        <img loading="lazy" decoding="async" width="<?= $photo['width'] ?>" height="<?= $photo['height'] ?>" src="<?= esc($photo['bg']) ?>" alt="">
+        <img loading="lazy" decoding="async" class="canvas <?= esc($work['shape']) ?>" style="<?= $style ?>" src="<?= esc($work['wallImg'] ?? $work['img']) ?>" alt="<?= esc($photo['alt']) ?>">
+      </a>
+      <figcaption><a href="/?art=<?= esc($work['slug']) ?>">«<?= esc($work['title']) ?>»</a> · <?= esc($size) ?> см
+      <span>Визуализация · <?= esc($photo['furniture']) ?> шириной <?= (int)$photo['ref'] ?> см</span></figcaption>
+    </figure>
+    <?php
+}
+
+// One SVG unit is one centimetre. All three examples share the same reference.
+function sofaDrawing($choices, $works, $sofa) {
+    ?>
+    <figure class="plan">
+      <fieldset>
+        <legend>Сравните размеры на схеме</legend>
+        <?php foreach ($choices as $i => [$slug, , $label]): ?>
+          <input type="radio" name="plan" value="<?= esc($slug) ?>" id="plan<?= $i ?>" <?= $i === 2 ? 'checked' : '' ?>>
+        <?php endforeach; ?>
+        <svg viewBox="0 0 320 238" role="img" aria-label="Диван шириной 220 см. От спинки до нижнего края картины 25 см. Выберите размер холста под схемой.">
+          <g class="sketch">
+            <path d="M25 202H295" opacity=".32"/>
+            <path d="M65 152V139Q65 132 72 132H248Q255 132 255 139V152 M160 132V166"/>
+            <rect x="50" y="150" width="19" height="43" rx="5"/>
+            <rect x="251" y="150" width="19" height="43" rx="5"/>
+            <rect x="69" y="166" width="91" height="15" rx="4"/>
+            <rect x="160" y="166" width="91" height="15" rx="4"/>
+            <path d="M66 193H254 M58 193v9h4l2-9 M262 193v9h-4l-2-9"/>
+            <path d="M76 162Q84 150 81 139Q97 142 111 139Q106 155 108 166H77Z M215 165Q216 152 211 144Q226 146 240 142L246 165Z" fill="var(--paper)"/>
+          </g>
+          <g class="measure">
+            <path d="M50 205v14M270 205v14M50 214H270 M47 217l6-6M267 217l6-6"/>
+            <path d="M227 107h25M232 132h20M246 107v25M243 110l6-6M243 135l6-6"/>
+          </g>
+          <text x="160" y="230">220 см</text><text x="273" y="123">25 см</text>
+          <?php foreach ($choices as $i => [$slug]):
+              $w = $works[$slug];
+              $x = 160 - $w['w']/2;
+              $y = 132 - $sofa['gap'] - $w['h'];
+              $width = $w['w'];
+              $height = $w['h']; ?>
+            <g class="format v<?= $i ?>" transform="translate(<?= $x ?> <?= $y ?>)">
+              <g class="measure">
+                <path d="M0 -4v-10M<?= $width ?> -4v-10M0 -9h<?= $width ?>m-3 3l6-6M-3 -6l6-6"/>
+                <path d="M-4 0h-10M-4 <?= $height ?>h-10M-9 0v<?= $height ?>m-3 3l6-6M-12 3l6-6"/>
+                <?php if ($w['shape'] === 'arch'): ?>
+                  <path class="frame" d="M0 80V25a25 25 0 0 1 50 0V80Z"/>
+                <?php else: ?>
+                  <rect class="frame" width="<?= $width ?>" height="<?= $height ?>"/>
+                <?php endif; ?>
+                <path stroke-dasharray="2 3" d="M<?= $width ?> <?= $height ?>H<?= 228-$x ?>"/>
+              </g>
+              <text x="<?= $width/2 ?>" y="-15"><?= $width ?> см</text>
+              <text x="-35" y="<?= $height/2+4 ?>"><?= $height ?> см</text>
+            </g>
+          <?php endforeach; ?>
+        </svg>
+        <div class="choice">
+          <?php foreach ($choices as $i => [$slug, , $label]): ?>
+            <label for="plan<?= $i ?>"><?= esc($label) ?></label>
+          <?php endforeach; ?>
+        </div>
+      </fieldset>
+      <figcaption>Все размеры в сантиметрах. Расстояние над спинкой в этом примере одинаковое для всех трёх картин.</figcaption>
+    </figure>
+    <?php
+}
+
+function windowDrawing() {
+    ?>
+    <figure class="plan window">
+      <svg viewBox="0 0 256 197" role="img" aria-label="Между окнами 90 см. Арочный холст 50 на 80 см расположен по центру. С каждой стороны остаётся 20 см.">
+        <g class="sketch">
+          <path d="M5 49H48V180H5 M4 55H42V174H4 M5 99H42 M5 103H42M24 55V99 M208 49H251 M208 49V180H251 M252 55H214V174H252 M214 99H251 M214 103H251M232 55V99"/>
+          <path d="M5 180H52V184H5M251 180H204V184H251"/>
+        </g>
+        <g class="measure">
+          <path class="frame" d="M88 180V92a40 40 0 0 1 80 0V180Z"/>
+          <path d="M48 45V10 M208 45V10 M48 16H105M151 16H208 M48 40H208 M88 36V84 M168 36V84"/>
+          <path d="M46 18l4-4M206 18l4-4 M46 42l4-4M206 42l4-4 M86 42l4-4M166 42l4-4"/>
+          <path d="M128 52V100M128 130V180M126 54l4-4M126 182l4-4"/>
+        </g>
+        <text x="128" y="19">90 см</text>
+        <text x="68" y="35">20</text><text x="128" y="35">50 см</text><text x="188" y="35">20</text>
+        <text x="128" y="119">80 см</text>
+      </svg>
+      <figcaption>«Хранители дома» · Размеры на схеме даны в сантиметрах.</figcaption>
+    </figure>
+    <?php
+}
+
 function articlePage($html, $key) {
     if (!preg_match('~<script type="application/json" id="site-data">(.*?)</script>~s', $html, $match)) return false;
     $catalogue = json_decode($match[1], true);
@@ -333,7 +438,37 @@ input[type=radio] { position:absolute; opacity:0; width:1px; height:1px }
 .note { display:none; font-size:14px; line-height:1.45; padding-top:11px; align-items:center; gap:8px; flex-wrap:wrap }
 .note small { color:var(--quiet); font-size:12px }
 .note a { font-weight:500 }
+.room-photo,.plan { margin:32px 0 36px }
+.room-wall { display:block; position:relative; overflow:hidden; border-radius:9px }
+.room-wall img:first-child { width:100%; height:auto; display:block; background:var(--line) }
+.canvas { position:absolute; display:block; box-shadow:2px 4px 7px #1c100e57,0 1px 1px #26170563 }
+.canvas.round { border-radius:50%; box-shadow:-3px 5px 8px #3019065c,0 1px 2px #1e160b4a }
+.canvas.arch { box-shadow:none; filter:drop-shadow(2px 4px 4px #291a0966) }
+figcaption { color:var(--quiet); font-size:13px; line-height:1.62; margin-top:11px }
+.room-photo figcaption { display:flex; flex-wrap:wrap; gap:2px 6px; align-items:baseline }
+.room-photo figcaption span { margin-left:auto }
+.room-photo figcaption a { color:var(--ink) }
+.plan { --paper:#fffefa; border:1px solid var(--line); border-radius:10px; padding:20px clamp(8px,3vw,28px); background:var(--paper); text-align:center }
+:root[data-theme=dark] .plan { --paper:#24221f }
+.plan legend { font:400 clamp(24px,4.2vw,32px)/1.14 var(--display); color:var(--ink); width:100%; text-align:center }
+.plan svg { display:block; width:100%; max-width:480px; margin:6px auto 16px }
+.window svg { max-width:420px; margin:0 auto }
+.plan text { font:500 12px Manrope,Arial,sans-serif; fill:var(--ink); text-anchor:middle }
+.window text { font-size:10px }
+.sketch,.measure { stroke:var(--ink); stroke-width:.9; stroke-linejoin:round; stroke-linecap:round; fill:none }
+.measure { stroke:var(--accent) }
+.frame { fill:var(--selected); fill-opacity:.68; stroke:var(--gold); stroke-width:1.2 }
+.plan figcaption { margin:15px auto 0; max-width:50ch }
+.format { display:none }
+@media(max-width:620px) {
+  .room-photo figcaption span { width:100%; margin:0 }
+  .plan figcaption { font-size:12px }
+}
+
 <?php foreach ($choices as $i => $_): ?>
+#plan<?= $i ?>:checked ~ svg .v<?= $i ?> { display:inline }
+#plan<?= $i ?>:checked ~ .choice [for="plan<?= $i ?>"] { background:var(--selected); border-color:var(--accent) }
+#plan<?= $i ?>:focus-visible ~ .choice [for="plan<?= $i ?>"] { outline:2px solid var(--gold); outline-offset:2px }
 #opt<?= $i ?>:checked ~ .scene .v<?= $i ?> { opacity:1; visibility:visible }
 #opt<?= $i ?>:checked ~ .note.v<?= $i ?> { display:flex }
 #opt<?= $i ?>:checked ~ .choice [for="opt<?= $i ?>"] { background:var(--selected); border-color:var(--accent) }
@@ -441,6 +576,16 @@ footer { border-top:1px solid var(--line); padding:27px 0 43px }
 </div>
 <div class="line"><section class="copy">
 <?php foreach ($post['body'] as [$tag, $text]):
+    if ($tag === 'photo' && isset($post['photos'][$text])) {
+        $photo = $post['photos'][$text];
+        articleRoom($photo, $works[$photo['slug']]);
+        continue;
+    }
+    if ($tag === 'diagram') {
+        if ($text === 'sofa') sofaDrawing($choices, $works, $sofa);
+        if ($text === 'arch') windowDrawing();
+        continue;
+    }
     if (!in_array($tag, ['p', 'h2', 'blockquote'], true)) continue; ?>
   <<?= $tag ?>><?= articleText($text, $works) ?></<?= $tag ?>>
 <?php endforeach; ?>
