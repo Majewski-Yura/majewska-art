@@ -15,6 +15,14 @@ async function checkPage(page, url) {
     await document.fonts.ready;
     for (const photo of document.images) photo.loading = 'eager';
     await Promise.all(Array.from(document.images, photo => photo.decode()));
+    for (const canvas of document.querySelectorAll('.canvas')) {
+      const light = canvas.querySelectorAll('.surface .diffuse');
+      if (!canvas.querySelector('.pigment') || light.length !== 1 ||
+          !light[0].querySelector('.light img')) throw Error('Incomplete canvas on '+location.href);
+      const {opacity, mixBlendMode} = getComputedStyle(light[0]);
+      if (!(+opacity > 0 && +opacity < 1) || mixBlendMode !== 'multiply')
+        throw Error('Missing directional or ambient light on '+location.href);
+    }
   });
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({width, height:840});
@@ -94,7 +102,8 @@ async function checkPage(page, url) {
               Math.abs(img.naturalWidth / img.naturalHeight - img.clientWidth / img.clientHeight) < .02), slug);
           } else {
             assert.equal(await plate.locator('.canvas .diffuse .light img').count(), set.length, slug);
-            assert.equal(await plate.locator('.diffuse').first().evaluate(el => getComputedStyle(el).mixBlendMode), 'multiply');
+            const opacity = await plate.locator('.diffuse').evaluateAll(ns => ns.map(n => +getComputedStyle(n).opacity));
+            assert.ok(opacity.every(n => Math.abs(n - (1 - (room.light.fill ?? .55))) < .001), slug);
             const scale = (await plate.boundingBox()).width / 768 * (room.r - room.l) / room.cm;
             for (const [index, id] of set.entries()) {
               const {w, h} = works.get(id);

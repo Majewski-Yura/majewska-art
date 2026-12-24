@@ -8,6 +8,31 @@ const {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
 const sharp = require('sharp');
 
+// Check the browser projection against a pinhole camera. Reconstruct both
+// ends of the furniture in cm, then project each corner of the canvas.
+function checkProjection(room, set, works, offset, corners) {
+  const {l, r, cm, plane: p} = room;
+  const horizon = p.leftY + (p.vx-l)*(p.rightY-p.leftY)/(r-l);
+  const yaw = Math.atan(p.focal/(p.vx-384));
+  const z0 = cm*Math.sin(yaw)*(p.vx-r)/(r-l);
+  const x0 = (l-384)*z0/p.focal;
+  const y0 = (p.leftY-horizon)*z0/p.focal;
+  const span = set.reduce((n,id) => n+works[id].w, (set.length-1)*10);
+  let start = (cm-span)/2 + p.offset;
+  for (const [i, id] of set.entries()) {
+    const {w,h} = works[id];
+    const ends = [[0,h],[w,h],[w,0],[0,0]];
+    for (const [j,[u,v]] of ends.entries()) {
+      const z = z0 + (start+u)*Math.sin(yaw);
+      const x = 384 + p.focal*(x0 + (start+u)*Math.cos(yaw))/z;
+      const y = horizon + p.focal*(y0 - p.gap - offset - v)/z;
+      const [a,b] = corners[i][j];
+      assert.ok(z > 0 && Math.hypot(a-x,b-y) < 0.5, id+' projected corner '+j);
+    }
+    start += w+10;
+  }
+}
+
 async function render() {
   const input = fs.readFileSync(0);
   const plates = execFileSync('php', ['-n', '-r', `
@@ -19,7 +44,7 @@ async function render() {
         foreach ($room['options'] as $i => $slugs) journalWall($room, $data['works'], $i);
     }
   `], {input, encoding:'utf8'});
-  const {rooms, css} = JSON.parse(input);
+  const {rooms, css, works} = JSON.parse(input);
   const browser = await chromium.launch({executablePath:process.env.CHROME_PATH || undefined});
   try {
     const page = await browser.newPage({viewport:{width:768,height:512},deviceScaleFactor:1.5});
@@ -39,7 +64,7 @@ async function render() {
     let n = 0;
     for (const [slug, room] of Object.entries(rooms)) {
       output[slug] = [];
-      for (const set of room.options) {
+      for (const [index,set] of room.options.entries()) {
         const plate = page.locator('.plate').nth(n++);
         const geometry = await plate.evaluate((el, angled) => {
           const b = el.getBoundingClientRect();
@@ -53,6 +78,25 @@ async function render() {
           });
         }, !!room.plane);
         assert.deepEqual(geometry, set.map(() => true), slug);
+        if (room.plane) {
+          const corners = await plate.evaluate(el => {
+            const b = el.getBoundingClientRect();
+            return [...el.querySelectorAll('.canvas')].map(canvas => {
+              const marker = document.createElement('span');
+              marker.style.cssText = 'position:absolute;width:0;height:0';
+              canvas.append(marker);
+              const points = [[0,0],[100,0],[100,100],[0,100]].map(([x,y]) => {
+                marker.style.left = x+'%';
+                marker.style.top = y+'%';
+                const r = marker.getBoundingClientRect();
+                return [r.x-b.x, r.y-b.y];
+              });
+              marker.remove();
+              return points;
+            });
+          });
+          checkProjection(room, set, works, room.offsets?.[index] ?? 0, corners);
+        }
         const shot = await plate.screenshot({animations:'disabled'});
         const bytes = await sharp(shot).webp({quality:92,effort:5}).toBuffer();
         const name = 'media/render-'+crypto.createHash('sha256').update(bytes).digest('hex').slice(0,20)+'.webp';

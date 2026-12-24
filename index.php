@@ -312,9 +312,9 @@ function articleText($text, $works) {
 // using the horizontal span (l, r) of the furniture at the wall, in pixels.
 function singleWall($photo, $work, $quick = []) {
     $light = [
-        'media/journal-69d6ebef01929340fa7d.webp' => ['exposure'=>2.22, 'shadow'=>[5,4], 'lamp'=>[318,735,640]],
+        'media/journal-69d6ebef01929340fa7d.webp' => ['exposure'=>2.7, 'fill'=>.55, 'shadow'=>[5,4], 'lamp'=>[318,735,640]],
         'media/journal-9a27ba8f24565dff9f24.webp' => ['exposure'=>1.02, 'shadow'=>[4,5]],
-        'media/journal-71e7965ff0fb44410983.webp' => ['exposure'=>1.08, 'shadow'=>[4,5], 'lamp'=>[338,588,571]]
+        'media/journal-71e7965ff0fb44410983.webp' => ['exposure'=>1.19, 'shadow'=>[4,5], 'lamp'=>[338,588,571]]
     ];
     $photo['light'] = $light[$photo['bg']] ?? ['exposure'=>1.08, 'shadow'=>[4,5]];
     $scale = ($photo['r'] - $photo['l']) / $photo['ref'];
@@ -448,12 +448,15 @@ function wallPosition($room, $along, $up) {
     $slope = ($p['rightY'] - $p['leftY']) / $span;
     $vy = $p['leftY'] + ($vx - $room['l'])*$slope;
     $angle = atan($p['focal'] / ($vx - 384));
-    $scale *= $depth / ($z*$z*cos($angle));
+    // Projecting about the canvas centre shifts the optical axis. Correct the
+    // horizontal derivative there before deriving vertical pixels per cm.
+    $axis = ($vx - $cx) / ($vx - 384);
+    $scale *= $depth / ($z*$z*cos($angle)*$axis);
     $base = $vy + ($cx - $vx)*$slope - ($p['gap'] + $up)*$scale;
-    $skew = atan(($vy - $base)*cos($angle)/($vx - $cx));
+    $skew = atan(($vy - $base)*sin($angle)/$p['focal']);
     // Applying the inverse homography to the light keeps it in room coordinates.
-    $style = sprintf(';--d:%.5fcqw;--yaw:%.5fdeg;--tilt:%.5fdeg;--stretch:%.6f;--edge:%.4fcqw',
-        100*($vx-$cx)*tan($angle)/768, rad2deg($angle), rad2deg($skew), 1/cos($angle), -0.82*sin($angle));
+    $style = sprintf(';--d:%.5fcqw;--yaw:%.5fdeg;--tilt:%.5fdeg;--axis:%.6f;--stretch:%.6f;--edge:%.4fcqw',
+        100*$p['focal']/768, rad2deg($angle), rad2deg($skew), $axis, 1/cos($angle), -0.63*sin($angle));
     return [$cx, $base, $scale, $style];
 }
 
@@ -469,6 +472,9 @@ function litCanvas($work, $src, $alt, $wall, $cx, $base, $scale, $projection = '
     $style = sprintf('left:%.4f%%;top:%.4f%%;width:%.4f%%;height:%.4f%%;--dx:%.3fcqw;--dy:%.3fcqw;--exposure:%.3f;--blur:%.3fcqw',
         100*$left/$wall['width'], 100*$top/$wall['height'], 100*$w/$wall['width'], 100*$h/$wall['height'],
         $dx*100/768, $dy*100/768, $light['exposure'], ($light['blur'] ?? 2)*100/768) . $projection;
+    // A coloured wall absorbs light too. Only the directional fraction of the
+    // illumination should be modulated by its brightness.
+    $style .= sprintf(';--direct:%.3f', 1 - ($light['fill'] ?? .55));
     if ($work['shape'] === 'arch') $style .= sprintf(';--curve:%.4f%%', 50*$w/$h);
     if (isset($light['lamp'])) {
         [$x,$y,$radius] = $light['lamp'];
@@ -934,8 +940,8 @@ footer { border-top:1px solid var(--line); padding:27px 0 43px }
 .plate,.room-wall,.view {container-type:inline-size}
 .canvas {
   position:absolute;display:block;isolation:isolate;overflow:hidden;transform-origin:50% 100%;
-  box-shadow:var(--edge,0px) 0 .1cqw #554435,0 .24cqw .4cqw #24190f70,
-    var(--dx) var(--dy) 1.1cqw #2817076b;
+  box-shadow:var(--edge,0px) 0 .1cqw #554435,0 .18cqw .35cqw #24190f59,
+    var(--dx) var(--dy) 1.05cqw #28170752;
 }
 .canvas.round {border-radius:50%}
 .canvas.arch {border-radius:50% 50% 0 0 / var(--curve) var(--curve) 0 0}
@@ -943,16 +949,16 @@ footer { border-top:1px solid var(--line); padding:27px 0 43px }
 .canvas .surface {position:absolute;inset:0}
 .canvas.round .surface {clip-path:circle(50%)}
 .canvas.arch .surface {clip-path:inset(0 round 50% 50% 0 0 / var(--curve) var(--curve) 0 0)}
-.canvas .pigment {display:block;width:100%;height:100%;filter:saturate(.93) contrast(.94)}
-.canvas .diffuse {position:absolute;inset:0;overflow:hidden;mix-blend-mode:multiply;pointer-events:none}
+.canvas .pigment {display:block;width:100%;height:100%;filter:saturate(.97)}
+.canvas .diffuse {position:absolute;inset:0;overflow:hidden;opacity:var(--direct);mix-blend-mode:multiply;pointer-events:none}
 .canvas .light {position:absolute;inset:0;transform-origin:50% 100%}
-.canvas .light img {position:absolute;display:block;max-width:none;filter:saturate(.16) brightness(var(--exposure)) blur(var(--blur))}
+.canvas .light img {position:absolute;display:block;max-width:none;filter:saturate(.09) brightness(var(--exposure)) blur(var(--blur))}
 .canvas .light::after {content:"";position:absolute;inset:-50%;background:var(--spill,transparent);mix-blend-mode:screen}
-.canvas .surface::after {content:"";position:absolute;inset:-50%;background:var(--spill,transparent);opacity:.29;mix-blend-mode:screen;pointer-events:none}
+.canvas .surface::after {content:"";position:absolute;inset:-50%;background:var(--spill,transparent);opacity:.18;mix-blend-mode:screen;pointer-events:none}
 .canvas .glint {position:absolute;inset:0;overflow:hidden;mix-blend-mode:screen;opacity:.19;pointer-events:none}
 .canvas .glint img {filter:grayscale(1) brightness(var(--threshold)) contrast(10) blur(.24cqw) sepia(.28)}
-.canvas.angled {transform:perspective(var(--d)) rotateY(var(--yaw)) skewY(var(--tilt))}
-.canvas.angled .light {transform:scaleX(var(--stretch)) perspective(var(--d)) rotateY(calc(-1 * var(--yaw))) skewY(calc(-1 * var(--tilt))) scaleX(var(--stretch))}
+.canvas.angled {transform:scaleX(var(--axis)) perspective(var(--d)) rotateY(var(--yaw)) skewY(var(--tilt))}
+.canvas.angled .light {transform:scaleX(var(--stretch)) perspective(var(--d)) rotateY(calc(-1 * var(--yaw))) skewY(calc(-1 * var(--tilt))) scaleX(calc(var(--stretch) / var(--axis)))}
 /* End journal scene styles */
 .story {max-width:760px;margin:0 auto;padding-top:clamp(32px,5vw,72px)}
 .story .intro {max-width:630px;font-size:clamp(17px,1.75vw,20px);margin-bottom:32px}
@@ -1033,7 +1039,7 @@ else: ?>
       $v = $sofa['variants'][$room];
       $scale = ($v['r'] - $v['l']) / $sofa['ref'];
       $wall = ['bg'=>$v['img'], 'width'=>1264, 'height'=>848,
-               'light'=>['exposure'=>[0=>1.05, 1=>1.21, 3=>2.92][$room] ?? 1.1, 'shadow'=>[4,5]]];
+               'light'=>['exposure'=>[0=>1.16, 1=>1.38, 3=>3.2][$room] ?? 1.1, 'shadow'=>[4,5]]];
       $priority = $i === $post['default'] ? 'high' : 'low';
   ?>
     <div class="view v<?= $i ?>">

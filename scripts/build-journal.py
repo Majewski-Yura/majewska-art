@@ -26,9 +26,17 @@ def render_scenes(rooms, works, previous, *, prerender=False):
     for slug, room in rooms.items():
         assert room['cm'] > 0 and 0 <= room['l'] < room['r'] <= 768
         assert room['light']['exposure'] > 0 and len(room['light']['shadow']) == 2
+        assert 0 < room['light'].get('fill', .55) < 1, slug
         if 'plane' in room:
             plane = room['plane']
             assert (plane['vx'] < 0 or plane['vx'] > 768) and plane['focal'] > 0 and plane['gap'] >= 0
+            # A second parallel edge in the photograph must lead to the same
+            # vanishing point as the reference, within the tracing accuracy.
+            x1, y1, x2, y2 = plane['guide']
+            vx = plane['vx']
+            vy = plane['leftY'] + (vx-room['l'])*(plane['rightY']-plane['leftY'])/(room['r']-room['l'])
+            expected = y1 + (x2-x1)*(vy-y1)/(vx-x1)
+            assert abs(y2-expected) < 4, f'{slug}: check the wall perspective'
         elif not prerender and all(works[s]['shape'] == 'rect' for opt in room['options'] for s in opt):
             continue
         assets = [[works[w].get(k) for k in ('w', 'h', 'img', 'wallImg', 'shape')]

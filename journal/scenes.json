@@ -4,8 +4,8 @@
     "tile": 0,
     "ref": "Диван",
     "cm": 250,
-    "l": 136,
-    "r": 659,
+    "l": 145,
+    "r": 623,
     "caption": "Море и васильки над бежевым диваном",
     "options": [
       [
@@ -25,19 +25,26 @@
     ],
     "plane": {
       "leftY": 317,
-      "rightY": 289,
-      "vx": 2070,
-      "focal": 720,
-      "gap": 18,
-      "offset": 28
+      "rightY": 291,
+      "vx": 1110,
+      "focal": 392,
+      "gap": 16,
+      "offset": 8,
+      "guide": [
+        400,
+        449,
+        728,
+        361
+      ]
     },
     "light": {
-      "exposure": 1.04,
+      "exposure": 1.19,
       "shadow": [
         -5,
         6
       ],
-      "sun": 188
+      "sun": 188,
+      "fill": 0.49
     }
   },
   "kartina-nad-vysokim-izgolovem": {
@@ -104,11 +111,12 @@
     "start": 523,
     "height": 501,
     "light": {
-      "exposure": 1.16,
+      "exposure": 1.18,
       "shadow": [
         -4,
         5
-      ]
+      ],
+      "fill": 0.47
     }
   },
   "dekor-komoda-v-prihozhey": {
@@ -131,7 +139,7 @@
       "vysota-kartiny-u-kresla"
     ],
     "light": {
-      "exposure": 1.54,
+      "exposure": 1.68,
       "shadow": [
         3,
         3
@@ -140,7 +148,8 @@
         150,
         310,
         245
-      ]
+      ],
+      "fill": 0.51
     }
   },
   "kartina-v-uzkom-koridore": {
@@ -168,23 +177,27 @@
     ],
     "diagram": "hall",
     "light": {
-      "exposure": 1.13,
+      "exposure": 1.2,
       "shadow": [
         3,
         6
-      ]
+      ],
+      "fill": 0.56
     }
   },
   "stena-u-obedennogo-stola": {
-    "background": "media/rooms-e4b748c315c9f085720f.webp",
+    "background": "media/rooms-782323b30c97fefce93a.webp",
     "tile": 0,
     "ref": "Стол",
     "cm": 150,
-    "l": 0,
-    "r": 477,
+    "l": 185,
+    "r": 589,
     "caption": "Летний луг над столом с красным подвесом и оливковыми креслами",
     "frameMargin": {
-      "dyhanie-leta": [1.6, 3.85]
+      "dyhanie-leta": [
+        1.6,
+        3.85
+      ]
     },
     "options": [
       [
@@ -196,26 +209,21 @@
       "bliki-na-kartine"
     ],
     "diagram": "table",
-    "plane": {
-      "leftY": 482,
-      "rightY": 396,
-      "vx": 1240,
-      "focal": 570,
-      "gap": 34,
-      "offset": 22
-    },
     "light": {
-      "exposure": 1.51,
+      "exposure": 1.18,
+      "fill": 0.48,
       "shadow": [
-        -5,
-        5
+        -4,
+        4
       ],
       "lamp": [
-        80,
-        238,
-        220
+        76,
+        221,
+        231
       ]
-    }
+    },
+    "cx": 387,
+    "bottom": 310
   },
   "stena-vmesto-televizora": {
     "background": "media/rooms-782323b30c97fefce93a.webp",
@@ -244,11 +252,12 @@
       "Море"
     ],
     "light": {
-      "exposure": 2.75,
+      "exposure": 2.68,
       "shadow": [
         -4,
         6
-      ]
+      ],
+      "fill": 0.47
     }
   },
   "kartiny-vdol-lestnitsy": {
@@ -291,8 +300,8 @@
     "tile": 2,
     "ref": "Комод",
     "cm": 200,
-    "l": 144,
-    "r": 636,
+    "l": 145,
+    "r": 614,
     "caption": "Спящий оленёнок над комодом в детской",
     "options": [
       [
@@ -306,18 +315,25 @@
     "plane": {
       "leftY": 359,
       "rightY": 305,
-      "vx": 1380,
-      "focal": 570,
-      "gap": 37,
-      "offset": 37
+      "vx": 1010,
+      "focal": 418,
+      "gap": 31,
+      "offset": 49,
+      "guide": [
+        247,
+        396,
+        664,
+        321
+      ]
     },
     "light": {
-      "exposure": 1.22,
+      "exposure": 1.27,
       "shadow": [
         -5,
         5
       ],
-      "sun": 171
+      "sun": 171,
+      "fill": 0.5
     }
   },
   "stena-dlya-videozvonkov": {
@@ -341,11 +357,12 @@
     ],
     "diagram": "call",
     "light": {
-      "exposure": 1.21,
+      "exposure": 1.27,
       "shadow": [
         4,
         6
-      ]
+      ],
+      "fill": 0.56
     }
   },
   "kartina-bez-sverleniya": {
@@ -368,10 +385,16 @@
     "plane": {
       "leftY": 320,
       "rightY": 400,
-      "vx": -525,
-      "focal": 550,
-      "gap": 19,
-      "offset": -2
+      "vx": -350,
+      "focal": 415,
+      "gap": 17,
+      "offset": 0,
+      "guide": [
+        75,
+        113,
+        414,
+        0
+      ]
     },
     "light": {
       "exposure": 1.15,
@@ -411,11 +434,12 @@
     "start": 532,
     "height": 492,
     "light": {
-      "exposure": 1.18,
+      "exposure": 1.12,
       "shadow": [
         -4,
         5
-      ]
+      ],
+      "fill": 0.43
     }
   },
   "kartina-na-oboyah-s-risunkom": {
@@ -424,7 +448,7 @@
     "ref": "Диван",
     "cm": 195,
     "l": 110,
-    "r": 635,
+    "r": 647,
     "caption": "Море и берёзовая роща на цветочных обоях",
     "options": [
       [
@@ -443,20 +467,27 @@
       "Берёзы"
     ],
     "plane": {
-      "leftY": 315,
-      "rightY": 362,
-      "vx": -1160,
-      "focal": 690,
+      "leftY": 337,
+      "rightY": 361,
+      "vx": -1280,
+      "focal": 705,
       "gap": 20,
-      "offset": 5
+      "offset": 3,
+      "guide": [
+        110,
+        424,
+        767,
+        495
+      ]
     },
     "light": {
-      "exposure": 1.24,
+      "exposure": 1.3,
       "shadow": [
         5,
         4
       ],
-      "blur": 14
+      "blur": 14,
+      "fill": 0.52
     }
   },
   "semeynye-foto-i-kartina": {
@@ -509,11 +540,12 @@
     ],
     "diagram": "pair",
     "light": {
-      "exposure": 1.14,
+      "exposure": 1.23,
       "shadow": [
         -5,
         4
-      ]
+      ],
+      "fill": 0.57
     }
   },
   "vysota-kartiny-u-kresla": {
@@ -561,7 +593,7 @@
       "Ниже на 10 см"
     ],
     "light": {
-      "exposure": 1.6,
+      "exposure": 1.55,
       "shadow": [
         -4,
         5
@@ -570,16 +602,17 @@
         625,
         184,
         300
-      ]
+      ],
+      "fill": 0.43
     }
   },
   "bliki-na-kartine": {
-    "background": "media/rooms-e4b748c315c9f085720f.webp",
-    "tile": 2,
+    "background": "media/rooms-df025e29883bc042c9f3.webp",
+    "tile": 0,
     "ref": "Консоль",
     "cm": 155,
-    "l": 94,
-    "r": 605,
+    "l": 147,
+    "r": 656,
     "caption": "Лебедь на тёмной стене при свете лампы",
     "options": [
       [
@@ -591,26 +624,21 @@
       "kartina-s-zolotom-i-tsvet-sten"
     ],
     "diagram": "light",
-    "plane": {
-      "leftY": 458,
-      "rightY": 383,
-      "vx": 1580,
-      "focal": 680,
-      "gap": 19,
-      "offset": 0
-    },
     "light": {
-      "exposure": 1.83,
+      "exposure": 2.33,
+      "fill": 0.48,
       "shadow": [
-        7,
-        3
+        6,
+        4
       ],
       "lamp": [
-        154,
-        264,
-        389
+        190,
+        292,
+        348
       ]
-    }
+    },
+    "cx": 431,
+    "bottom": 335
   },
   "primerit-kartinu-po-foto": {
     "background": "media/rooms-9ed3cf33f874d1e8ff25.webp",
@@ -648,16 +676,17 @@
       "shadow": [
         4,
         4
-      ]
+      ],
+      "fill": 0.49
     }
   },
   "kartina-v-podarok-na-svadbu": {
-    "background": "media/rooms-e4b748c315c9f085720f.webp",
-    "tile": 3,
+    "background": "media/rooms-9ed3cf33f874d1e8ff25.webp",
+    "tile": 1,
     "ref": "Стол",
     "cm": 120,
-    "l": 183,
-    "r": 513,
+    "l": 173,
+    "r": 587,
     "caption": "Объятия и лебеди над столом для двоих",
     "options": [
       [
@@ -678,22 +707,21 @@
     "frameMargin": {
       "silnee-vsego-na-svete": 15
     },
-    "plane": {
-      "leftY": 327,
-      "rightY": 385,
-      "vx": -720,
-      "focal": 600,
-      "gap": 23,
-      "offset": -7
-    },
     "light": {
-      "exposure": 1.21,
+      "exposure": 1.34,
+      "fill": 0.53,
       "shadow": [
-        5,
-        4
+        4,
+        5
       ],
-      "sun": 170
-    }
+      "lamp": [
+        42,
+        145,
+        295
+      ]
+    },
+    "cx": 380,
+    "bottom": 266
   },
   "dom-detstva-po-fotografii": {
     "background": "media/rooms-9ed3cf33f874d1e8ff25.webp",
@@ -717,11 +745,12 @@
     "start": 523,
     "height": 501,
     "light": {
-      "exposure": 1.05,
+      "exposure": 1.07,
       "shadow": [
         -5,
         5
-      ]
+      ],
+      "fill": 0.42
     }
   }
 }
