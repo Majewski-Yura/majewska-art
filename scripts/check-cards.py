@@ -257,6 +257,13 @@ def check_gallery(key):
     assert re.findall(r'href="[?]art=([a-z0-9-]+)"', section) == slugs
 
 
+def check_cover_text(key, page, slugs):
+    copy = page.split('<section class="copy">', 1)[1].split('</section>', 1)[0]
+    paragraphs = re.findall(r'<p>(.*?)</p>', copy, re.S)
+    for slug in slugs:
+        assert any(f'href="/?art={slug}"' in p for p in paragraphs), (key, 'missing cover text', slug)
+
+
 def check_article(key, article):
     url = HOME + '?article=' + key
     assert PAGE.count(f'href="/?article={key}"') == 2
@@ -272,10 +279,13 @@ def check_article(key, article):
     assert article['intro'] in unescape(page)
     assert f'href="/?gallery={article["gallery"]}"' in page and article['gallery'] in GALLERIES
     by_slug = {w['slug']: w for w in WORKS}
-    if 'cover' in article:
-        cover = by_slug[article['cover']['slug']]
-        assert schema['image'] == HOME + cover['shareImage']
-        assert meta['og:image:alt'] == [cover['story']]
+    cover_photo = article['cover']['photo']
+    assert ['photo', cover_photo] in article['body'], key
+    assert article['photos'][cover_photo]['slug'] == article['cover']['slug'], key
+    cover = by_slug[article['cover']['slug']]
+    check_cover_text(key, page, [cover['slug']])
+    assert schema['image'] == HOME + cover['shareImage']
+    assert meta['og:image:alt'] == [cover['story']]
     assert page.count('name="view"') == 3 and len(article['options']) == 3
     diagrams = [kind for tag, kind in article['body'] if tag == 'diagram']
     assert page.count('<svg viewBox=') == len(diagrams)
@@ -338,11 +348,12 @@ def check_journal():
                 src = work.get('wallImg') or work['img']
                 assert f'src="{PREVIEWS.get(src, src)}"' in card, slug
     for slug, post in ARTICLES.items():
-        if 'cover' in post:
-            w = next(w for w in WORKS if w['slug'] == post['cover']['slug'])
-            src = w.get('wallImg') or w['img']
-            card = listing.split(f'href="/?article={slug}"', 1)[1].split('</a>', 1)[0]
-            assert f'src="{PREVIEWS.get(src, src)}"' in card and 'class="diffuse"' in card
+        cover = post['cover']
+        w = next(w for w in WORKS if w['slug'] == cover['slug'])
+        src = w.get('wallImg') or w['img']
+        card = listing.split(f'href="/?article={slug}"', 1)[1].split('</a>', 1)[0]
+        assert post['photos'][cover['photo']]['bg'] in card, slug
+        assert f'src="{PREVIEWS.get(src, src)}"' in card and 'class="diffuse"' in card, slug
     assert PAGE.count('href="/?journal"') >= 3
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(check_story, posts.items()))
@@ -366,12 +377,15 @@ def check_story(item):
     assert page.count('<figure class="plan">') == int('diagram' in room)
     assert all(f'href="/?article={s}"' in page for s in room['related']) and len(room['related']) == 2
     by_slug = {w['slug']: w for w in WORKS}
-    cover = by_slug[post.get('cover', {}).get('slug', room['options'][0][0])]
+    cover_works = [post['cover']['slug']] if 'cover' in post else room['options'][0]
+    check_cover_text(key, page, cover_works)
+    cover = by_slug[cover_works[0]]
     assert meta['og:image'] == [schema['image']] == [HOME + cover['shareImage']], key
     assert not re.search(r'\[[a-z0-9-]+\]', page.split('<section class="copy">')[1].split('</section>')[0])
     examples = re.findall(r'<figure class="example"[^>]*>(.*?)</figure>', page, re.S)
     scenes = [room if part == '@room' else room['variants'][part[9:]]
               for part in post['body'] if part == '@room' or part.startswith('@compare ')]
+    assert any(scene['options'][0] == cover_works for scene in scenes), (key, 'missing cover scene')
     assert len(examples) == len(scenes) and '@compare' not in page
     for scene, example in zip(scenes, examples):
         check_example(scene, example, by_slug)
@@ -390,6 +404,8 @@ def check_example(room, example, by_slug):
     assert example.count('<a class="sample v') == len(room['options'])
     shaped = any(by_slug[s]['shape'] != 'rect' for group in room['options'] for s in group)
     if 'plane' in room or shaped:
+        assert 'renders' in room
+    if 'renders' in room:
         assert len(room['renders']) == len(room['options'])
         assert re.findall(r'class="bg render" [^>]*src="([^"]+)"', example) == room['renders']
     else:
@@ -398,7 +414,7 @@ def check_example(room, example, by_slug):
         for slug in selected:
             w = by_slug[slug]
             assert f'href="/?art={slug}"' in example
-            if 'plane' in room or shaped:
+            if 'renders' in room:
                 assert w['story'] in unescape(example)
                 continue
             assert f'src="{w.get("wallImg") or w["img"]}"' in example and 'class="diffuse"' in example
