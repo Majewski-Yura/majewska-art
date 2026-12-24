@@ -15,6 +15,13 @@ async function checkPage(page, url) {
     await page.setViewportSize({width, height:840});
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(overflow <= 1, url+' overflows at '+width+' by '+overflow);
+    const clipped = await page.locator('.canvas.arch,.canvas.round').evaluateAll(canvases =>
+      canvases.every(canvas => {
+        const surface = canvas.querySelector('.surface');
+        return surface && getComputedStyle(surface).clipPath !== 'none' &&
+          surface.querySelector('.pigment') && surface.querySelector('.diffuse');
+      }));
+    assert.ok(clipped, url+' has an unclipped canvas at '+width);
   }
 }
 
@@ -55,31 +62,39 @@ async function checkPage(page, url) {
         continue;
       }
       diagrams += await page.locator('.story .plan svg').count();
-      for (const [i, set] of room.options.entries()) {
-        if (room.options.length > 1) await page.locator('label[for=ex'+i+']').click();
-        assert.equal(await page.locator('.example .sample:visible').count(), 1, slug);
-        const plate = page.locator('.sample.v'+i+' .plate');
-        assert.ok(await plate.isVisible(), slug);
-        const hrefs = await page.locator('.example .legend:visible a').evaluateAll(nodes => nodes.map(a => a.getAttribute('href')));
-        assert.deepEqual(hrefs, set.map(s => '/?art='+s));
-        if (room.plane) {
-          const shot = plate.locator('.render');
-          assert.equal(await shot.count(), 1);
-          assert.ok(await shot.evaluate(img => img.naturalWidth >= 768 &&
-            Math.abs(img.naturalWidth / img.naturalHeight - img.clientWidth / img.clientHeight) < .02), slug);
-        } else {
-          assert.equal(await plate.locator('.canvas .diffuse .light img').count(), set.length, slug);
-          assert.equal(await plate.locator('.diffuse').first().evaluate(el => getComputedStyle(el).mixBlendMode), 'multiply');
-        }
-        const outside = await plate.evaluate(el => {
-          const b = el.getBoundingClientRect();
-          return [...el.querySelectorAll('.canvas')].some(item => {
-            const r = item.getBoundingClientRect();
-            return !r.width || !r.height || r.top < b.top-1 || r.bottom > b.bottom+1 || r.left < b.left-1 || r.right > b.right+1;
+      const groups = [room.options];
+      if (room.compare) groups.push(room.options.map(() => [room.compare.slug]));
+      assert.equal(await page.locator('.example').count(), groups.length);
+      for (const [group, options] of groups.entries()) {
+        const example = page.locator('.example').nth(group);
+        for (const [i, set] of options.entries()) {
+          if (options.length > 1) await example.locator('.choice label').nth(i).click();
+          assert.equal(await example.locator('.sample:visible').count(), 1, slug);
+          const plate = example.locator('.sample.v'+i+' .plate');
+          assert.ok(await plate.isVisible(), slug);
+          const hrefs = await example.locator('.legend:visible a').evaluateAll(nodes => nodes.map(a => a.getAttribute('href')));
+          assert.deepEqual(hrefs, set.map(s => '/?art='+s));
+          if (room.plane || await plate.locator('.render').count()) {
+            const shot = plate.locator('.render');
+            assert.equal(await shot.count(), 1);
+            assert.ok(await shot.evaluate(img => img.naturalWidth >= 768 &&
+              Math.abs(img.naturalWidth / img.naturalHeight - img.clientWidth / img.clientHeight) < .02), slug);
+          } else {
+            assert.equal(await plate.locator('.canvas .diffuse .light img').count(), set.length, slug);
+            assert.equal(await plate.locator('.diffuse').first().evaluate(el => getComputedStyle(el).mixBlendMode), 'multiply');
+          }
+          const outside = await plate.evaluate(el => {
+            const b = el.getBoundingClientRect();
+            return [...el.querySelectorAll('.canvas')].some(item => {
+              const r = item.getBoundingClientRect();
+              return !r.width || !r.height || r.top < b.top-1 || r.bottom > b.bottom+1 || r.left < b.left-1 || r.right > b.right+1;
+            });
           });
-        });
-        assert.equal(outside, false, slug);
-        ++samples;
+          assert.equal(outside, false, slug);
+          assert.equal(await example.locator('.sample:visible').getAttribute('href'), '/?art='+set[0]);
+          ++samples;
+        }
+        assert.equal(await page.locator('.example .sample:visible').count(), groups.length);
       }
     }
     assert.deepEqual(errors, []);

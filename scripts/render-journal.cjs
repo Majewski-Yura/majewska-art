@@ -41,16 +41,17 @@ async function render() {
       output[slug] = [];
       for (const set of room.options) {
         const plate = page.locator('.plate').nth(n++);
-        const geometry = await plate.evaluate(el => {
+        const geometry = await plate.evaluate((el, angled) => {
           const b = el.getBoundingClientRect();
           return [...el.querySelectorAll('.canvas')].map(canvas => {
             const r = canvas.getBoundingClientRect();
             return r.width > 0 && r.height > 0 && r.top > b.top && r.bottom < b.bottom &&
               r.left > b.left && r.right < b.right &&
-              getComputedStyle(canvas).transform.startsWith('matrix3d(') &&
+              getComputedStyle(canvas).transform.startsWith('matrix3d(') === angled &&
+              (canvas.classList.contains('rect') || getComputedStyle(canvas.querySelector('.surface')).clipPath !== 'none') &&
               getComputedStyle(canvas.querySelector('.diffuse')).mixBlendMode === 'multiply';
           });
-        });
+        }, !!room.plane);
         assert.deepEqual(geometry, set.map(() => true), slug);
         const shot = await plate.screenshot({animations:'disabled'});
         const bytes = await sharp(shot).webp({quality:92,effort:5}).toBuffer();

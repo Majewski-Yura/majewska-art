@@ -310,7 +310,8 @@ def check_journal():
     assert list(index['posts']) == list(posts)
     assert set(index['rooms']) == {post['room']['background'] for post in posts.values()}
     assert all(Path(bg).is_file() and bg in PAGE for bg in index['rooms'])
-    renders = {f for post in posts.values() for f in post['room'].get('renders', [])}
+    renders = {f for post in posts.values() for room in (post['room'], post['room'].get('compare', {}))
+               for f in room.get('renders', [])}
     assert sorted(renders) == index['renders']
     for file in renders:
         assert file in PAGE and file == 'media/render-' + hashlib.sha256(Path(file).read_bytes()).hexdigest()[:20] + '.webp'
@@ -350,12 +351,26 @@ def check_story(item):
     assert page.count('<h1>') == 1 and post['intro'] in unescape(page)
     room = post['room']
     assert page.count('<figure class="plan">') == int('diagram' in room)
-    assert page.count('<a class="sample v') == len(room['options'])
     assert all(f'href="/?article={s}"' in page for s in room['related']) and len(room['related']) == 2
     by_slug = {w['slug']: w for w in WORKS}
     assert not re.search(r'\[[a-z0-9-]+\]', page.split('<section class="copy">')[1].split('</section>')[0])
-    example = page.split('<figure class="example">', 1)[1].split('</figure>', 1)[0]
-    if 'plane' in room:
+    examples = re.findall(r'<figure class="example"[^>]*>(.*?)</figure>', page, re.S)
+    assert len(examples) == 1 + int('compare' in room)
+    check_example(room, examples[0], by_slug)
+    if 'compare' in room:
+        comparison = room['compare']
+        check_example(comparison, examples[1], by_slug)
+        def center(scene):
+            work = by_slug[scene['options'][0][0]]
+            return scene['bottom'] - work['h'] * (scene['r'] - scene['l']) / scene['cm'] / 2
+        assert abs(center(comparison) - center(room)) < .01
+        assert comparison['offsets'] == room['offsets']
+
+
+def check_example(room, example, by_slug):
+    assert example.count('<a class="sample v') == len(room['options'])
+    shaped = any(by_slug[s]['shape'] != 'rect' for group in room['options'] for s in group)
+    if 'plane' in room or shaped:
         assert len(room['renders']) == len(room['options'])
         assert re.findall(r'class="bg render" [^>]*src="([^"]+)"', example) == room['renders']
     else:
@@ -364,12 +379,12 @@ def check_story(item):
         for slug in selected:
             w = by_slug[slug]
             assert f'href="/?art={slug}"' in example
-            if 'plane' in room:
+            if 'plane' in room or shaped:
                 assert w['story'] in unescape(example)
                 continue
             assert f'src="{w.get("wallImg") or w["img"]}"' in example and 'class="diffuse"' in example
             scale = (room['r'] - room['l']) / room['cm']
-            assert f'width:{100*w["w"]*scale/768:.4f}%;height:{100*w["h"]*scale/room.get("height",512):.4f}%' in page
+            assert f'width:{100*w["w"]*scale/768:.4f}%;height:{100*w["h"]*scale/room.get("height",512):.4f}%' in example
 
 
 def check(query, work):

@@ -478,14 +478,18 @@ function litCanvas($work, $src, $alt, $wall, $cx, $base, $scale, $projection = '
     $sample = sprintf('left:%.5f%%;top:%.5f%%;width:%.5f%%;height:%.5f%%',
         -100*($left + ($wall['x'] ?? 0))/$w, -100*($top + ($wall['y'] ?? 0))/$h,
         100*($wall['sheetWidth'] ?? $wall['width'])/$w, 100*($wall['sheetHeight'] ?? $wall['height'])/$h);
+    // A photographed border may be wider, proportionally, on the short axis.
+    [$mx, $my] = is_array($margin) ? $margin : [$margin, $margin];
     ?>
     <span class="canvas <?= esc($work['shape']) ?><?= $projection ? ' angled' : '' ?>" style="<?= $style ?>">
+      <span class="surface">
       <img class="pigment" loading="lazy" decoding="async" alt="<?= esc($alt) ?>" src="<?= esc($src) ?>"
-        <?= $margin ? sprintf('style="transform:scale(%.5f)"',100/(100-2*$margin)) : '' ?>>
+        <?= $margin ? sprintf('style="transform:scale(%.5f,%.5f)"',100/(100-2*$mx),100/(100-2*$my)) : '' ?>>
       <span class="diffuse" aria-hidden="true"><span class="light"><img loading="lazy" decoding="async" alt="" src="<?= esc($wall['bg']) ?>" style="<?= $sample ?>"></span></span>
       <?php if (isset($light['sun'])): // Only the brightest patches produce a reflection on the varnish. ?>
         <span class="glint" aria-hidden="true"><span class="light"><img alt="" src="<?= esc($wall['bg']) ?>" style="<?= $sample ?>;--threshold:<?= sprintf('%.5f', 114.75/$light['sun']) ?>"></span></span>
       <?php endif; ?>
+      </span>
     </span>
     <?php
 }
@@ -527,14 +531,14 @@ function journalWall($room, $works, $choice, $quick = []) {
     <?php
 }
 
-function journalExample($room, $works) {
+function journalExample($room, $works, $prefix = 'ex') {
     $multiple = count($room['options']) > 1;
     ?>
-    <figure class="example">
+    <figure class="example"<?= $prefix === 'ex' ? '' : ' id="'.esc($room['options'][0][0]).'"' ?>>
     <fieldset>
       <legend><?= esc($room['caption']) ?></legend>
       <?php if ($multiple): foreach ($room['labels'] as $j => $label): ?>
-        <input type="radio" name="example" id="ex<?= $j ?>" <?= $j === 0 ? 'checked' : '' ?>>
+        <input type="radio" name="<?= $prefix ?>" id="<?= $prefix . $j ?>" <?= $j === 0 ? 'checked' : '' ?>>
       <?php endforeach; endif; ?>
       <div class="alternatives">
       <?php foreach ($room['options'] as $j => $set): ?>
@@ -544,7 +548,7 @@ function journalExample($room, $works) {
       <?php if ($multiple): ?>
         <div class="choice" style="--count:<?= count($room['options']) ?>">
         <?php foreach ($room['labels'] as $j => $label): ?>
-          <label for="ex<?= $j ?>"><?= esc($label) ?></label>
+          <label for="<?= $prefix . $j ?>"><?= esc($label) ?></label>
         <?php endforeach; ?>
         </div>
       <?php endif; ?>
@@ -620,6 +624,7 @@ function journalStory($post, $heading, $works, $author) {
       <section class="copy">
       <?php foreach ($post['body'] as $part) {
           if ($part === '@room') journalExample($post['room'], $works);
+          elseif ($part === '@compare') journalExample($post['room']['compare'], $works, 'compare');
           elseif ($part === '@plan') journalPlan($post['room']['diagram']);
           elseif (strpos($part, '## ') === 0) echo '<h2>'.esc(substr($part,3)).'</h2>';
           else echo '<p>'.articleText($part,$works).'</p>';
@@ -931,12 +936,16 @@ footer { border-top:1px solid var(--line); padding:27px 0 43px }
 }
 .canvas.round {border-radius:50%}
 .canvas.arch {border-radius:50% 50% 0 0 / var(--curve) var(--curve) 0 0}
+/* Clip the artwork and the blended light together, keeping the shadow outside. */
+.canvas .surface {position:absolute;inset:0}
+.canvas.round .surface {clip-path:circle(50%)}
+.canvas.arch .surface {clip-path:inset(0 round 50% 50% 0 0 / var(--curve) var(--curve) 0 0)}
 .canvas .pigment {display:block;width:100%;height:100%;filter:saturate(.93) contrast(.94)}
 .canvas .diffuse {position:absolute;inset:0;overflow:hidden;mix-blend-mode:multiply;pointer-events:none}
 .canvas .light {position:absolute;inset:0;transform-origin:50% 100%}
 .canvas .light img {position:absolute;display:block;max-width:none;filter:saturate(.16) brightness(var(--exposure)) blur(var(--blur))}
 .canvas .light::after {content:"";position:absolute;inset:-50%;background:var(--spill,transparent);mix-blend-mode:screen}
-.canvas::after {content:"";position:absolute;inset:-50%;background:var(--spill,transparent);opacity:.29;mix-blend-mode:screen;pointer-events:none}
+.canvas .surface::after {content:"";position:absolute;inset:-50%;background:var(--spill,transparent);opacity:.29;mix-blend-mode:screen;pointer-events:none}
 .canvas .glint {position:absolute;inset:0;overflow:hidden;mix-blend-mode:screen;opacity:.19;pointer-events:none}
 .canvas .glint img {filter:grayscale(1) brightness(var(--threshold)) contrast(10) blur(.24cqw) sepia(.28)}
 .canvas.angled {transform:perspective(var(--d)) rotateY(var(--yaw)) skewY(var(--tilt))}
@@ -948,7 +957,7 @@ footer { border-top:1px solid var(--line); padding:27px 0 43px }
 .story .copy>p,.story .copy>h2 {max-width:665px}
 .story .copy>h2 {margin-top:1.1em}
 .story .copy>h2:first-child {border-top:1px solid var(--line);padding-top:32px}
-.example {margin:32px 0 40px}
+.example {margin:32px 0 40px;scroll-margin-top:24px}
 .example .choice {grid-template-columns:repeat(var(--count),minmax(0,1fr));margin-top:12px}
 .example .legend {font-size:15px;margin-top:12px}
 .legend small {color:var(--quiet);margin-left:8px;white-space:nowrap}
@@ -956,9 +965,9 @@ footer { border-top:1px solid var(--line); padding:27px 0 43px }
 .sample {display:block}
 .example input~.alternatives .sample,.example input~.legend {display:none}
 <?php foreach ([0,1,2] as $j): ?>
-#ex<?= $j ?>:checked~.alternatives .v<?= $j ?>,#ex<?= $j ?>:checked~.legend.v<?= $j ?> {display:block}
-#ex<?= $j ?>:checked~.choice [for=ex<?= $j ?>] {background:var(--selected);border-color:var(--accent)}
-#ex<?= $j ?>:focus-visible~.choice [for=ex<?= $j ?>] {outline:2px solid var(--gold);outline-offset:2px}
+.example input:nth-of-type(<?= $j+1 ?>):checked~.alternatives .v<?= $j ?>,.example input:nth-of-type(<?= $j+1 ?>):checked~.legend.v<?= $j ?> {display:block}
+.example input:nth-of-type(<?= $j+1 ?>):checked~.choice label:nth-child(<?= $j+1 ?>) {background:var(--selected);border-color:var(--accent)}
+.example input:nth-of-type(<?= $j+1 ?>):focus-visible~.choice label:nth-child(<?= $j+1 ?>) {outline:2px solid var(--gold);outline-offset:2px}
 <?php endforeach; ?>
 .more-stories {grid-template-columns:repeat(2,minmax(0,1fr));max-width:820px;margin:0 auto 52px;gap:24px;padding-top:25px;border-top:1px solid var(--line)}
 .more-stories>div {grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
