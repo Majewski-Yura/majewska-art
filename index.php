@@ -310,23 +310,23 @@ function articleText($text, $works) {
 
 // A generated room is an empty wall. Project the unmodified catalogue image
 // using the horizontal span (l, r) of the furniture at the wall, in pixels.
-function singleWall($photo, $work, $quick = [], $margin = 0) {
+function singleWall($photo, $work, $quick = []) {
     $light = [
-        'shepot-listev' => ['exposure'=>2.22, 'shadow'=>[5,4], 'lamp'=>[318,735,640]],
-        'vesna-prishla' => ['exposure'=>1.02, 'shadow'=>[4,5]],
-        'serebryanyy-polden' => ['exposure'=>1.08, 'shadow'=>[4,5], 'lamp'=>[338,588,571]]
+        'media/journal-69d6ebef01929340fa7d.webp' => ['exposure'=>2.22, 'shadow'=>[5,4], 'lamp'=>[318,735,640]],
+        'media/journal-9a27ba8f24565dff9f24.webp' => ['exposure'=>1.02, 'shadow'=>[4,5]],
+        'media/journal-71e7965ff0fb44410983.webp' => ['exposure'=>1.08, 'shadow'=>[4,5], 'lamp'=>[338,588,571]]
     ];
-    $photo['light'] = $light[$photo['slug']] ?? ['exposure'=>1.08, 'shadow'=>[4,5]];
+    $photo['light'] = $light[$photo['bg']] ?? ['exposure'=>1.08, 'shadow'=>[4,5]];
     $scale = ($photo['r'] - $photo['l']) / $photo['ref'];
     $src = $work['wallImg'] ?? $work['img'];
     litCanvas($work, $quick[$src] ?? $src, $quick ? '' : $photo['alt'], $photo,
-        ($photo['l'] + $photo['r'])/2, $photo['top'] - $photo['gap']*$scale, $scale, '', $margin);
+        ($photo['l'] + $photo['r'])/2, $photo['top'] - $photo['gap']*$scale, $scale, '', $photo['frameMargin'] ?? 0);
 }
 
 function articleRoom($photo, $work) {
     $size = $work['shape'] === 'round' ? 'Ø ' . $work['w'] : $work['w'] . ' × ' . $work['h'];
     ?>
-    <figure class="room-photo">
+    <figure class="room-photo" id="<?= esc($work['slug']) ?>">
       <a class="room-wall" href="/?art=<?= esc($work['slug']) ?>" aria-label="Открыть картину «<?= esc($work['title']) ?>»">
         <img loading="lazy" decoding="async" width="<?= $photo['width'] ?>" height="<?= $photo['height'] ?>" src="<?= esc($photo['bg']) ?>" alt="">
         <?php singleWall($photo, $work); ?>
@@ -570,12 +570,12 @@ function journalCard($key, $post, $works, $quick, $feature = false) {
     <?php if (isset($post['room'])) {
         journalWall($post['room'], $works, 0, $quick);
     } else {
-        $photo = reset($post['photos']);
+        $photo = $post['photos'][$post['cover']['photo'] ?? ''] ?? reset($post['photos']);
         $w = $works[$post['cover']['slug'] ?? $photo['slug']];
         ?>
         <span class="plate" style="aspect-ratio:<?= $photo['width'] ?>/<?= $photo['height'] ?>">
           <img alt="" loading="lazy" class="bg" src="<?= esc($photo['bg']) ?>">
-          <?php singleWall($photo, $w, $quick, $post['cover']['frameMargin'] ?? 0); ?>
+          <?php singleWall($photo, $w, $quick); ?>
         </span>
     <?php } ?>
       <div class="entry-copy"><span class="topic"><?= esc(journalSubject($post)) ?></span>
@@ -827,6 +827,7 @@ input[type=radio] { position:absolute; opacity:0; width:1px; height:1px }
 .note small { color:var(--quiet); font-size:12px }
 .note a { font-weight:500 }
 .room-photo,.plan { margin:32px 0 36px }
+.room-photo { scroll-margin-top:24px }
 .room-wall { display:block; position:relative; overflow:hidden; border-radius:9px }
 .room-wall > img:first-child { width:100%; height:auto; display:block; background:var(--line) }
 figcaption { color:var(--quiet); font-size:13px; line-height:1.62; margin-top:11px }

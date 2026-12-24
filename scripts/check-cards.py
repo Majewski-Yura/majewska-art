@@ -283,14 +283,16 @@ def check_article(key, article):
     assert page.count('class="room-wall"') == len(article.get('photos', {}))
     for photo in article.get('photos', {}).values():
         work = by_slug[photo['slug']]
-        assert photo['bg'] in page and photo['alt'] in page
+        figure = page.split(f'<figure class="room-photo" id="{work["slug"]}">', 1)[1].split('</figure>', 1)[0]
+        assert f'class="room-wall" href="/?art={work["slug"]}"' in figure
+        assert photo['bg'] in figure and photo['alt'] in unescape(figure)
         assert Path(photo['bg']).is_file()
         factor = (photo['r'] - photo['l']) / photo['ref']
         assert 0 < factor and (work['h'] + photo['gap']) * factor < photo['top'] < photo['height']
         assert work['w'] * factor < photo['width']
-        assert f'width:{100*work["w"]*factor/photo["width"]:.4f}%' in page
-        assert f'height:{100*work["h"]*factor/photo["height"]:.4f}%' in page
-        assert f'src="{work.get("wallImg") or work["img"]}"' in page
+        assert f'width:{100*work["w"]*factor/photo["width"]:.4f}%' in figure
+        assert f'height:{100*work["h"]*factor/photo["height"]:.4f}%' in figure
+        assert f'src="{work.get("wallImg") or work["img"]}"' in figure
     assert f'id="opt{article["default"]}" checked' in page
     assert not re.search(r'\[[a-z0-9-]+\]', page.split('<section class="copy">')[1].split('</section>')[0])
     for slug, room, label in article['options']:
