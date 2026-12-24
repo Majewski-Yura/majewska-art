@@ -48,7 +48,7 @@ def amount(value, russian):
 
 def label(value, russian):
     if russian:
-        return '≈ ' + format(amount(value, True), ',').replace(',', ' ') + ' ₽'
+        return format(amount(value, True), ',').replace(',', ' ') + ' ₽'
     return str(value) + ' BYN'
 
 
@@ -60,7 +60,8 @@ def check_fallback_prices(html, russian):
     works = {w['slug']: w for w in WORKS}
     prices = [label(works[s]['price'], russian) for s in slugs]
     assert len(prices) == len(WORKS)
-    pattern = r'≈ [0-9 ]+ ₽' if russian else r'[0-9.,]+ BYN'
+    assert '≈' not in unquote(static)
+    pattern = r'[0-9 ]+ ₽' if russian else r'[0-9.,]+ BYN'
     assert re.findall('('+pattern+r')</p></figcaption>', static) == prices
     assert re.findall('('+pattern+r')\)', unquote(static)) == prices
 

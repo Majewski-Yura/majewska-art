@@ -52,7 +52,7 @@ function rubles($price) {
     return (int) (round((float)str_replace(',', '.', $price) * 100 / 3.6565 / 500) * 500);
 }
 function estimateRubles($price) {
-    return '≈ ' . number_format(rubles($price), 0, '', ' ') . ' ₽';
+    return number_format(rubles($price), 0, '', ' ') . ' ₽';
 }
 
 function russianPage($html) {
@@ -431,7 +431,7 @@ function journalWall($room, $works, $choice, $quick = []) {
     $left = $room['cx'] - $scale * $width / 2;
     $base = $room['bottom'] - $scale * ($room['offsets'][$choice] ?? 0);
     ?>
-    <span class="plate" style="aspect-ratio:768/<?= (int)$height ?>">
+    <span class="plate<?= ($room['sideLight'] ?? '') === 'right' ? ' light-right' : '' ?>" style="aspect-ratio:768/<?= (int)$height ?>">
       <img class="wall-tile t<?= $tile ?>" style="<?= sprintf('height:%.5f%%;top:%.5f%%',102400/$height,-100*$start/$height) ?>" loading="lazy" decoding="async" alt="" src="<?= esc($room['background']) ?>">
       <?php foreach ($set as $slug):
           $work = $works[$slug];
@@ -860,6 +860,8 @@ footer { border-top:1px solid var(--line); padding:27px 0 43px }
 .plate span.canvas {overflow:hidden}
 .plate span.canvas img {display:block;width:100%;height:100%}
 .plate .arch {box-shadow:none}
+/* Simulate the softer light away from the window in this room only. */
+.plate.light-right .canvas::after {content:"";position:absolute;inset:0;background:linear-gradient(105deg,rgba(49,49,49,.21),rgba(49,49,49,.09));pointer-events:none}
 .story {max-width:760px;margin:0 auto;padding-top:clamp(32px,5vw,72px)}
 .story .intro {max-width:630px;font-size:clamp(17px,1.75vw,20px);margin-bottom:32px}
 .story .copy {max-width:none}

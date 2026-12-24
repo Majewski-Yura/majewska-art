@@ -141,7 +141,7 @@ const ios=process.env.WEBKIT==='1';
           const link=new URL(q('#av-buy').href);
           const size=work.shape==='round'?'Ø '+work.w+' см':work.w+' × '+work.h+' см';
           const rub=Math.round(Number(work.price)*100/3.6565/500)*500;
-          const estimate='≈ '+rub.toLocaleString('ru-RU')+' ₽';
+          const estimate=rub.toLocaleString('ru-RU')+' ₽';
           const cost=ru?estimate:work.price+' BYN';
           const text=link.searchParams.get('text');
           const row={slug:work.slug,title:q('#av-title').textContent===work.title,

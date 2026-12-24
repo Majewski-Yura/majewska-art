@@ -35,7 +35,7 @@ const base=process.argv[2]||'http://localhost:8000/';
     }
     await open();
     const ru=await loc('html').getAttribute('data-rub-first')!==null;
-    const localPrice=(byn,rub)=>ru?'≈ '+rub+' ₽':byn+' BYN';
+    const localPrice=(byn,rub)=>ru?rub+' ₽':byn+' BYN';
     await check(localPrice(900,'24 500'));
     assert.equal(requests.length,0);
     await open('2026-12-28T21:00:00Z'); // Midnight in Minsk, Tuesday.
