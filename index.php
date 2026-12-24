@@ -356,33 +356,300 @@ function windowDrawing() {
     <?php
 }
 
+// The issue contains public text and layout data only. Read it on journal requests.
+function journalData($catalogue) {
+    $file = $catalogue['journal']['source'] ?? '';
+    if (!preg_match('~^media/issue-[a-f0-9]{20}\.bin$~D', $file)) return [];
+    $data = json_decode(file_get_contents(__DIR__ . '/' . $file), true);
+    return $data ?? [];
+}
+
+function journalSubject($post) {
+    return ['Композиция' => 'Примерка', 'Свет и цвет' => 'Цвет и свет',
+            'Форма холста' => 'Развеска'][$post['tag']] ?? $post['tag'];
+}
+
+function journalWall($room, $works, $choice, $quick = []) {
+    $tile = $room['tile'];
+    $scale = ($room['r'] - $room['l']) / $room['cm'];
+    $set = $room['options'][$choice];
+    $width = 10 * (count($set)-1); // gap between canvases, cm
+    foreach ($set as $slug) $width += $works[$slug]['w'];
+    $left = $room['cx'] - $scale * $width / 2;
+    $base = $room['bottom'] - $scale * ($room['offsets'][$choice] ?? 0);
+    ?>
+    <span class="plate">
+      <img class="wall-tile t<?= $tile ?>" loading="lazy" decoding="async" alt="" src="<?= esc($room['background']) ?>">
+      <?php foreach ($set as $slug):
+          $work = $works[$slug];
+          $src = $work['wallImg'] ?? $work['img'];
+          $w = $work['w'] * $scale;
+          $h = $work['h'] * $scale;
+          $style = sprintf('left:%.4f%%;top:%.4f%%;width:%.4f%%;height:%.4f%%',
+              100*$left/768, 100*($base-$h)/512, 100*$w/768, 100*$h/512);
+          $left += $w + 10*$scale;
+          // Some catalogue photos include a white border outside the frame.
+          $margin = $room['frameMargin'][$slug] ?? 0; ?>
+        <span class="canvas <?= esc($work['shape']) ?>" style="<?= $style ?>">
+          <img loading="lazy" decoding="async" alt="<?= $quick ? '' : esc($work['story']) ?>" src="<?= esc($quick[$src] ?? $src) ?>"
+            <?= $margin ? sprintf('style="transform:scale(%.5f)"',100/(100-2*$margin)) : '' ?>>
+        </span>
+      <?php endforeach; ?>
+    </span>
+    <?php
+}
+
+function journalExample($room, $works) {
+    $multiple = count($room['options']) > 1;
+    ?>
+    <figure class="example">
+    <fieldset>
+      <legend><?= esc($room['caption']) ?></legend>
+      <?php if ($multiple): foreach ($room['labels'] as $j => $label): ?>
+        <input type="radio" name="example" id="ex<?= $j ?>" <?= $j === 0 ? 'checked' : '' ?>>
+      <?php endforeach; endif; ?>
+      <div class="alternatives">
+      <?php foreach ($room['options'] as $j => $set): ?>
+        <a class="sample v<?= $j ?>" href="/?art=<?= esc($set[0]) ?>" aria-label="Открыть картину «<?= esc($works[$set[0]]['title']) ?>»"><?php journalWall($room, $works, $j); ?></a>
+      <?php endforeach; ?>
+      </div>
+      <?php if ($multiple): ?>
+        <div class="choice" style="--count:<?= count($room['options']) ?>">
+        <?php foreach ($room['labels'] as $j => $label): ?>
+          <label for="ex<?= $j ?>"><?= esc($label) ?></label>
+        <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+      <?php foreach ($room['options'] as $j => $set): ?>
+        <div class="legend v<?= $j ?>">
+        <?php foreach ($set as $slug):
+            $w = $works[$slug];
+            $size = $w['shape'] === 'round' ? 'Ø '.$w['w'] : $w['w'].' × '.$w['h']; ?>
+          <div><a href="/?art=<?= esc($slug) ?>">«<?= esc($w['title']) ?>»</a> · <?= esc($size) ?> см
+          <small><?= $w['status'] === 'archive' ? 'Архив · на заказ' : 'В наличии' ?></small></div>
+        <?php endforeach; ?>
+        </div>
+      <?php endforeach; ?>
+    </fieldset>
+    <figcaption>Визуализация · <?= esc($room['ref']) ?> <?= (int)$room['cm'] ?> см</figcaption>
+    </figure>
+    <?php
+}
+
+function journalCard($key, $post, $works, $quick, $feature = false) {
+    ?>
+    <a class="entry<?= $feature ? ' feature' : '' ?>" href="/?article=<?= esc($key) ?>" data-topic="<?= esc(journalSubject($post)) ?>">
+    <?php if (isset($post['room'])) {
+        journalWall($post['room'], $works, 0, $quick);
+    } else {
+        $photo = reset($post['photos']);
+        $w = $works[$photo['slug']];
+        $src = $w['wallImg'] ?? $w['img'];
+        $scale = ($photo['r'] - $photo['l'])/$photo['ref'];
+        $width = $w['w']*$scale;
+        $h = $w['h']*$scale;
+        $css = sprintf('left:%.3f%%;top:%.3f%%;width:%.3f%%;height:%.3f%%',
+            50*($photo['r']+$photo['l']-$width)/$photo['width'],100*($photo['top']-$photo['gap']*$scale-$h)/$photo['height'],
+            100*$width/$photo['width'],100*$h/$photo['height']); ?>
+        <span class="plate" style="aspect-ratio:<?= $photo['width'] ?>/<?= $photo['height'] ?>">
+          <img alt="" loading="lazy" class="bg" src="<?= esc($photo['bg']) ?>">
+          <img alt="" loading="lazy" class="canvas <?= esc($w['shape']) ?>" src="<?= esc($quick[$src] ?? $src) ?>" style="<?= $css ?>">
+        </span>
+    <?php } ?>
+      <div class="entry-copy"><span class="topic"><?= esc(journalSubject($post)) ?></span>
+      <h2><?= esc($post['name']) ?></h2>
+      <?php if ($feature): ?><p><?= esc($post['intro']) ?></p><span class="read">Читать статью →</span><?php endif; ?></div>
+    </a>
+    <?php
+}
+
+function journalList($articles, $works, $quick) {
+    ?>
+    <div class="mast"><h1>Журнал</h1><p>Как выбрать картину, найти для неё место в доме и увидеть результат ещё до покупки.</p></div>
+    <div class="filters" hidden role="group" aria-label="Темы журнала">
+      <button type="button" aria-pressed="true" data-filter="">Все статьи</button>
+      <?php foreach (array_unique(array_map('journalSubject', $articles)) as $topic): ?>
+        <button type="button" aria-pressed="false" data-filter="<?= esc($topic) ?>"><?= esc($topic) ?></button>
+      <?php endforeach; ?>
+    </div>
+    <section class="entries" aria-label="Статьи">
+    <?php foreach ($articles as $key => $item) journalCard($key, $item, $works, $quick, $key === array_key_first($articles)); ?>
+    </section>
+    <script>
+    const filters=document.querySelector('.filters');
+    const items=document.querySelectorAll('.entries .entry');
+    filters.hidden=false;
+    filters.addEventListener('click',event=>{
+        const b=event.target.closest('button');
+        if(!b)return;
+        filters.querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
+        items.forEach(item=>{item.hidden=!!b.dataset.filter && item.dataset.topic!==b.dataset.filter});
+    });
+    </script>
+    <?php
+}
+
+function journalStory($post, $heading, $works, $author) {
+    ?>
+    <article class="story">
+      <div class="cap"><?= esc($post['tag']) ?><span></span><?= esc($author) ?></div>
+      <h1><?= $heading ?></h1>
+      <p class="intro"><?= esc($post['intro']) ?></p>
+      <section class="copy">
+      <?php foreach ($post['body'] as $part) {
+          if ($part === '@room') journalExample($post['room'], $works);
+          elseif ($part === '@plan') journalPlan($post['room']['diagram']);
+          elseif (strpos($part, '## ') === 0) echo '<h2>'.esc(substr($part,3)).'</h2>';
+          else echo '<p>'.articleText($part,$works).'</p>';
+      } ?>
+      <a href="/#works" class="read">Смотреть картины →</a>
+      </section>
+    </article>
+    <?php
+}
+
+function journalPlan($key) {
+    $labels = [
+        'bed'=>'От спинки до потолка 95 см. Для панорамы высотой 40 см остаётся 20 см снизу и 35 см сверху.',
+        'hall'=>'Вид сверху. Из прихожей видна торцевая стена, из соседней комнаты — боковая.',
+        'table'=>'Посмотрите на картину из-за стола и с дивана. На второй линии взгляда оказался светильник.',
+        'stairs'=>'На каждые две ступени по 17 см центр следующей картины поднимается на 34 см.',
+        'call'=>'Камера видит только часть стены. Отметьте свободное место сбоку от плеча.',
+        'large'=>'140 см между шкафом и шторой. По обе стороны холста шириной 80 см останется по 30 см.',
+        'photos'=>'Четыре рамки 20 × 25 см, картина 60 × 80 см и промежутки по 6 см. Обе раскладки занимают 112 см.',
+        'pair'=>'Два холста по 60 см и промежуток 10 см. Горизонты показаны условно.',
+        'chair'=>'Пример для уровня взгляда 115 см. У круглого холста диаметром 70 см края окажутся на высоте 80 и 150 см.',
+        'light'=>'Вид сверху. Сместите лампу в сторону, чтобы отражённый свет прошёл мимо вас.',
+        'scale'=>'Измеряйте расстояние между теми же точками, которые отметите на фотографии. Здесь это края подлокотников.'
+    ];
+    $caption = $labels[$key];
+    ?>
+    <figure class="plan">
+      <svg viewBox="0 0 320 172" role="img" aria-label="<?= esc($caption) ?>">
+      <?php if ($key === 'bed'): ?>
+        <g class="sketch"><path d="M18 12H302M62 157V113Q62 107 68 107H236Q242 107 242 113V157"/>
+          <path d="M77 151L80 124Q112 128 145 124L149 151M155 151L159 124Q192 128 225 124L227 151M43 163V156Q43 151 49 151H255Q261 151 261 156V163"/></g>
+        <rect class="frame" x="97" y="47" width="110" height="40"/>
+        <path class="measure" d="M239 12H268M239 107H268M262 12V107M213 47H234M213 87H234M229 12V107"/>
+        <text x="151" y="72">110 × 40 см</text><text x="201" y="34">35 см</text><text x="201" y="102">20 см</text><text x="285" y="64">95 см</text>
+      <?php elseif ($key === 'hall'): ?>
+        <path class="sketch" d="M17 48H291V128H17M111 128V163M180 128V163M111 128H180" />
+        <path class="measure" stroke-width="3" d="M291 62V114M116 48H175"/>
+        <g class="measure"><path stroke-dasharray="4 3" d="M34 88H284M145 152V54"/><path d="M278 83l7 5-7 5M140 60l5-7 5 7"/></g>
+        <text x="145" y="33">Боковая стена</text><text x="271" y="33">Торец</text><text x="39" y="78">Вход</text><text x="222" y="155">Комната</text>
+      <?php elseif ($key === 'table'): ?>
+        <g class="sketch"><path d="M22 10H300V160H22M82 10V78M69 92L75 78H89L96 92ZM183 117H291M189 117V159M286 117V159"/>
+        <circle cx="32" cy="98" r="9"/><circle cx="161" cy="89" r="9"/><path d="M19 156V122Q31 107 43 122V156M149 148V113Q161 98 173 113V148"/></g>
+        <path class="measure" d="M41 98L295 47M170 89L295 47" stroke-dasharray="4 3"/>
+        <path class="frame" d="M295 23h5v53h-5z"/>
+        <text x="42" y="81">Диван</text><text x="160" y="69">Стол</text><text x="248" y="31">Картина</text>
+      <?php elseif ($key === 'stairs'): ?>
+        <path class="sketch" d="M18 156h95v-17h32v-17h32v-17h32V88h32V71h62"/>
+        <rect class="frame" x="84" y="62" width="48" height="54"/><rect class="frame" x="148" y="28" width="48" height="54"/>
+        <path class="measure" d="M54 118L225 27M108 89H237M172 55H237M232 55V89M229 58l6-6M229 92l6-6"/>
+        <g fill="var(--gold)"><circle cx="108" cy="89" r="2.5"/><circle cx="172" cy="55" r="2.5"/></g>
+        <text x="261" y="49">34 см</text><text x="195" y="153">2 × 17 см</text>
+      <?php elseif ($key === 'call'): ?>
+        <rect class="sketch" x="21" y="13" width="278" height="146" rx="8"/>
+        <rect class="frame" x="42" y="38" width="92" height="69"/>
+        <path class="sketch" d="M145 159V140Q145 127 187 116V104Q171 95 171 69A33 33 0 0 1 237 69Q237 94 221 104V116Q263 127 263 140V159"/>
+        <path class="measure" d="M103 13V159M249 13V159" stroke-dasharray="4 4"/>
+        <text x="88" y="76">Картина</text><text x="180" y="148">Узкий кадр</text>
+      <?php elseif ($key === 'large'): ?>
+        <rect class="frame" x="112" y="35" width="96" height="120"/>
+        <path class="sketch" d="M76 28V161M244 28V161"/>
+        <path class="measure" d="M76 33V15H126M194 15H244V33M76 98H112M208 98H244M73 101l6-6M109 101l6-6M205 101l6-6M241 101l6-6"/>
+        <text x="160" y="19">140 см</text><text x="160" y="100">80 × 100 см</text><text x="94" y="90">30</text><text x="226" y="90">30</text>
+      <?php elseif ($key === 'photos'): ?>
+        <?php foreach ([25,183] as $i=>$x): ?>
+          <g transform="translate(<?= $x ?> 40)">
+            <rect class="frame" x="<?= $i ? 0 : 26 ?>" y="0" width="60" height="80"/>
+            <g class="sketch">
+              <?php foreach ([$i ? 66 : 0,92] as $fx): ?>
+                <rect x="<?= $fx ?>" y="12" width="20" height="25"/>
+                <rect x="<?= $fx ?>" y="43" width="20" height="25"/>
+              <?php endforeach; ?>
+            </g>
+            <path class="measure" d="M0 88V98M112 88V98M0 94H112"/>
+            <text x="56" y="112">112 см</text>
+          </g>
+        <?php endforeach; ?>
+        <text x="81" y="24">По бокам</text><text x="239" y="24">С одной стороны</text>
+      <?php elseif ($key === 'pair'): ?>
+        <rect class="frame" x="69" y="27" width="84" height="112"/><rect class="frame" x="167" y="27" width="84" height="112"/>
+        <path class="sketch" d="M69 72H153M167 60H251"/>
+        <path class="measure" d="M153 22V11H167V22M69 144V156H127M193 156H251V144"/>
+        <text x="199" y="16">10 см</text><text x="111" y="104">60 × 80</text><text x="209" y="104">60 × 80</text><text x="160" y="160">130 см</text>
+      <?php elseif ($key === 'chair'): ?>
+        <g class="sketch"><path d="M12 159H309M26 78Q16 108 35 123H94V110H45L39 78ZM39 123L30 159M84 123L94 159"/>
+        <circle cx="61" cy="48" r="12"/><path d="M49 61L45 109H92Q103 111 105 124L108 154H124M62 64L64 90H91"/></g>
+        <circle class="frame" cx="219" cy="49.75" r="33.25"/>
+        <path class="measure" d="M73 49.75H270M255 16.5H270M255 83H270M142 50V94M142 119V159" stroke-dasharray="3 3"/>
+        <text x="142" y="111">115 см</text><text x="291" y="21">150</text><text x="291" y="54">115</text><text x="291" y="87">80</text>
+      <?php elseif ($key === 'light'): ?>
+        <path class="sketch" d="M16 18H304"/><path class="frame" d="M107 15H213V22H107Z"/>
+        <path class="measure" d="M61 117L160 22L259 117M253 117H259V111"/>
+        <path class="measure" stroke-dasharray="3 3" d="M160 22V123"/>
+        <circle class="frame" cx="61" cy="117" r="10"/><circle class="sketch" cx="160" cy="129" r="8"/>
+        <text x="61" y="149">Лампа</text><text x="160" y="153">Вы</text><text x="259" y="149">Отражение</text>
+      <?php elseif ($key === 'scale'): ?>
+        <path class="sketch" d="M51 107V62Q51 54 60 54H260Q269 54 269 62V107M160 54V88M56 104H264M48 111V121M272 111V121"/>
+        <rect class="sketch" x="40" y="77" width="16" height="34" rx="4"/><rect class="sketch" x="264" y="77" width="16" height="34" rx="4"/>
+        <rect class="sketch" x="56" y="88" width="208" height="14" rx="4"/>
+        <path class="measure" d="M40 77V33H280V77"/><circle class="frame" cx="40" cy="77" r="4"/><circle class="frame" cx="280" cy="77" r="4"/>
+        <text x="160" y="24">240 см</text><text x="64" y="147">Точка 1</text><text x="256" y="147">Точка 2</text>
+      <?php endif; ?>
+      </svg>
+      <figcaption><?= esc($caption) ?></figcaption>
+    </figure>
+    <?php
+}
+
+
 function articlePage($html, $key) {
     if (!preg_match('~<script type="application/json" id="site-data">(.*?)</script>~s', $html, $match)) return false;
     $catalogue = json_decode($match[1], true);
-    if (!isset($catalogue['articles'][$key])) return false;
-    $articles = $catalogue['articles'];
-    $post = $articles[$key];
+    $issue = journalData($catalogue);
+    $articles = $issue + $catalogue['articles'];
+    $listing = $key === null;
+    if (!$listing && !isset($articles[$key])) return false;
+    $post = $listing ? reset($articles) : $articles[$key];
     $works = array_column($catalogue['works'], null, 'slug');
     $author = $catalogue['brand'];
-    $gallery = $catalogue['galleries'][$post['gallery']];
-    preg_match('~var INTERIORS = (.*);~', $html, $scenes);
-    $sofa = array_column(json_decode($scenes[1], true), null, 'key')['sofa'];
     preg_match('~<style id="site-fonts">.*?</style>~s', $html, $fonts);
     preg_match('~<script id="initial-theme">.*?</script>~s', $html, $theme);
+    preg_match('~id="art-previews">(.*?)</script>~s', $html, $previews);
+    $quick = json_decode($previews[1], true);
     $home = 'https://majewska-art.by/';
-    $url = $home . '?article=' . $key;
-    $title = $post['name'] . ' — ' . $author;
-    $cover = $works[$post['options'][$post['default']][0]];
-    $schema = [
-        '@context' => 'https://schema.org', '@type' => 'Article',
-        '@id' => $url . '#article', 'url' => $url, 'mainEntityOfPage' => $url,
-        'headline' => $post['name'], 'inLanguage' => 'ru', 'description' => $post['description'],
-        'datePublished' => $post['date'], 'image' => $home . $cover['shareImage'],
-        'author' => ['@type' => 'Person', '@id' => $home . '#artist', 'name' => $author, 'url' => $home],
-    ];
-    $choices = $post['options'];
-    $number = array_search($key, array_keys($articles), true) + 1;
-    $heading = str_replace(esc($post['em']), '<i>' . esc($post['em']) . '</i>', esc($post['name']));
+    $url = $home . ($listing ? '?journal' : '?article=' . $key);
+    $title = ($listing ? 'Журнал о картинах в интерьере' : $post['name']) . ' — ' . $author;
+    $description = $listing ? 'Советы Ангелины Маевской по выбору картин для дома, примеры в интерьере и схемы развески с размерами.' : $post['description'];
+    $cover = $works[$post['room']['options'][0][0] ?? $post['options'][$post['default']][0]];
+    $person = ['@type'=>'Person','@id'=>$home.'#artist','name'=>$author,'url'=>$home];
+    if ($listing) {
+        $rows = [];
+        foreach ($articles as $id=>$item) {
+            $rows[] = ['@type'=>'ListItem','position'=>count($rows)+1,'name'=>$item['name'],'url'=>$home.'?article='.$id];
+        }
+        $schema = ['@context'=>'https://schema.org','@type'=>'CollectionPage','url'=>$url,'name'=>$title,
+            'author'=>$person,'description'=>$description,'inLanguage'=>'ru','image'=>$home.$cover['shareImage'],
+            'mainEntity'=>['@type'=>'ItemList','numberOfItems'=>count($rows),'itemListElement'=>$rows]];
+    } else {
+        $schema = [
+            '@context'=>'https://schema.org', '@type'=>'Article', '@id'=>$url.'#article',
+            'url'=>$url, 'mainEntityOfPage'=>$url, 'isPartOf'=>['@type'=>'CollectionPage','url'=>$home.'?journal'],
+            'headline'=>$post['name'], 'inLanguage'=>'ru', 'description'=>$description,
+            'datePublished'=>$post['date'], 'image'=>$home.$cover['shareImage'], 'author'=>$person,
+        ];
+        $heading = str_replace(esc($post['em']), '<i>'.esc($post['em']).'</i>', esc($post['name']));
+        if (!isset($issue[$key])) {
+            $gallery = $catalogue['galleries'][$post['gallery']];
+            preg_match('~var INTERIORS = (.*);~', $html, $scenes);
+            $sofa = array_column(json_decode($scenes[1], true), null, 'key')['sofa'];
+            $choices = $post['options'];
+            $number = array_search($key, array_keys($catalogue['articles']), true) + 1;
+        }
+    }
     ?>
 <!doctype html>
 <html lang="ru"><head>
@@ -391,11 +658,11 @@ function articlePage($html, $key) {
 <title><?= esc($title) ?></title>
 <link rel="canonical" href="<?= esc($url) ?>">
 <meta name="robots" content="index,follow,max-image-preview:large">
-<meta name="description" content="<?= esc($post['description']) ?>">
-<meta property="og:type" content="article">
+<meta name="description" content="<?= esc($description) ?>">
+<meta property="og:type" content="<?= $listing ? 'website' : 'article' ?>">
 <meta property="og:url" content="<?= esc($url) ?>">
 <meta property="og:title" content="<?= esc($title) ?>">
-<meta property="og:description" content="<?= esc($post['description']) ?>">
+<meta property="og:description" content="<?= esc($description) ?>">
 <meta property="og:image" content="<?= esc($home . $cover['shareImage']) ?>">
 <meta property="og:image:alt" content="<?= esc($cover['story']) ?>">
 <meta name="twitter:card" content="summary_large_image">
@@ -465,7 +732,7 @@ figcaption { color:var(--quiet); font-size:13px; line-height:1.62; margin-top:11
   .plan figcaption { font-size:12px }
 }
 
-<?php foreach ($choices as $i => $_): ?>
+<?php foreach (($choices ?? []) as $i => $_): ?>
 #plan<?= $i ?>:checked ~ svg .v<?= $i ?> { display:inline }
 #plan<?= $i ?>:checked ~ .choice [for="plan<?= $i ?>"] { background:var(--selected); border-color:var(--accent) }
 #plan<?= $i ?>:focus-visible ~ .choice [for="plan<?= $i ?>"] { outline:2px solid var(--gold); outline-offset:2px }
@@ -516,17 +783,94 @@ footer { border-top:1px solid var(--line); padding:27px 0 43px }
   footer { font-size:10px }
   .scene { margin:0 -1.5vw 11px }
 }
+[hidden] {display:none!important}
+.mast {display:flex;align-items:center;justify-content:space-between;gap:30px;padding:clamp(32px,5vw,65px) 0 32px}
+.mast h1 {font-size:clamp(66px,8vw,112px);margin:0;font-style:italic;color:var(--gold);line-height:1.04}
+.mast p {max-width:38ch;color:var(--quiet);margin:0;font-size:clamp(15px,1.6vw,18px)}
+.filters {display:flex;flex-wrap:wrap;gap:8px;margin:0 0 32px}
+.filters button {font:inherit;font-size:14px;line-height:1.2;min-height:42px;border-radius:24px;background:none;color:var(--ink);border:1px solid var(--line);cursor:pointer;padding:7px 20px}
+.filters button:hover {border-color:var(--gold)}
+.filters [aria-pressed=true] {background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.entries,.more-stories {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:46px 28px;margin-bottom:72px}
+.entry {display:block;text-decoration:none}
+.entry.feature {grid-column:1/-1;display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:5%;padding-bottom:42px;border-bottom:1px solid var(--line)}
+.entry h2 {font-size:clamp(26px,2.5vw,33px);margin:8px 0 0;line-height:1.08}
+.entry.feature h2 {font-size:clamp(36px,3.45vw,51px)}
+.feature p {font-size:15px;line-height:1.65;color:var(--quiet);margin:17px 0 8px}
+.feature .read {font-size:12px;margin-bottom:0}
+.topic {display:block;margin-top:19px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.feature .topic {margin-top:0}
+.plate {display:block;position:relative;aspect-ratio:3/2;overflow:hidden;border-radius:9px;background:var(--line);isolation:isolate}
+.wall-tile {position:absolute;display:block;width:200%;height:200%;max-width:none;left:0;top:0}
+.t1,.t3 {left:-100%}.t2,.t3 {top:-100%}
+.plate .canvas {box-shadow:1px 3px 6px #1a130b55,0 1px 1px #20180966}
+.plate span.canvas {overflow:hidden}
+.plate span.canvas img {display:block;width:100%;height:100%}
+.plate .arch {box-shadow:none}
+.story {max-width:760px;margin:0 auto;padding-top:clamp(32px,5vw,72px)}
+.story .intro {max-width:630px;font-size:clamp(17px,1.75vw,20px);margin-bottom:32px}
+.story .copy {max-width:none}
+.story .copy>p,.story .copy>h2 {max-width:665px}
+.story .copy>h2 {margin-top:1.1em}
+.story .copy>h2:first-child {border-top:1px solid var(--line);padding-top:32px}
+.example {margin:32px 0 40px}
+.example .choice {grid-template-columns:repeat(var(--count),minmax(0,1fr));margin-top:12px}
+.example .legend {font-size:15px;margin-top:12px}
+.legend small {color:var(--quiet);margin-left:8px;white-space:nowrap}
+.example figcaption {margin-top:4px}
+.sample {display:block}
+.example input~.alternatives .sample,.example input~.legend {display:none}
+<?php foreach ([0,1,2] as $j): ?>
+#ex<?= $j ?>:checked~.alternatives .v<?= $j ?>,#ex<?= $j ?>:checked~.legend.v<?= $j ?> {display:block}
+#ex<?= $j ?>:checked~.choice [for=ex<?= $j ?>] {background:var(--selected);border-color:var(--accent)}
+#ex<?= $j ?>:focus-visible~.choice [for=ex<?= $j ?>] {outline:2px solid var(--gold);outline-offset:2px}
+<?php endforeach; ?>
+.more-stories {grid-template-columns:repeat(2,minmax(0,1fr));max-width:820px;margin:0 auto 52px;gap:24px;padding-top:25px;border-top:1px solid var(--line)}
+.more-stories>div {grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+.more-stories>div a {font-size:14px}
+.more-stories>div h2 {margin:0;font-size:34px}
+.story .plan svg {max-width:560px;margin:0 auto}
+.story .plan text {font-size:12px}
+.plan .hint {fill:var(--gold)}
+.plan .faint {stroke:var(--accent);stroke-dasharray:3 3}
+@media(max-width:950px){
+ .entries {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .entry.feature {grid-template-columns:1fr 1fr;gap:24px}
+ .feature p {display:none}
+}
+@media(max-width:680px){
+ .mast {display:block;padding:24px 0}
+ .mast p {margin-top:12px}
+ .filters {gap:6px;margin-bottom:24px}
+ .filters button {font-size:13px;min-height:38px;padding-inline:13px}
+ .entries,.entry.feature,.more-stories {display:block;margin-bottom:32px}
+ .entry,.entry.feature {margin-bottom:32px;padding-bottom:0;border:0}
+ .entry .entry-copy .topic {margin-top:14px;font-size:10px}
+ .entry h2,.entry.feature h2 {font-size:30px}
+ .feature .read {display:none}
+ .story h1 {font-size:clamp(36px,8vw,43px)}
+ .story .cap {font-size:9px;letter-spacing:.1em}
+ .story .cap span {margin-inline:9px;width:21px}
+ .story .intro {margin-bottom:25px;font-size:16px}
+ .story .copy>h2:first-child {padding-top:24px}
+ .more-stories>div {margin-bottom:22px}
+ .more-stories>div h2 {font-size:29px}
+ .story .plan {padding:14px 5px}
+ .example .legend {font-size:14px}
+ .example legend {font-size:13px}
+}
 </style></head>
 <body>
-<?php ob_start(); ?>
-<nav aria-label="Статьи">
-<?php foreach ($articles as $slug => $item): ?>
-  <a href="/?article=<?= esc($slug) ?>" <?= $key === $slug ? 'aria-current="page"' : '' ?> title="<?= esc($item['name']) ?>"><?= esc($item['nav']) ?></a>
-<?php endforeach; ?>
-</nav>
-<?php $nav = ob_get_clean(); ?>
-<header><a class="brand" href="/"><?= esc($author) ?></a><?= $nav ?><small>Об искусстве дома</small></header>
+<header><a class="brand" href="/"><?= esc($author) ?></a>
+<nav aria-label="Разделы">
+  <a href="/#works">Картины</a>
+  <a href="/?journal" <?= $listing ? 'aria-current="page"' : '' ?>>Журнал</a>
+  <a href="/#about">Обо мне</a>
+</nav><small>Об искусстве дома</small></header>
 <main>
+<?php if ($listing): journalList($articles, $works, $quick);
+elseif (isset($issue[$key])): journalStory($post,$heading,$works,$author);
+else: ?>
 <article>
 <div class="lead">
   <div><div class="cap"><?= sprintf('%02d', $number) ?><span></span><?= esc($post['tag']) ?></div>
@@ -592,7 +936,18 @@ footer { border-top:1px solid var(--line); padding:27px 0 43px }
 <a class="read" href="/?gallery=<?= esc($post['gallery']) ?>"><?= esc($gallery['title']) ?> ↗</a>
 </section></div>
 </article>
-<?= $nav ?>
+<?php endif; ?>
+<?php if (!$listing):
+    $related = $post['room']['related'] ?? [
+        'kartiny-dlya-gostinoy'=>['bolshaya-kartina-v-malenkoy-komnate','primerit-kartinu-po-foto'],
+        'kartiny-s-zolotom'=>['bezhevaya-gostinaya','bliki-na-kartine'],
+        'kartiny-s-ptitsami'=>['dekor-komoda-v-prihozhey','kartiny-vdol-lestnitsy']
+    ][$post['gallery']]; ?>
+<section class="more-stories">
+  <div><h2>Читайте дальше</h2><a href="/?journal">Весь журнал →</a></div>
+  <?php foreach ($related as $slug) if (isset($articles[$slug])) journalCard($slug,$articles[$slug],$works,$quick); ?>
+</section>
+<?php endif; ?>
 </main>
 <footer><a href="/#contact">Связаться с Ангелиной</a><a href="/">Каталог картин ↗</a></footer>
 </body></html>
@@ -705,6 +1060,10 @@ $russian = isRussianVisit($_SERVER);
 $info = $_GET['info'] ?? '';
 if ($info === 'terms' || $info === 'privacy') {
     infoPage($html, $info, $russian);
+    exit;
+}
+if (isset($_GET['journal']) && !isset($_GET['article']) && !isset($_GET['art']) && !isset($_GET['gallery']) && !isset($_GET['collection'])) {
+    articlePage($html, null);
     exit;
 }
 if (isset($_GET['article']) && !isset($_GET['art']) && !isset($_GET['gallery']) && !isset($_GET['collection'])) {

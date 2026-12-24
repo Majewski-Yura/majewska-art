@@ -86,6 +86,8 @@ def check_sitemap():
     expected.update({HOME + '?art=' + w['slug']: HOME + w['img'] for w in WORKS})
     expected.update({HOME + '?gallery=' + key: None for key in GALLERIES})
     expected.update({HOME + '?article=' + key: None for key in ARTICLES})
+    expected.update({HOME + '?article=' + key: None for key in DATA['journal']['posts']})
+    expected[HOME + '?journal'] = None
     pairs = [(node.findtext('s:loc', namespaces=ns), node.findtext('i:image/i:loc', namespaces=ns))
              for node in root.findall('s:url', ns)]
     assert len(pairs) == len(expected) and dict(pairs) == expected, 'Incorrect sitemap links'
@@ -249,6 +251,57 @@ def check_article(key, article):
         assert f'src="interiors/sofa-{room}.jpg"' in page
 
 
+def check_journal():
+    index = DATA['journal']
+    raw = Path(index['source']).read_bytes()
+    assert index['source'] == 'media/issue-' + hashlib.sha256(raw).hexdigest()[:20] + '.bin'
+    posts = json.loads(raw)
+    assert list(index['posts']) == list(posts)
+    assert set(index['rooms']) == {post['room']['background'] for post in posts.values()}
+    assert all(Path(bg).is_file() and bg in PAGE for bg in index['rooms'])
+    listing = fetch('journal')
+    meta = Head(listing).values
+    assert meta['canonical'] == meta['og:url'] == [HOME + '?journal']
+    schema = json.loads(listing.split('<script type="application/ld+json">')[1].split('</script>')[0])
+    assert schema['@type'] == 'CollectionPage'
+    keys = [*posts, *ARTICLES]
+    assert [row['url'] for row in schema['mainEntity']['itemListElement']] == [HOME + '?article=' + key for key in keys]
+    assert listing.count('<a class="entry') == len(keys)
+    assert all(listing.count(f'href="/?article={key}"') == 1 for key in keys)
+    assert PAGE.count('href="/?journal"') >= 3
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(check_story, posts.items()))
+    print(f'Checked journal with {len(keys)} articles.')
+
+
+def check_story(item):
+    key, post = item
+    page = fetch('article=' + key)
+    assert not re.search('Warning:|Fatal error:|Notice:', page)
+    url = HOME + '?article=' + key
+    meta = Head(page).values
+    assert meta['canonical'] == meta['og:url'] == [url], key
+    assert meta['robots'][0].startswith('index,follow') and meta['og:type'] == ['article']
+    assert meta['description'] == [post['description']]
+    schema = json.loads(page.split('<script type="application/ld+json">')[1].split('</script>')[0])
+    assert schema['@type'] == 'Article' and schema['headline'] == post['name'] and schema['url'] == url
+    assert schema['author']['name'] == DATA['brand'] and schema['isPartOf']['url'] == HOME + '?journal'
+    assert page.count('<h1>') == 1 and post['intro'] in unescape(page)
+    room = post['room']
+    assert page.count('<figure class="plan">') == int('diagram' in room)
+    assert page.count('<a class="sample v') == len(room['options'])
+    assert all(f'href="/?article={s}"' in page for s in room['related']) and len(room['related']) == 2
+    by_slug = {w['slug']: w for w in WORKS}
+    assert not re.search(r'\[[a-z0-9-]+\]', page.split('<section class="copy">')[1].split('</section>')[0])
+    assert f'src="{room["background"]}"' in page
+    for selected in room['options']:
+        for slug in selected:
+            w = by_slug[slug]
+            assert f'href="/?art={slug}"' in page and f'src="{w.get("wallImg") or w["img"]}"' in page
+            scale = (room['r'] - room['l']) / room['cm']
+            assert f'width:{100*w["w"]*scale/768:.4f}%;height:{100*w["h"]*scale/512:.4f}%' in page
+
+
 def check(query, work):
     page = fetch(query)
     portrait_link = query == 'share=angelina'
@@ -303,7 +356,7 @@ if __name__ == '__main__':
         check_gallery(key)
     for key, article in ARTICLES.items():
         check_article(key, article)
-    print(f'Checked {len(ARTICLES)} public articles.')
+    check_journal()
     cases = [('', None), ('share=angelina', None)] + [('art=' + w['slug'], w) for w in (WORKS[:1] if args.sample else WORKS)]
     if not args.sample:
         cases.extend([('utm_source=ig&art=' + WORKS[-1]['slug'], WORKS[-1]),

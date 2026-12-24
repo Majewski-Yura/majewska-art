@@ -43,3 +43,10 @@
 !scripts/check-indexnow.py
 
 !media/font-*.bin
+
+!journal/
+!journal/*.md
+!journal/*.json
+!scripts/build-journal.py
+!scripts/check-journal.cjs
+!media/issue-*.bin

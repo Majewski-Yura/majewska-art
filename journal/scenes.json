@@ -1,0 +1,500 @@
+{
+  "bezhevaya-gostinaya": {
+    "background": "media/rooms-4d7b16b12d086b00e001.webp",
+    "tile": 0,
+    "ref": "Диван",
+    "cm": 250,
+    "l": 69,
+    "r": 680,
+    "cx": 375,
+    "bottom": 271,
+    "caption": "Море и васильки над бежевым диваном",
+    "options": [
+      [
+        "zvuki-morya"
+      ],
+      [
+        "rodnye-kraya"
+      ]
+    ],
+    "related": [
+      "kartina-na-oboyah-s-risunkom",
+      "primerit-kartinu-po-foto"
+    ],
+    "labels": [
+      "Волна",
+      "Васильки"
+    ]
+  },
+  "kartina-nad-vysokim-izgolovem": {
+    "background": "media/rooms-4d7b16b12d086b00e001.webp",
+    "tile": 1,
+    "ref": "Изголовье",
+    "cm": 180,
+    "l": 109,
+    "r": 661,
+    "cx": 385,
+    "bottom": 244,
+    "caption": "Панорамы над светлым изголовьем",
+    "options": [
+      [
+        "teploe-more"
+      ],
+      [
+        "tishina-nad-lesom"
+      ]
+    ],
+    "related": [
+      "vysota-kartiny-u-kresla",
+      "bliki-na-kartine"
+    ],
+    "diagram": "bed",
+    "labels": [
+      "110 × 40 см",
+      "100 × 50 см"
+    ]
+  },
+  "podarok-na-novosele": {
+    "background": "media/rooms-4d7b16b12d086b00e001.webp",
+    "tile": 2,
+    "ref": "Консоль",
+    "cm": 130,
+    "l": 191,
+    "r": 604,
+    "cx": 398,
+    "bottom": 278,
+    "caption": "Аисты и летнее поле в прихожей нового дома",
+    "options": [
+      [
+        "hraniteli-doma"
+      ],
+      [
+        "rodnye-kraya"
+      ]
+    ],
+    "related": [
+      "kartina-v-podarok-na-svadbu",
+      "dom-detstva-po-fotografii"
+    ],
+    "labels": [
+      "Аисты",
+      "Васильки"
+    ]
+  },
+  "dekor-komoda-v-prihozhey": {
+    "background": "media/rooms-4d7b16b12d086b00e001.webp",
+    "tile": 3,
+    "ref": "Комод",
+    "cm": 165,
+    "l": 90,
+    "r": 682,
+    "cx": 378,
+    "bottom": 288,
+    "caption": "Лебедь над комодом между лампой и вазой",
+    "options": [
+      [
+        "zolotoy-moment-lebedya"
+      ]
+    ],
+    "related": [
+      "kartina-v-uzkom-koridore",
+      "vysota-kartiny-u-kresla"
+    ]
+  },
+  "kartina-v-uzkom-koridore": {
+    "background": "media/rooms-ede1c3a2a71608986499.webp",
+    "tile": 0,
+    "ref": "Скамья",
+    "cm": 90,
+    "l": 258,
+    "r": 518,
+    "cx": 388,
+    "bottom": 270,
+    "caption": "Арочная картина с лошадьми в конце коридора",
+    "options": [
+      [
+        "shtorm"
+      ]
+    ],
+    "related": [
+      "dekor-komoda-v-prihozhey",
+      "kartiny-vdol-lestnitsy"
+    ],
+    "diagram": "hall"
+  },
+  "stena-u-obedennogo-stola": {
+    "background": "media/rooms-ede1c3a2a71608986499.webp",
+    "tile": 1,
+    "ref": "Стол",
+    "cm": 150,
+    "l": 116,
+    "r": 640,
+    "cx": 378,
+    "bottom": 288,
+    "caption": "Летний луг у обеденного стола с лимонами",
+    "options": [
+      [
+        "dyhanie-leta"
+      ]
+    ],
+    "related": [
+      "stena-vmesto-televizora",
+      "bliki-na-kartine"
+    ],
+    "diagram": "table"
+  },
+  "stena-vmesto-televizora": {
+    "background": "media/rooms-ede1c3a2a71608986499.webp",
+    "tile": 2,
+    "ref": "Тумба",
+    "cm": 200,
+    "l": 65,
+    "r": 707,
+    "cx": 351,
+    "bottom": 252,
+    "caption": "Две панорамы над тумбой с пластинками",
+    "options": [
+      [
+        "vesna-prishla"
+      ],
+      [
+        "more"
+      ]
+    ],
+    "related": [
+      "kak-podobrat-vtoruyu-kartinu",
+      "bezhevaya-gostinaya"
+    ],
+    "labels": [
+      "Весна",
+      "Море"
+    ]
+  },
+  "kartiny-vdol-lestnitsy": {
+    "background": "media/rooms-ede1c3a2a71608986499.webp",
+    "tile": 3,
+    "ref": "Глубина ступени",
+    "cm": 30,
+    "l": 182,
+    "r": 256,
+    "cx": 453,
+    "bottom": 290,
+    "caption": "Две картины с птицами над лестницей",
+    "options": [
+      [
+        "vyshe-oblakov-110x90"
+      ],
+      [
+        "schastlivyy-polet"
+      ]
+    ],
+    "related": [
+      "kartina-v-uzkom-koridore",
+      "kartiny-s-ptitsami-v-interere"
+    ],
+    "diagram": "stairs",
+    "labels": [
+      "110 × 90 см",
+      "80 × 60 см"
+    ]
+  },
+  "stena-v-detskoy": {
+    "background": "media/rooms-d4124b2d57920b85ece3.webp",
+    "tile": 0,
+    "ref": "Комод",
+    "cm": 135,
+    "l": 209,
+    "r": 551,
+    "cx": 380,
+    "bottom": 251,
+    "caption": "Спящий оленёнок над комодом в детской",
+    "options": [
+      [
+        "tsvetochnaya-kolybel"
+      ]
+    ],
+    "related": [
+      "bolshaya-kartina-v-malenkoy-komnate",
+      "stena-dlya-videozvonkov"
+    ]
+  },
+  "stena-dlya-videozvonkov": {
+    "background": "media/rooms-d4124b2d57920b85ece3.webp",
+    "tile": 1,
+    "ref": "Тумба",
+    "cm": 160,
+    "l": 70,
+    "r": 595,
+    "cx": 394,
+    "bottom": 271,
+    "caption": "Берёзы на стене домашнего кабинета",
+    "options": [
+      [
+        "shepot-listev"
+      ]
+    ],
+    "related": [
+      "dekor-komoda-v-prihozhey",
+      "bliki-na-kartine"
+    ],
+    "diagram": "call"
+  },
+  "kartina-bez-sverleniya": {
+    "background": "media/rooms-d4124b2d57920b85ece3.webp",
+    "tile": 2,
+    "ref": "Скамья",
+    "cm": 155,
+    "l": 131,
+    "r": 608,
+    "cx": 370,
+    "bottom": 230,
+    "caption": "Круглый морской пейзаж под галерейной рейкой",
+    "options": [
+      [
+        "laskovoe-more"
+      ]
+    ],
+    "related": [
+      "primerit-kartinu-po-foto",
+      "dekor-komoda-v-prihozhey"
+    ]
+  },
+  "bolshaya-kartina-v-malenkoy-komnate": {
+    "background": "media/rooms-d4124b2d57920b85ece3.webp",
+    "tile": 3,
+    "ref": "Тумба",
+    "cm": 140,
+    "l": 412,
+    "r": 726,
+    "cx": 523,
+    "bottom": 276,
+    "caption": "Волна и ветка яблони в небольшой комнате",
+    "options": [
+      [
+        "zvuki-morya"
+      ],
+      [
+        "vesna-prishla"
+      ]
+    ],
+    "related": [
+      "bezhevaya-gostinaya",
+      "primerit-kartinu-po-foto"
+    ],
+    "diagram": "large",
+    "labels": [
+      "Волна",
+      "Весна"
+    ]
+  },
+  "kartina-na-oboyah-s-risunkom": {
+    "background": "media/rooms-33ed6bb84827abb2af7c.webp",
+    "tile": 0,
+    "ref": "Диван",
+    "cm": 195,
+    "l": 105,
+    "r": 700,
+    "cx": 402,
+    "bottom": 246,
+    "caption": "Море и берёзовая роща на цветочных обоях",
+    "options": [
+      [
+        "more"
+      ],
+      [
+        "shepot-listev"
+      ]
+    ],
+    "related": [
+      "bezhevaya-gostinaya",
+      "kak-podobrat-vtoruyu-kartinu"
+    ],
+    "labels": [
+      "Море",
+      "Берёзы"
+    ]
+  },
+  "semeynye-foto-i-kartina": {
+    "background": "media/rooms-33ed6bb84827abb2af7c.webp",
+    "tile": 1,
+    "ref": "Комод",
+    "cm": 185,
+    "l": 134,
+    "r": 696,
+    "cx": 419,
+    "bottom": 286,
+    "caption": "Морской пейзаж над комодом у окна",
+    "options": [
+      [
+        "bezmyatezhnost"
+      ]
+    ],
+    "related": [
+      "kak-podobrat-vtoruyu-kartinu",
+      "dom-detstva-po-fotografii"
+    ],
+    "diagram": "photos"
+  },
+  "kak-podobrat-vtoruyu-kartinu": {
+    "background": "media/rooms-33ed6bb84827abb2af7c.webp",
+    "tile": 2,
+    "ref": "Диван",
+    "cm": 280,
+    "l": 20,
+    "r": 709,
+    "cx": 365,
+    "bottom": 220,
+    "caption": "Два морских пейзажа над терракотовым диваном",
+    "options": [
+      [
+        "bezmyatezhnost",
+        "solntsem-sogretoe"
+      ]
+    ],
+    "related": [
+      "semeynye-foto-i-kartina",
+      "stena-vmesto-televizora"
+    ],
+    "diagram": "pair"
+  },
+  "vysota-kartiny-u-kresla": {
+    "background": "media/rooms-33ed6bb84827abb2af7c.webp",
+    "tile": 3,
+    "ref": "Кресло",
+    "cm": 84,
+    "l": 381,
+    "r": 651,
+    "cx": 218,
+    "bottom": 285,
+    "caption": "Круглая картина с ласточками у кресла с книгой",
+    "options": [
+      [
+        "serebryanyy-polden"
+      ],
+      [
+        "serebryanyy-polden"
+      ],
+      [
+        "serebryanyy-polden"
+      ]
+    ],
+    "related": [
+      "kartina-nad-vysokim-izgolovem",
+      "bliki-na-kartine"
+    ],
+    "diagram": "chair",
+    "offsets": [
+      0,
+      10,
+      -10
+    ],
+    "labels": [
+      "По центру",
+      "Выше на 10 см",
+      "Ниже на 10 см"
+    ]
+  },
+  "bliki-na-kartine": {
+    "background": "media/rooms-df025e29883bc042c9f3.webp",
+    "tile": 0,
+    "ref": "Консоль",
+    "cm": 145,
+    "l": 147,
+    "r": 658,
+    "cx": 428,
+    "bottom": 326,
+    "caption": "Лебедь на тёмной стене при свете лампы",
+    "options": [
+      [
+        "zolotoy-moment-lebedya"
+      ]
+    ],
+    "related": [
+      "vysota-kartiny-u-kresla",
+      "kartina-s-zolotom-i-tsvet-sten"
+    ],
+    "diagram": "light"
+  },
+  "primerit-kartinu-po-foto": {
+    "background": "media/rooms-df025e29883bc042c9f3.webp",
+    "tile": 1,
+    "ref": "Диван",
+    "cm": 240,
+    "l": 83,
+    "r": 710,
+    "cx": 397,
+    "bottom": 277,
+    "caption": "Круг, арка и прямоугольник над одним диваном",
+    "options": [
+      [
+        "serebryanyy-polden"
+      ],
+      [
+        "shtorm"
+      ],
+      [
+        "zvuki-morya"
+      ]
+    ],
+    "related": [
+      "bolshaya-kartina-v-malenkoy-komnate",
+      "razmer-kartiny-nad-divanom"
+    ],
+    "diagram": "scale",
+    "labels": [
+      "Круг",
+      "Арка",
+      "Прямоугольник"
+    ]
+  },
+  "kartina-v-podarok-na-svadbu": {
+    "background": "media/rooms-df025e29883bc042c9f3.webp",
+    "tile": 2,
+    "ref": "Стол",
+    "cm": 160,
+    "l": 100,
+    "r": 701,
+    "cx": 394,
+    "bottom": 310,
+    "caption": "Объятия и лебеди над столом для двоих",
+    "options": [
+      [
+        "silnee-vsego-na-svete"
+      ],
+      [
+        "lebedi"
+      ]
+    ],
+    "related": [
+      "podarok-na-novosele",
+      "dom-detstva-po-fotografii"
+    ],
+    "labels": [
+      "Объятие",
+      "Лебеди"
+    ],
+    "frameMargin": {
+      "silnee-vsego-na-svete": 15
+    }
+  },
+  "dom-detstva-po-fotografii": {
+    "background": "media/rooms-df025e29883bc042c9f3.webp",
+    "tile": 3,
+    "ref": "Стол",
+    "cm": 135,
+    "l": 62,
+    "r": 486,
+    "cx": 326,
+    "bottom": 285,
+    "caption": "Васильки над столом в загородном доме",
+    "options": [
+      [
+        "rodnye-kraya"
+      ]
+    ],
+    "related": [
+      "podarok-na-novosele",
+      "kartina-v-podarok-na-svadbu"
+    ]
+  }
+}

@@ -47,6 +47,12 @@ class Notifications(unittest.TestCase):
         revised = PAGE.replace(CURRENT[url]['article']['intro'], 'Updated text')
         self.assertEqual(indexnow.changed(pages(revised), CURRENT), [HOME, url])
 
+    def test_journal_update(self):
+        slug, (revision, _) = next(iter(CURRENT[HOME]['journal']['posts'].items()))
+        revised = PAGE.replace(revision, 'a' * 20)
+        self.assertEqual(indexnow.changed(pages(revised), CURRENT),
+                         [HOME, HOME + '?article=' + slug, HOME + '?journal'])
+
     def test_lastmod(self):
         revised = edit(lambda works: works[0].update(price='changed'))
         older = edit(lambda works: works.clear() or works.append(dict(CURRENT[ART], slug='old-art')))
