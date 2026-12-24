@@ -98,10 +98,13 @@ def build():
         examples = [p[9:] for p in body if p.startswith('@compare ')]
         assert len(examples) == len(set(examples))
         assert set(examples) == set(room.get('variants', {})), f'{slug}: include each variant in the article'
-        cover_works = {covers[slug]} if slug in covers else set(room['options'][0])
+        first = next(p for p in body if p == '@room' or p.startswith('@compare '))
+        expected = '@compare ' + covers[slug] if slug in covers else '@room'
+        assert first == expected, f'{slug}: start with the cover scene {expected}'
+        cover_works = [covers[slug]] if slug in covers else room['options'][0]
         prose = '\n'.join(p for p in body if not p.startswith(('@', '## ')))
-        for work in cover_works:
-            assert f'[{work}]' in prose, f'{slug}: describe the cover artwork [{work}] in the article'
+        mentions = re.findall(r'\[([a-z0-9-]+)\]', prose)
+        assert mentions[:len(cover_works)] == cover_works, f'{slug}: describe the cover artwork first'
         assert body.count('@plan') == int('diagram' in room)
         assert len(room['options']) == len(room.get('labels', [None]))
         assert Path(room['background']).is_file()

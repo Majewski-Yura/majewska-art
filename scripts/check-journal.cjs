@@ -2,7 +2,11 @@
 const assert = require('node:assert/strict');
 const {chromium, webkit} = require('playwright');
 const rooms = require('../journal/scenes.json');
-const articlesText = require('node:fs').readFileSync(require.resolve('../journal/articles.md'), 'utf8');
+const fs = require('node:fs');
+const articlesText = fs.readFileSync(require.resolve('../journal/articles.md'), 'utf8');
+const data = JSON.parse(fs.readFileSync(require.resolve('../index.html'), 'utf8')
+  .split('id="site-data">')[1].split('</script>')[0]);
+const works = new Map(data.works.map(w => [w.slug, w]));
 const base = process.argv[2] || 'http://127.0.0.1:8395/';
 
 async function checkPage(page, url) {
@@ -51,11 +55,18 @@ async function checkPage(page, url) {
       await page.setViewportSize({width:390, height:840});
       const slug = new URL(url).searchParams.get('article');
       const room = rooms[slug];
+      const cover = room ? (room.cover ? [room.cover] : room.options[0]) :
+        [data.articles[slug].cover.slug];
+      const active = room ? page.locator('.example').first().locator('.legend:visible a') :
+        page.locator('.lead .note:visible a');
+      assert.deepEqual(await active.evaluateAll(links => links.map(a => a.getAttribute('href'))),
+        cover.map(s => '/?art='+s), slug+' should open with its cover');
       const next = await page.locator('.more-stories .entry').evaluateAll(nodes => nodes.map(a => a.href));
       assert.equal(next.length, 2, url);
       for (const href of next) assert.ok(articles.some(a => a.url === href), href);
       if (!room) {
-        for (let j=0; j<3; ++j) {
+        const count = await page.locator('input[name=view]').count();
+        for (let j=0; j<count; ++j) {
           await page.locator('label[for=opt'+j+']').click();
           await page.locator('.view.v'+j).waitFor({state:'visible'});
         }
@@ -84,6 +95,19 @@ async function checkPage(page, url) {
           } else {
             assert.equal(await plate.locator('.canvas .diffuse .light img').count(), set.length, slug);
             assert.equal(await plate.locator('.diffuse').first().evaluate(el => getComputedStyle(el).mixBlendMode), 'multiply');
+            const scale = (await plate.boundingBox()).width / 768 * (room.r - room.l) / room.cm;
+            for (const [index, id] of set.entries()) {
+              const {w, h} = works.get(id);
+              const canvas = plate.locator('.canvas').nth(index);
+              const box = await canvas.boundingBox();
+              assert.ok(Math.abs(box.width - w * scale) < 1 && Math.abs(box.height - h * scale) < 1,
+                slug+' should preserve the dimensions of '+id);
+              if (!room.frameMargin?.[id]) {
+                const pigment = await canvas.locator('.pigment').boundingBox();
+                assert.ok(['x','y','width','height'].every(k => Math.abs(pigment[k] - box[k]) < 1),
+                  slug+' should show the entire artwork '+id);
+              }
+            }
           }
           const outside = await plate.evaluate(el => {
             const b = el.getBoundingClientRect();

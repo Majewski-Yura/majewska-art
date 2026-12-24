@@ -344,7 +344,7 @@ function sofaDrawing($choices, $works, $sofa) {
       <fieldset>
         <legend>Сравните размеры на схеме</legend>
         <?php foreach ($choices as $i => [$slug, , $label]): ?>
-          <input type="radio" name="plan" value="<?= esc($slug) ?>" id="plan<?= $i ?>" <?= $i === 2 ? 'checked' : '' ?>>
+          <input type="radio" name="plan" value="<?= esc($slug) ?>" id="plan<?= $i ?>" <?= $i === 0 ? 'checked' : '' ?>>
         <?php endforeach; ?>
         <svg viewBox="0 0 320 238" role="img" aria-label="Диван шириной 220 см. От спинки до нижнего края картины 25 см. Выберите размер холста под схемой.">
           <g class="sketch">
@@ -825,7 +825,7 @@ p { text-wrap:pretty; margin:0 0 1.18em }
 .intro { margin:0; color:var(--quiet); font-size:clamp(15px,1.35vw,17px); max-width:46ch; line-height:1.72 }
 fieldset { padding:0; margin:0; border:0; min-width:0 }
 legend { padding:0 0 10px; font-size:13px; color:var(--quiet) }
-.choice { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+.choice { display:grid; grid-template-columns:repeat(var(--count,3),minmax(0,1fr)); gap:6px }
 .choice label { display:flex; align-items:center; justify-content:center; border:1px solid var(--line); border-radius:32px; font-size:14px; min-height:44px; cursor:pointer; line-height:1.25 }
 .choice label:hover { border-color:var(--accent) }
 input[type=radio] { position:absolute; opacity:0; width:1px; height:1px }
@@ -903,7 +903,6 @@ footer { border-top:1px solid var(--line); padding:27px 0 43px }
   .lead { padding:28px 0 26px; gap:22px }
   .choice label { font-size:clamp(11px,3.2vw,14px); overflow-wrap:anywhere; text-align:center }
   .choice { gap:5px }
-  .choice.shapes { grid-template-columns:.85fr .85fr 1.3fr }
   .note { gap:5px 10px; font-size:13px }
   legend { font-size:12px }
   .read { font-size:12px }
@@ -962,7 +961,7 @@ footer { border-top:1px solid var(--line); padding:27px 0 43px }
 .story .copy>h2 {margin-top:1.1em}
 .story .copy>h2:first-child {border-top:1px solid var(--line);padding-top:32px}
 .example {margin:32px 0 40px;scroll-margin-top:24px}
-.example .choice {grid-template-columns:repeat(var(--count),minmax(0,1fr));margin-top:12px}
+.example .choice {margin-top:12px}
 .example .legend {font-size:15px;margin-top:12px}
 .legend small {color:var(--quiet);margin-left:8px;white-space:nowrap}
 .example figcaption {margin-top:4px}
@@ -1039,12 +1038,13 @@ else: ?>
   ?>
     <div class="view v<?= $i ?>">
       <img class="bg" src="<?= esc($v['img']) ?>" alt="" fetchpriority="<?= $priority ?>">
-      <?php litCanvas($w, $w['wallImg'] ?? $w['img'], $w['story'], $wall,
-          ($v['l'] + $v['r'])/2, $v['top'] - $sofa['gap']*$scale, $scale); ?>
+      <?php $margin = $slug === $cover['slug'] ? ($post['photos'][$post['cover']['photo']]['frameMargin'] ?? 0) : 0;
+      litCanvas($w, $w['wallImg'] ?? $w['img'], $w['story'], $wall,
+          ($v['l'] + $v['r'])/2, $v['top'] - $sofa['gap']*$scale, $scale, '', $margin); ?>
     </div>
   <?php endforeach; ?>
   </div>
-  <div class="choice<?= $post['gallery'] === 'kartiny-s-ptitsami' ? ' shapes' : '' ?>">
+  <div class="choice" style="--count:<?= count($choices) ?>">
     <?php foreach ($choices as $i => $option): ?>
     <label for="opt<?= $i ?>"><?= esc($option[2]) ?></label>
     <?php endforeach; ?>

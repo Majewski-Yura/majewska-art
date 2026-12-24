@@ -112,12 +112,14 @@
     }
   },
   "dekor-komoda-v-prihozhey": {
-    "background": "media/rooms-3987f5d902dd5afe0ee6.webp",
-    "tile": 1,
+    "background": "media/rooms-4d7b16b12d086b00e001.webp",
+    "tile": 3,
     "ref": "Комод",
     "cm": 180,
-    "l": 218,
-    "r": 744,
+    "l": 95,
+    "r": 680,
+    "cx": 387.5,
+    "bottom": 294,
     "caption": "Лебедь над комодом между лампой и вазой",
     "options": [
       [
@@ -128,24 +130,16 @@
       "kartina-v-uzkom-koridore",
       "vysota-kartiny-u-kresla"
     ],
-    "plane": {
-      "leftY": 320,
-      "rightY": 373,
-      "vx": -770,
-      "focal": 620,
-      "gap": 20,
-      "offset": -1
-    },
     "light": {
-      "exposure": 1.6,
+      "exposure": 1.54,
       "shadow": [
-        5,
-        4
+        3,
+        3
       ],
       "lamp": [
-        215,
-        260,
-        262
+        150,
+        310,
+        245
       ]
     }
   },
@@ -537,7 +531,7 @@
       "garmoniya": 1
     },
     "variants": {
-      "garmoniya": "«Гармония» на той же стене, диаметр 70 см",
+      "garmoniya": "«Гармония» у кресла, диаметр 70 см",
       "shtorm": "«Шторм» у кресла. Середина холста на высоте 115, 125 или 105 см"
     },
     "options": [

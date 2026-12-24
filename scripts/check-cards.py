@@ -260,8 +260,8 @@ def check_gallery(key):
 def check_cover_text(key, page, slugs):
     copy = page.split('<section class="copy">', 1)[1].split('</section>', 1)[0]
     paragraphs = re.findall(r'<p>(.*?)</p>', copy, re.S)
-    for slug in slugs:
-        assert any(f'href="/?art={slug}"' in p for p in paragraphs), (key, 'missing cover text', slug)
+    mentions = re.findall(r'href="/\?art=([a-z0-9-]+)"', ''.join(paragraphs))
+    assert mentions[:len(slugs)] == slugs, (key, 'describe the cover first', slugs)
 
 
 def check_article(key, article):
@@ -280,16 +280,20 @@ def check_article(key, article):
     assert f'href="/?gallery={article["gallery"]}"' in page and article['gallery'] in GALLERIES
     by_slug = {w['slug']: w for w in WORKS}
     cover_photo = article['cover']['photo']
-    assert ['photo', cover_photo] in article['body'], key
+    assert next(text for tag, text in article['body'] if tag == 'photo') == cover_photo, key
     assert article['photos'][cover_photo]['slug'] == article['cover']['slug'], key
     cover = by_slug[article['cover']['slug']]
+    assert article['options'][0][0] == article['options'][article['default']][0] == cover['slug'], key
+    assert re.search(r'<figure class="room-photo" id="([^"]+)">', page)[1] == cover['slug'], key
     check_cover_text(key, page, [cover['slug']])
     assert schema['image'] == HOME + cover['shareImage']
     assert meta['og:image:alt'] == [cover['story']]
-    assert page.count('name="view"') == 3 and len(article['options']) == 3
+    assert page.count('name="view"') == len(article['options']) >= 2, key
     diagrams = [kind for tag, kind in article['body'] if tag == 'diagram']
     assert page.count('<svg viewBox=') == len(diagrams)
-    assert page.count('name="plan"') == (3 if 'sofa' in diagrams else 0)
+    assert page.count('name="plan"') == (len(article['options']) if 'sofa' in diagrams else 0)
+    if 'sofa' in diagrams:
+        assert f'name="plan" value="{cover["slug"]}" id="plan0" checked' in page, key
     assert page.count('class="room-wall"') == len(article.get('photos', {}))
     for photo in article.get('photos', {}).values():
         work = by_slug[photo['slug']]
@@ -385,7 +389,7 @@ def check_story(item):
     examples = re.findall(r'<figure class="example"[^>]*>(.*?)</figure>', page, re.S)
     scenes = [room if part == '@room' else room['variants'][part[9:]]
               for part in post['body'] if part == '@room' or part.startswith('@compare ')]
-    assert any(scene['options'][0] == cover_works for scene in scenes), (key, 'missing cover scene')
+    assert scenes and scenes[0]['options'][0] == cover_works, (key, 'show the cover scene first')
     assert len(examples) == len(scenes) and '@compare' not in page
     for scene, example in zip(scenes, examples):
         check_example(scene, example, by_slug)
