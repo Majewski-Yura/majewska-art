@@ -310,7 +310,7 @@ function articleText($text, $works) {
 
 // A generated room is an empty wall. Project the unmodified catalogue image
 // using the horizontal span (l, r) of the furniture at the wall, in pixels.
-function singleWall($photo, $work, $quick = []) {
+function singleWall($photo, $work, $quick = [], $margin = 0) {
     $light = [
         'shepot-listev' => ['exposure'=>2.22, 'shadow'=>[5,4], 'lamp'=>[318,735,640]],
         'vesna-prishla' => ['exposure'=>1.02, 'shadow'=>[4,5]],
@@ -320,7 +320,7 @@ function singleWall($photo, $work, $quick = []) {
     $scale = ($photo['r'] - $photo['l']) / $photo['ref'];
     $src = $work['wallImg'] ?? $work['img'];
     litCanvas($work, $quick[$src] ?? $src, $quick ? '' : $photo['alt'], $photo,
-        ($photo['l'] + $photo['r'])/2, $photo['top'] - $photo['gap']*$scale, $scale);
+        ($photo['l'] + $photo['r'])/2, $photo['top'] - $photo['gap']*$scale, $scale, '', $margin);
 }
 
 function articleRoom($photo, $work) {
@@ -571,11 +571,11 @@ function journalCard($key, $post, $works, $quick, $feature = false) {
         journalWall($post['room'], $works, 0, $quick);
     } else {
         $photo = reset($post['photos']);
-        $w = $works[$photo['slug']];
+        $w = $works[$post['cover']['slug'] ?? $photo['slug']];
         ?>
         <span class="plate" style="aspect-ratio:<?= $photo['width'] ?>/<?= $photo['height'] ?>">
           <img alt="" loading="lazy" class="bg" src="<?= esc($photo['bg']) ?>">
-          <?php singleWall($photo, $w, $quick); ?>
+          <?php singleWall($photo, $w, $quick, $post['cover']['frameMargin'] ?? 0); ?>
         </span>
     <?php } ?>
       <div class="entry-copy"><span class="topic"><?= esc(journalSubject($post)) ?></span>
@@ -746,7 +746,7 @@ function articlePage($html, $key) {
     $url = $home . ($listing ? '?journal' : '?article=' . $key);
     $title = ($listing ? 'Журнал о картинах в интерьере' : $post['name']) . ' — ' . $author;
     $description = $listing ? 'Советы Ангелины Маевской по выбору картин для дома, примеры в интерьере и схемы развески с размерами.' : $post['description'];
-    $cover = $works[$post['room']['options'][0][0] ?? $post['options'][$post['default']][0]];
+    $cover = $works[$post['cover']['slug'] ?? $post['room']['options'][0][0] ?? $post['options'][$post['default']][0]];
     $person = ['@type'=>'Person','@id'=>$home.'#artist','name'=>$author,'url'=>$home];
     if ($listing) {
         $rows = [];

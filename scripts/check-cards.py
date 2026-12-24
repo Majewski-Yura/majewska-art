@@ -272,6 +272,10 @@ def check_article(key, article):
     assert article['intro'] in unescape(page)
     assert f'href="/?gallery={article["gallery"]}"' in page and article['gallery'] in GALLERIES
     by_slug = {w['slug']: w for w in WORKS}
+    if 'cover' in article:
+        cover = by_slug[article['cover']['slug']]
+        assert schema['image'] == HOME + cover['shareImage']
+        assert meta['og:image:alt'] == [cover['story']]
     assert page.count('name="view"') == 3 and len(article['options']) == 3
     diagrams = [kind for tag, kind in article['body'] if tag == 'diagram']
     assert page.count('<svg viewBox=') == len(diagrams)
@@ -317,6 +321,12 @@ def check_journal():
     assert [row['url'] for row in schema['mainEntity']['itemListElement']] == [HOME + '?article=' + key for key in keys]
     assert listing.count('<a class="entry') == len(keys)
     assert all(listing.count(f'href="/?article={key}"') == 1 for key in keys)
+    for slug, post in ARTICLES.items():
+        if 'cover' in post:
+            w = next(w for w in WORKS if w['slug'] == post['cover']['slug'])
+            src = w.get('wallImg') or w['img']
+            card = listing.split(f'href="/?article={slug}"', 1)[1].split('</a>', 1)[0]
+            assert f'src="{PREVIEWS.get(src, src)}"' in card and 'class="diffuse"' in card
     assert PAGE.count('href="/?journal"') >= 3
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(check_story, posts.items()))
