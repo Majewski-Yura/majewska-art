@@ -46,6 +46,11 @@ const actions={art_view:'Просмотр',art_try:'Примерка',art_buy:'�
         if(e.target.closest('a[data-order-index]'))e.preventDefault();
       }));
     };
+    const openSettings=async()=>{
+      await p.goto(host+'/#stats-settings',{waitUntil:'domcontentloaded'});
+      await p.locator('#stats-notice').waitFor({state:'visible'});
+      assert.equal(new URL(p.url()).hash,'');
+    };
     const click=s=>p.locator(s).first().click();
     const decode=s=>p.locator(s).first().evaluate(el=>el.decode());
     const calls=()=>p.evaluate(()=>Array.from(window.ym?.a||[],args=>Array.from(args)));
@@ -84,8 +89,12 @@ const actions={art_view:'Просмотр',art_try:'Примерка',art_buy:'�
     assert.deepEqual(await calls(),[]);
     await go('');
     assert(await p.locator('#stats-notice').isHidden());
+    assert.equal(await p.locator('footer #stats-settings').count(),0);
+    assert(await p.locator('footer.site a[href="/?info=privacy"]').isVisible());
+    assert.match(await p.locator('footer.site #ig-note').textContent(),/Instagram.*Meta.*России/);
+    assert.equal(await p.locator('#contact a[data-href="instagram"]').getAttribute('aria-describedby'),'ig-note');
     assert.equal(tags.length,0);
-    await click('#stats-settings');
+    await openSettings();
     await click('#stats-yes');
     await p.waitForFunction(()=>window.tagReady);
     assert.deepEqual(tags,['https://mc.yandex.ru/metrika/tag.js?id='+counter]);
@@ -163,7 +172,7 @@ const actions={art_view:'Просмотр',art_try:'Примерка',art_buy:'�
       assert.equal(e[2],w.status==='archive'?'art_order':'art_buy');
       assert.equal(e[3].Раздел,w.status==='archive'?'Архив':'Каталог');
     }
-    await click('#stats-settings');
+    await openSettings();
     await click('#stats-no');
     assert.equal((await calls()).at(-1)[1],'destruct');
     await p.locator('figure a[data-order-index]').first().evaluate(el=>el.click());
@@ -227,7 +236,7 @@ const actions={art_view:'Просмотр',art_try:'Примерка',art_buy:'�
     assert(await p.evaluate(()=>localStorage.getItem('majewska-test-unrelated')==='keep'&&
       !localStorage.getItem('_ym_uid')&&!document.cookie.includes('_ym_uid=')));
 
-    await click('#stats-settings');
+    await openSettings();
     await click('#stats-yes');
     blockTag=true;
     await go('?art='+slug);

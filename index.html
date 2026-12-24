@@ -699,13 +699,16 @@ html:has(#try-player[open]) { overflow:hidden }
 .contact h2 i { color: var(--gold); }
 .contact p { margin: 28px auto 0; max-width: 40ch; color: var(--muted); }
 .contact .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px 48px; margin-top: 56px; }
-footer.site { border-top: 1px solid var(--line); padding-block: 32px calc(100px + env(safe-area-inset-bottom,0px)); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 12px; color: var(--muted); }
+footer.site { border-top: 1px solid var(--line); padding-block: 32px calc(100px + var(--notice-space,0px) + env(safe-area-inset-bottom,0px)); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 12px; color: var(--muted); }
 footer.site .brand { font-size: 24px; color: var(--ink); }
 .legal { flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 4px 40px; padding-top: 20px; margin-top: 4px; border-top: 1px solid var(--line); font-size: 11px; line-height: 1.6; color: var(--muted); }
 .legal:empty { display: none; }
 .info-link { color:inherit; text-decoration:underline; text-underline-offset:3px }
 .legal .info-links { display:flex; flex-wrap:wrap; column-gap:14px }
-#stats-settings { padding:10px 0; color:var(--ink); background:none; border:0; text-decoration:underline; text-underline-offset:4px; font:inherit }
+.ig-mark { color:#d75b12; font-weight:600 }
+[data-theme="dark"] .ig-mark { color:#ffad68 }
+.ig-note { flex-basis:100%; margin:0; font-size:12px; line-height:1.55; color:var(--muted); text-wrap:pretty }
+.ig-note .ig-mark { font-size:1.45em; line-height:0; vertical-align:-.12em }
 #stats-notice {
   display:flex; align-items:center; gap:12px; width:min(680px,100%); margin-inline:auto; padding:12px 16px;
   border:1px solid var(--line); border-radius:14px; color:var(--ink); background:var(--bg);
@@ -1704,7 +1707,7 @@ html:has(#favorites[open]){overflow:hidden}
       <a href="#gift" hidden style="display:none">В подарок</a>
       <a href="#details">Доставка</a>
       <a class="link" data-href="telegram" target="_blank" rel="noopener">Telegram</a>
-      <a class="link" data-href="instagram" target="_blank" rel="noopener">Instagram</a>
+      <a class="link" data-href="instagram" target="_blank" rel="noopener" aria-describedby="ig-note"><span>Instagram<sup class="ig-mark" aria-hidden="true">*</sup></span></a>
       <button type="button" class="signature-toggle" hidden>Включить анимацию</button>
     </div>
   </div>
@@ -1747,8 +1750,8 @@ html:has(#favorites[open]){overflow:hidden}
       <div class="try-demo">
         <div class="try-phone">
           <video width="546" height="1114" muted playsinline webkit-playsinline loop disablepictureinpicture preload="none"
-            id="try-video" aria-label="Примерка картины через камеру и на фото комнаты с настройкой перспективы по четырём углам."
-            data-poster="media/preview-a9bfede30abd02af5533.webp" data-video="media/preview-eadcf536d4abfe741789.mp4"></video>
+            id="try-video" aria-label="Примерка через камеру и на фото стены. Настройка по четырём углам, смена картины свайпом и выбор готового интерьера."
+            data-poster="media/preview-1b499bb780fa7c4a659a.webp" data-video="media/preview-9d3ef388edda67ebe942.mp4"></video>
         </div>
         <div class="try-controls">
           <button type="button" id="try-play" aria-controls="try-video" aria-label="Воспроизвести видео примерки"></button>
@@ -1886,7 +1889,7 @@ html:has(#favorites[open]){overflow:hidden}
   <section id="reviews">
     <div class="wrap">
       <div class="rv-heading-row">
-        <div class="rv-intro"><h2 class="review-heading" data-t="reviewsLabel"></h2><p class="rv-source">Из переписки в Instagram</p></div>
+        <div class="rv-intro"><h2 class="review-heading" data-t="reviewsLabel"></h2><p class="rv-source">Из переписки в Instagram<sup class="ig-mark" aria-hidden="true">*</sup></p></div>
         <div class="rv-controls" aria-label="Листать отзывы">
           <button type="button" class="rv-prev" aria-label="Предыдущие отзывы">←</button>
           <span class="rv-counter"></span><button type="button" class="rv-pause" aria-label="Приостановить движение отзывов" aria-pressed="false" hidden>Ⅱ</button>
@@ -1911,7 +1914,7 @@ html:has(#favorites[open]){overflow:hidden}
       <p data-t="contactText"></p>
       <div class="links">
         <a class="link" data-href="telegram" target="_blank" rel="noopener">Telegram</a>
-        <a class="link" data-href="instagram" target="_blank" rel="noopener">Instagram</a>
+        <a class="link" data-href="instagram" target="_blank" rel="noopener" aria-describedby="ig-note"><span>Instagram<sup class="ig-mark" aria-hidden="true">*</sup></span></a>
       </div>
     </div>
   </div>
@@ -1921,8 +1924,8 @@ html:has(#favorites[open]){overflow:hidden}
       <a class="brand" href="#top" data-t="brand"></a>
       <span data-t="footerText"></span>
       <button type="button" class="signature-toggle" hidden>Включить анимацию</button>
-      <button type="button" id="stats-settings" hidden>Настройки статистики</button>
       <div class="legal" id="legal"></div>
+      <p class="ig-note" id="ig-note"><span class="ig-mark" aria-hidden="true">*</span> Instagram принадлежит компании Meta, признанной экстремистской организацией и запрещённой в России</p>
     </footer>
   </div>
 </main>
@@ -2320,21 +2323,22 @@ html:has(#favorites[open]){overflow:hidden}
 <img loading="lazy" decoding="async" alt="Картина в подарочной упаковке с лентой и открыткой" src="media/preview-9f0866c93dca55006bee.webp">
 <img loading="lazy" decoding="async" alt="Картина с аистами в деревянном кейсе" src="media/preview-47eea6bfdd353e7dbd73.webp">
 <img loading="lazy" decoding="async" alt="Картина с цветами в деревянном кейсе" src="media/preview-82193ee568640d1a9c7d.webp">
-</div></section><section id="reviews"><h2 class="review-heading">Отзывы покупателей</h2><p class="rv-source">Из переписки в Instagram</p><div class="reviews" tabindex="0" aria-label="Отзывы покупателей"><figure><div class="rv-person"><span class="rv-avatar" aria-hidden="true"></span><span class="rv-anon">Покупатель</span></div><blockquote>«Спасибо Вам за эту прекрасную работу, просто не передать эмоциями то удивление, когда я увидела ее, какая же она красивая, спасибо Вам за Ваш талант🥰»</blockquote></figure><figure><div class="rv-person"><span class="rv-avatar" aria-hidden="true"></span><span class="rv-anon">Покупатель</span></div><blockquote>«Получила в подарок вашу картину)
+</div></section><section id="reviews"><h2 class="review-heading">Отзывы покупателей</h2><p class="rv-source">Из переписки в Instagram<sup class="ig-mark" aria-hidden="true">*</sup></p><div class="reviews" tabindex="0" aria-label="Отзывы покупателей"><figure><div class="rv-person"><span class="rv-avatar" aria-hidden="true"></span><span class="rv-anon">Покупатель</span></div><blockquote>«Спасибо Вам за эту прекрасную работу, просто не передать эмоциями то удивление, когда я увидела ее, какая же она красивая, спасибо Вам за Ваш талант🥰»</blockquote></figure><figure><div class="rv-person"><span class="rv-avatar" aria-hidden="true"></span><span class="rv-anon">Покупатель</span></div><blockquote>«Получила в подарок вашу картину)
 Я в восторге от неё! На фото даже не передает всей красоты)) Она действительно будто бы залита солнечным светом))
 Теперь каждое утро просыпаясь, буду смотреть на море 😍»</blockquote></figure><figure><div class="rv-person"><span class="rv-avatar" aria-hidden="true"></span><span class="rv-anon">Покупатель</span></div><blockquote>«Картина очень понравилась!
 Боялась не подойдет, но нам нравится
 Спасибо огромное🫶»</blockquote></figure><figure><div class="rv-person"><span class="rv-avatar" aria-hidden="true"></span><span class="rv-anon">Покупатель</span></div><blockquote>«Заказ доставили, распаковала, все отлично 👍
 Спасибо Вам большое, картина волшебная)»</blockquote></figure><figure><div class="rv-person"><span class="rv-avatar" aria-hidden="true"></span><span class="rv-anon">Покупатель</span></div><blockquote>«Только сегодня получилось открыть, спасибо большое, всё доехало в целости) Очень красиво выглядит вживую, будет дожидаться переезда в новую квартиру и в новый интерьер)»</blockquote></figure><figure><div class="rv-person"><span class="rv-avatar" aria-hidden="true"></span><span class="rv-anon">Покупатель</span></div><blockquote>«Мы распаковали картину, она прекрасна 🥰
 Все дошло целехонькое)»</blockquote></figure><figure><div class="rv-person"><span class="rv-avatar" aria-hidden="true"></span><span class="rv-anon">Покупатель</span></div><blockquote>«Спасибо огромное за картину, жена в восторге, очень понравилась)»</blockquote></figure><figure><div class="rv-person"><span class="rv-avatar" aria-hidden="true"></span><span class="rv-anon">Покупатель</span></div><blockquote>«Сегодня распаковали, все пришло в целости и сохранности, картина прекрасна, повесим на выходных - и пришлю фото в интерьере) отдельное спасибо за милую упаковку самой картины 😍»</blockquote></figure></div></section><footer id="contact"><h2>Понравилась картина?</h2><p>Для начала напишите название картины и город. Отвечу в течение дня.</p>
-<a class="link" href="https://t.me/majewska_art">Telegram</a> <a class="link" href="https://www.instagram.com/majewska_art/">Instagram</a>
+<a class="link" href="https://t.me/majewska_art">Telegram</a> <a class="link" href="https://www.instagram.com/majewska_art/" aria-describedby="ig-note"><span>Instagram<sup class="ig-mark" aria-hidden="true">*</sup></span></a>
 <p>Продавец: Маевская Ангелина Василиевна
 Картины созданы и продаются самим автором
 г. Могилёв, Республика Беларусь
 Телефон: +375 (29) 722‑98‑30
 Оплата: ЕРИП, банковская карта, наличными при получении в Могилёве
 Доставка по Беларуси и России оплачивается отдельно. По Могилёву — бесплатно.</p>
-<p><a class="info-link" href="/?info=terms">Заказ и возврат</a> · <a class="info-link" href="/?info=privacy">Политика конфиденциальности</a></p></footer></main></div>
+<p><a class="info-link" href="/?info=terms">Заказ и возврат</a> · <a class="info-link" href="/?info=privacy">Политика конфиденциальности</a></p>
+<p class="ig-note" id="ig-note"><span class="ig-mark" aria-hidden="true">*</span> Instagram принадлежит компании Meta, признанной экстремистской организацией и запрещённой в России</p></footer></main></div>
 
 <style id="reviews-light">
 #reviews .review-heading {font-size:clamp(42px,5.8vw,80px);font-weight:300;line-height:1.04;margin:0}
@@ -3313,7 +3317,15 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     if (!/^https:\/\/(www\.)?majewska-art\.by$/.test(location.origin) || location.hash === "#edit") return;
     var key = "majewska-analytics-v2", oldKey = "majewska-analytics-v1";
     var version = "2026-12-23", lifetime = 180 * 86400000;
-    var notice = $("#stats-notice"), settings = $("#stats-settings"), timer, current, pending;
+    var notice = $("#stats-notice"), timer, current, pending;
+
+    // Keep both the shortcut and the last footer line above the fixed notice.
+    if (window.ResizeObserver) {
+      new ResizeObserver(function () {
+        var height = notice.parentElement === root ? notice.offsetHeight : 0;
+        root.style.setProperty("--notice-space", (height ? height + 12 : 0) + "px");
+      }).observe(notice);
+    }
 
     function clearStatsData() {
       // Only clear accessible first-party Metrika data, never the visitor's favourites or preferences.
@@ -3404,8 +3416,6 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       } catch (e) {}
       applyChoice(record);
     }
-    settings.hidden = false;
-    settings.onclick = function () { notice.hidden = false; $("#stats-no").focus({preventScroll:true}); };
     $("#stats-yes").onclick = function () { choose("yes"); };
     $("#stats-no").onclick = function () { choose("no"); };
     window.addEventListener("storage", function (e) {
@@ -3416,7 +3426,10 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       if (!document.hidden && current && Date.now() - current.time >= lifetime) restore();
     });
     function openSettingsLink() {
-      if (location.hash === "#stats-settings") settings.click();
+      if (location.hash !== "#stats-settings") return;
+      notice.hidden = false;
+      $("#stats-no").focus({preventScroll:true});
+      history.replaceState(history.state, "", location.pathname + location.search);
     }
     restore();
     window.addEventListener("hashchange", openSettingsLink);
@@ -4977,10 +4990,9 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
     var key = "majewska-try-shortcut", state;
     try { state = sessionStorage.getItem(key); } catch (e) {}
     if (state === "hidden" || editing) return function () {};
-    var bar = button.parentElement, clip = $("video",button), notice = $("#stats-notice");
-    var size, visibility, visible = false;
+    var bar = button.parentElement, clip = $("video",button);
+    var visibility, visible = false;
     function release() {
-      if (size) size.disconnect();
       if (visibility) visibility.disconnect();
       document.removeEventListener("visibilitychange",play);
       clip.pause();
@@ -4991,14 +5003,6 @@ html.art-pointer :is(.arc .ph,.work .ph,.room .art):is(:focus,:focus-visible) im
       release();
     };
     bar.hidden = false;
-    // The consent notice can wrap to several lines on small screens.
-    if (window.ResizeObserver) {
-      size = new ResizeObserver(function () {
-        var height = notice.offsetHeight;
-        bar.style.setProperty("--notice-space", (height ? height + 12 : 0) + "px");
-      });
-      size.observe(notice);
-    }
     function play() {
       if (!visible || document.hidden || bar.hidden) { clip.pause(); return; }
       if (!clip.poster) clip.poster = clip.dataset.poster;
