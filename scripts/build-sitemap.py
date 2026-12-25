@@ -1,5 +1,7 @@
 """Generate the Hostfly sitemap from the same catalogue that serves the gallery."""
 import argparse
+import json
+import re
 from datetime import date
 from pathlib import Path
 import subprocess
@@ -44,6 +46,24 @@ def modified(current, historical=False):
 def sitemap(page, historical=False):
     current = pages(page)
     dates = modified(current, historical)
+    images = {}
+    for url, item in current.items():
+        if url.startswith(HOME + '?art='):
+            images[url] = [item['img']]
+        elif url.startswith(HOME + '?gallery='):
+            images[url] = [work['img'] for work in item['works']]
+    issue = current[HOME].get('journal', {}).get('source', '')
+    if re.fullmatch(r'media/issue-[a-f0-9]{20}\.bin', issue):
+        path = Path(__file__).resolve().parents[1] / issue
+        for key, post in json.loads(path.read_text(encoding='utf-8')).items():
+            room = post['room']
+            files = []
+            for part in post['body']:
+                if part == '@room':
+                    files.extend(room.get('renders', []))
+                elif part.startswith('@compare '):
+                    files.extend(room['variants'][part[9:]].get('renders', []))
+            images[HOME + '?article=' + key] = list(dict.fromkeys(files))
     root = ET.Element('urlset', {'xmlns': 'http://www.sitemaps.org/schemas/sitemap/0.9',
                                  'xmlns:image': 'http://www.google.com/schemas/sitemap-image/1.1'})
     for url, item in current.items():
@@ -51,8 +71,8 @@ def sitemap(page, historical=False):
         ET.SubElement(node, 'loc').text = url
         if url in dates:
             ET.SubElement(node, 'lastmod').text = date.fromisoformat(dates[url]).isoformat()
-        if url.startswith(HOME + '?art='):
-            ET.SubElement(ET.SubElement(node, 'image:image'), 'image:loc').text = HOME + item['img']
+        for image in images.get(url, []):
+            ET.SubElement(ET.SubElement(node, 'image:image'), 'image:loc').text = HOME + image
     ET.indent(root, space='  ')
     return ET.tostring(root, encoding='utf-8', xml_declaration=True) + b'\n'
 

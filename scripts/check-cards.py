@@ -125,15 +125,18 @@ def check_sitemap():
     root = ET.fromstring(raw)
     ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9',
           'i': 'http://www.google.com/schemas/sitemap-image/1.1'}
-    expected = {HOME: None}
-    expected.update({HOME + '?art=' + w['slug']: HOME + w['img'] for w in WORKS})
-    expected.update({HOME + '?gallery=' + key: None for key in GALLERIES})
-    expected.update({HOME + '?article=' + key: None for key in ARTICLES})
-    expected.update({HOME + '?article=' + key: None for key in DATA['journal']['posts']})
-    expected[HOME + '?journal'] = None
-    pairs = [(node.findtext('s:loc', namespaces=ns), node.findtext('i:image/i:loc', namespaces=ns))
+    images = {w['slug']: HOME + w['img'] for w in WORKS}
+    expected = {HOME: [], HOME + '?journal': []}
+    expected.update({HOME + '?art=' + key: [image] for key, image in images.items()})
+    expected.update({HOME + '?gallery=' + key: [images[k] for k in g['slugs']] for key, g in GALLERIES.items()})
+    expected.update({HOME + '?article=' + key: [] for key in ARTICLES})
+    for key, post in json.loads(Path(DATA['journal']['source']).read_bytes()).items():
+        room = post['room']
+        files = {HOME + f for r in (room, *room.get('variants', {}).values()) for f in r.get('renders', [])}
+        expected[HOME + '?article=' + key] = sorted(files)
+    pairs = [(node.findtext('s:loc', namespaces=ns), sorted(x.text for x in node.findall('i:image/i:loc', ns)))
              for node in root.findall('s:url', ns)]
-    assert len(pairs) == len(expected) and dict(pairs) == expected, 'Incorrect sitemap links'
+    assert len(pairs) == len(expected) and dict(pairs) == {k: sorted(v) for k, v in expected.items()}, 'Incorrect sitemap links'
 
 
 def check_search(page, work):

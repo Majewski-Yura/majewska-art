@@ -253,7 +253,8 @@ function sitePage($html, $slug, $collection, $galleryKey, $currency) {
         $items = [];
         foreach ($works as $item) {
             $items[] = ['@type' => 'ListItem', 'position' => count($items) + 1,
-                'name' => $item['title'], 'url' => $home . '?art=' . $item['slug']];
+                'name' => $item['title'], 'url' => $home . '?art=' . $item['slug'],
+                'image' => $home . $item['img'], 'item' => ['@id' => $home . '?art=' . $item['slug'] . '#artwork']];
         }
         $schema = [
             '@context' => 'https://schema.org', '@type' => 'CollectionPage',
@@ -505,7 +506,7 @@ function journalWall($room, $works, $choice, $quick = []) {
     $height = $room['height'] ?? 512;
     if (isset($room['renders'][$choice])) {
         $alt = $quick ? '' : implode(' ', array_map(function ($slug) use ($works) {
-            return $works[$slug]['story'];
+            return '«' . $works[$slug]['title'] . '» в интерьере. ' . $works[$slug]['story'];
         }, $room['options'][$choice]));
         ?>
         <span class="plate" style="aspect-ratio:768/<?= (int)$height ?>">
@@ -792,6 +793,26 @@ function articlePage($html, $key) {
             'headline'=>$post['name'], 'inLanguage'=>'ru', 'description'=>$description,
             'datePublished'=>$post['date'], 'image'=>$home.$cover['shareImage'], 'author'=>$person,
         ];
+        $schema['publisher'] = $person;
+        $schema['mentions'] = [];
+        $slugs = [$cover['slug']];
+        if (isset($issue[$key])) {
+            foreach ($catalogue['journal']['posts'][$key][1] as $slug) $slugs[] = $slug;
+        } else {
+            foreach ($post['options'] as $option) $slugs[] = $option[0];
+        }
+        foreach (array_unique($slugs) as $slug) {
+            if (!isset($works[$slug])) continue;
+            $artUrl = $home . '?art=' . $slug;
+            $schema['mentions'][] = ['@type'=>'VisualArtwork', '@id'=>$artUrl.'#artwork',
+                'name'=>$works[$slug]['title'], 'url'=>$artUrl, 'image'=>$home.$works[$slug]['img'],
+                'creator'=>['@id'=>$home.'#artist']];
+        }
+        if ($key === 'primerit-kartinu-po-foto') {
+            $schema['about'] = ['@type'=>'WebApplication', 'name'=>'Примерка картины на своей стене',
+                'url'=>$home.'?try=1', 'isAccessibleForFree'=>true, 'inLanguage'=>'ru',
+                'featureList'=>['Примерка по фотографии комнаты', 'Примерка через камеру']];
+        }
         $heading = str_replace(esc($post['em']), '<i>'.esc($post['em']).'</i>', esc($post['name']));
         if (!isset($issue[$key])) {
             $gallery = $catalogue['galleries'][$post['gallery']];
