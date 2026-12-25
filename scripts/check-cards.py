@@ -64,7 +64,7 @@ def label(value, currency):
 def check_fallback_prices(html, currency):
     russian = currency == 'RUB'
     static = html.split('<main class="static wrap"', 1)[1].split('</main>', 1)[0]
-    assert not re.search('Беларус|Могил|ЕРИП|Европочт|BYN' if russian else 'Росси|₽', unquote(static))
+    assert not re.search('Беларус|Минск|Могил|ЕРИП|Европочт|BYN' if russian else 'Росси|₽', unquote(static))
     assert ('Доставка по России' if russian else 'Доставка по Беларуси') in static
     slugs = re.findall(r'class="art-title-link" href="\?art=([a-z0-9-]+)"', static)
     works = {w['slug']: w for w in WORKS}
