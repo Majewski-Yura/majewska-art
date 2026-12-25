@@ -622,12 +622,22 @@ function journalList($articles, $works, $quick) {
     <?php
 }
 
-function journalStory($post, $heading, $works, $author) {
+function journalStory($post, $heading, $works, $author, $key) {
     ?>
     <article class="story">
       <div class="cap"><?= esc($post['tag']) ?><span></span><?= esc($author) ?></div>
       <h1><?= $heading ?></h1>
       <p class="intro"><?= esc($post['intro']) ?></p>
+      <?php if ($key === 'primerit-kartinu-po-foto'): ?>
+        <p><a class="read" href="/?try=1">Примерить на своей стене →</a></p>
+        <p>Выберите камеру или загрузите фото комнаты. Картину можно сменить свайпом.</p>
+      <?php elseif ($key === 'kartina-nad-vysokim-izgolovem'): ?>
+        <p><a class="read" href="/?gallery=kartiny-dlya-spalni">Картины для спальни →</a></p>
+      <?php elseif ($key === 'kartina-v-uzkom-koridore'): ?>
+        <p><a class="read" href="/?gallery=kartiny-dlya-prihozhey">Картины для прихожей →</a></p>
+      <?php elseif ($key === 'stena-vmesto-televizora'): ?>
+        <p><a class="read" href="/?gallery=sovremennyy-interer">Картины для современного интерьера →</a></p>
+      <?php endif; ?>
       <section class="copy">
       <?php foreach ($post['body'] as $part) {
           if ($part === '@room') journalExample($post['room'], $works);
@@ -1022,7 +1032,7 @@ footer { border-top:1px solid var(--line); padding:27px 0 43px }
 </nav><small>Об искусстве дома</small></header>
 <main>
 <?php if ($listing): journalList($articles, $works, $quick);
-elseif (isset($issue[$key])): journalStory($post,$heading,$works,$author);
+elseif (isset($issue[$key])): journalStory($post,$heading,$works,$author,$key);
 else: ?>
 <article>
 <div class="lead">
