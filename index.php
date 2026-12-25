@@ -631,7 +631,7 @@ function journalStory($post, $heading, $works, $author, $key) {
       <p class="intro"><?= esc($post['intro']) ?></p>
       <?php if ($key === 'primerit-kartinu-po-foto'): ?>
         <p><a class="read" href="/?try=1">Примерить на своей стене →</a></p>
-        <p>Выберите камеру или загрузите фото комнаты. Картину можно сменить свайпом.</p>
+        <p>Бесплатная примерка по фото или через камеру. Меняйте картины свайпом.</p>
       <?php elseif ($key === 'kartina-nad-vysokim-izgolovem'): ?>
         <p><a class="read" href="/?gallery=kartiny-dlya-spalni">Картины для спальни →</a></p>
       <?php elseif ($key === 'kartina-v-uzkom-koridore'): ?>
@@ -771,6 +771,9 @@ function articlePage($html, $key) {
     $home = 'https://majewska-art.by/';
     $url = $home . ($listing ? '?journal' : '?article=' . $key);
     $title = ($listing ? 'Журнал о картинах в интерьере' : $post['name']) . ' — ' . $author;
+    if (!$listing && $key === 'primerit-kartinu-po-foto') {
+        $title = 'Примерить картину в интерьере онлайн бесплатно — по фото или через камеру | ' . $author;
+    }
     $description = $listing ? 'Советы Ангелины Маевской по выбору картин для дома, примеры в интерьере и схемы развески с размерами.' : $post['description'];
     $cover = $works[$post['cover']['slug'] ?? $post['room']['options'][0][0] ?? $post['options'][$post['default']][0]];
     $person = ['@type'=>'Person','@id'=>$home.'#artist','name'=>$author,'url'=>$home];
